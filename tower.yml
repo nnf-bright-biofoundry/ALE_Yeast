@@ -29,6 +29,12 @@
 # with the tab's own Download button: 2b/2c (SNV & InDel), 3b (SV VCF), 4b (uncollapsed CN).
 # The index detects being framed and points at these entries.
 #
+# The index holds every PASS SNV / InDel site with no row cap, so on a run with very many PASS sites it
+# can pass 10 MB and stop previewing (CHANGELOG, 2026-11-11). A page that does not preview cannot carry
+# its own hint, so entry 1's label names the way out: the mutation_reports/ folder is self-contained
+# (index, reports, tables, VCFs, a copy of the complete MultiQC report) and Data Explorer downloads it
+# whole ("Download current directory").
+#
 # NOT listable: the chromosome copy-number CSV (data/cn_matrices/cn_chr_summary_germline.csv). An
 # entry matches the destination of a publish EVENT, and Nextflow raises one per published path after
 # dropping paths nested in a published directory (PublishDir.dedupPaths) - that file leaves its task
@@ -41,7 +47,7 @@ reports:
   "**/multiqc/*alignment-QC_multiqc_report.html":
     display: "6b. MultiQC alignment-QC — + duplicates, mapping stats, coverage (while the run continues)"
   "**/mutation_reports/index.html":
-    display: "1. Start here — mutation report index"
+    display: "1. Start here — mutation report index (no preview? download the mutation_reports folder in Data Explorer)"
   "**/mutation_reports/cohort_report.html":
     display: "2. SNV & InDel report — all samples (HaplotypeCaller, IGV)"
   "**/mutation_reports/data/snv_indel_sites.csv":

@@ -364,7 +364,12 @@ full-depth run are 14–40 MB). The index's relative links to **pages** resolve 
 (verified 2026-09-30), which is why every downloadable file is also its own numbered entry with the
 tab's Download button. The index says so when it detects the frame. Links out of the
 `mutation_reports/` folder (e.g. `../multiqc/`) are refused by the content host's cookie scope. To keep or share the whole bundle, download the `mutation_reports/` folder (Data Explorer
-on the run's `outdir`, or `az storage blob download-batch`) and open `index.html` locally. The index
+on the run's `outdir`, or `az storage blob download-batch`) and open `index.html` locally. In Data Explorer,
+open the folder and choose *Download current directory*: Chrome and Edge keep the folder structure the index's
+links need, Firefox and Safari flatten it into file names, so use the generated download script there. The same
+download is the way to read an index that does not preview: the page holds every PASS SNV / InDel site, so a run
+with very many of them can pass the 10 MB preview limit (entry 1's label says so; where that happens:
+[`CHANGELOG.md`](CHANGELOG.md), 2026-11-11). The downloaded page works at any size. The index
 itself needs no internet (its table library is inlined); `cohort_report.html` and the per-sample IGV
 pages load Tabulator and igv.js from a CDN, so open those once while online if you will present offline.
 

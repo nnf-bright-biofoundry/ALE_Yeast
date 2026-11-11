@@ -97,6 +97,13 @@
   (HGVS c., new in the page rows). The alleles and the three SnpEff fields stay in the *CSV, rows shown* export as
   their own columns. `data/snv_indel_sites.csv` is unchanged, and so is the no-reads rule. Renderer and template
   only (`docs/igvreports/generate_index.py`, `docs/igvreports/templates/index.html.j2`).
+- **An index too large for Seqera's preview points to the folder download (2026-11-11).** With no row cap the
+  index can pass the 10 MB below which Platform's *Outputs* tab previews a file. Inferred from the two renders of the
+  entry above (pilot, 399 PASS rows: 0.96 MB; 29,925 rows: 23.6 MB): about 770 bytes per PASS row at 4 samples with
+  SnpEff, so about 12,000 PASS rows at 10 MB; not measured for more samples, where each row is larger. No row is cut
+  (shared sites matter as much as differing ones). Instead the tab's entry 1 label now ends "(no preview? download the
+  mutation_reports folder in Data Explorer)" (`tower.yml`), and the README says how: *Download current directory*,
+  folder structure kept in Chrome and Edge only. Labels and docs only.
 - **The cohort tables follow the reference's contig order; the dashboard's multi-copy rule reads the contig
   manifest (2026-11-09).** `sv_cohort_matrix_union{,_pass}.csv` and `contig_copy_number.csv` are written in the
   `.fai` order (the FASTA's, the GenBank's record order on the `--genbank` route; both scripts take `--fai`),
