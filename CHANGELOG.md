@@ -84,6 +84,19 @@
   files. An account-prefixed `az://<account>.<container>/…` value in `genbank` stops with the same readable
   message as in the other path fields. The parameter's text no longer calls it breseq's reference only.
   Tests: a `.GB` case in `tests/genbank_route.nf.test`.
+- **The mutation report's SNV / InDel table opens on every PASS site and describes each one as ALEdb does
+  (2026-11-10).** User feedback: the index should give the whole overview, not only the sites that differ between
+  samples. The table now opens on *All PASS sites* (the strain background every sample shares included); *Differ
+  between samples* and *Protein-changing* remain as filters, and the rows still sort differing first. The 1,000-row
+  cap is gone: every PASS row is in the page (measured once, 2026-11-10, with a throwaway script that was not kept: the
+  4-sample pilot's prepared cohort VCF with its records repeated 75 times, 29,925 PASS rows, gives a 23.6 MB page whose
+  table is up 1.8 s after load in headless Chromium and switches view in 0.45 s).
+  Three columns replace *Ref › Alt*, *Effect* and *Protein*: **Type** (SNP / INS / DEL / SUB) and **Change**
+  (`C→T`, `+A`, `Δ12 bp`, `2 bp→AC`), both from the bases that change once the bases REF and ALT share are dropped,
+  and **Details**, SnpEff's effect with the protein change or, where there is none, the coding-sequence change
+  (HGVS c., new in the page rows). The alleles and the three SnpEff fields stay in the *CSV, rows shown* export as
+  their own columns. `data/snv_indel_sites.csv` is unchanged, and so is the no-reads rule. Renderer and template
+  only (`docs/igvreports/generate_index.py`, `docs/igvreports/templates/index.html.j2`).
 - **The cohort tables follow the reference's contig order; the dashboard's multi-copy rule reads the contig
   manifest (2026-11-09).** `sv_cohort_matrix_union{,_pass}.csv` and `contig_copy_number.csv` are written in the
   `.fai` order (the FASTA's, the GenBank's record order on the `--genbank` route; both scripts take `--fai`),

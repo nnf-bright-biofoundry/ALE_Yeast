@@ -170,8 +170,7 @@ def get_joint_vcf_pass_count(joint_vcf: Path | None) -> int | None:
 # SNV / InDel events table (from the prepared cohort VCF: post-norm, FILTER promoted, FORMAT/VAF)
 # ---------------------------------------------------------------------------
 IMPACT_RANK = {"HIGH": 0, "MODERATE": 1, "LOW": 2, "MODIFIER": 3}
-SNV_TABLE_MAX_ROWS = 1000  # rows shipped in the page; sorted differing first, then impact, then position before the cut
-                           # (300 until 2026-10-06; the page prints the full counts and says when the table is cut)
+SEQ_CHANGE_MAX_BASES = 12  # inserted or substituted bases written out up to this length, as a length beyond it
 
 
 def _display_sample(vcf_name: str, known: list[str]) -> str:
@@ -203,6 +202,48 @@ def _short_allele(a: str, n: int = 8) -> str:
     return a if len(a) <= n else f"{a[:n]}\u2026({len(a)})"
 
 
+def _mutation_type(ref: str, alt: str) -> tuple[str, str]:
+    """Mutation type and sequence change of one REF / ALT pair, in the notation of breseq and ALEdb:
+    SNP `C→T`, INS `+A`, DEL `Δ1,248 bp`, SUB `2 bp→AC`.
+
+    The pair is first reduced to the bases that change: the shared suffix, then the shared prefix, is
+    dropped (a VCF indel carries an anchor base, and a split multi-allelic row can carry more). What
+    is left decides the type: nothing on the REF side is an insertion, nothing on the ALT side a
+    deletion, one base on each a SNP, anything else a substitution. Inserted or substituted bases are
+    written out up to SEQ_CHANGE_MAX_BASES and as a length beyond it. `*` (the allele lies inside a
+    deletion called on another row) is a deletion with no length of its own.
+    """
+    if alt == "*":
+        return "DEL", "Δ (upstream)"
+    if not re.fullmatch(r"[ACGTNacgtn]+", ref) or not re.fullmatch(r"[ACGTNacgtn]+", alt):
+        return "", f"{_short_allele(ref)} > {_short_allele(alt)}"      # symbolic allele: no type, alleles as written
+    r, a = ref.upper(), alt.upper()
+    while r and a and r[-1] == a[-1]:
+        r, a = r[:-1], a[:-1]
+    while r and a and r[0] == a[0]:
+        r, a = r[1:], a[1:]
+    seq = lambda x: x if len(x) <= SEQ_CHANGE_MAX_BASES else f"{len(x):,} bp"
+    if not r and not a:
+        return "", f"{_short_allele(ref)} > {_short_allele(alt)}"      # REF equals ALT: not a change
+    if not r:
+        return "INS", f"+{seq(a)}"
+    if not a:
+        return "DEL", f"Δ{len(r):,} bp"
+    if len(r) == 1 and len(a) == 1:
+        return "SNP", f"{r}→{a}"
+    return "SUB", f"{len(r):,} bp→{seq(a)}"
+
+
+def _details(ann: dict | None) -> str | None:
+    """One text for the Details column: SnpEff's effect, then the protein change when there is one
+    and the coding-sequence change otherwise (synonymous, non-coding and flanking sites)."""
+    if not ann or not ann["effect"]:
+        return None
+    effect = " + ".join(re.sub(r"_variant$", "", e).replace("_", " ") for e in ann["effect"].split("&"))
+    change = ann["hgvs_p"] or ann["hgvs_c"]
+    return f"{effect} · {change}" if change else effect
+
+
 def _first_ann(info: str, alt: str) -> dict | None:
     """SnpEff's ANN entry for this row's ALT (SnpEff orders entries most-severe first)."""
     m = re.search(r"(?:^|;)ANN=([^;]*)", info)
@@ -218,14 +259,14 @@ def _first_ann(info: str, alt: str) -> dict | None:
 
 
 def load_snv_table(prepared_vcf: Path | None, known_samples: list[str],
-                   max_rows: int = SNV_TABLE_MAX_ROWS, csv_path: Path | None = None) -> dict | None:
+                   csv_path: Path | None = None) -> dict | None:
     """Read the prepared cohort VCF once: site counts for the card, the rows of the events table and,
     when csv_path is given, a CSV of EVERY site (FILTER kept, annotation, per-sample GT / AD / VAF).
 
-    Rows: every PASS site (since 2026-10-07; only the differing ones before). Each row carries
-    `differs` = at least one called sample has the ALT and at least one is called REF; the page's
-    default views filter on it and its *All PASS sites* view shows the rest too: the strain background
-    every sample shares, and carried sites with no comparator. A sample with no reads at the site (AD
+    Rows: every PASS site, with no cap (since 2026-11-10; the first 1,000 before). Each row carries
+    `differs` = at least one called sample has the ALT and at least one is called REF; the page opens
+    on every row (*All PASS sites*: the strain background every sample shares and carried sites
+    with no comparator included) and two of its views filter on the flag. A sample with no reads at the site (AD
     sums to 0) is neither carrier nor REF: its VAF is None (the table says "no reads", the CSV leaves
     VAF empty and keeps the caller's GT verbatim) and the rule ignores it, as it ignores a missing
     genotype. So a carried site where every other sample has no reads is NOT differing. On the test
@@ -234,9 +275,9 @@ def load_snv_table(prepared_vcf: Path | None, known_samples: list[str],
     others (measured 2026-10-07), so the carrier pattern is a calling artefact, not a mutation. With a
     single sample every PASS site it carries is kept. Multi-allelic sites arrive split one row per allele (INFO/ORIG_ALT): a sample
     called for the other allele is 0 on this row, and fill-tags' VAF counts REF + this allele only,
-    so the row carries the original alleles for a marker in the table and a column in the CSV. Rows are
-    sorted differing first, then by SnpEff impact (when annotated), contig order and position, and cut
-    at max_rows, so the cut never drops a differing row to keep a shared one.
+    so the row carries the original alleles for a marker in the table and a column in the CSV. Each row
+    also carries the mutation type and sequence change (_mutation_type) and a Details text (_details).
+    Rows are sorted differing first, then by SnpEff impact (when annotated), contig order and position.
     Pure Python (gzip + str.split): the report container has no bcftools.
     """
     if prepared_vcf is None or not Path(prepared_vcf).exists():
@@ -315,15 +356,18 @@ def load_snv_table(prepared_vcf: Path | None, known_samples: list[str],
             n_pass += 1
             if len(samples) <= 1 and not carried:
                 continue
+            mut_type, seq_change = _mutation_type(f[3], f[4])
             row = {
                 "chrom": f[0], "pos": int(f[1]), "ref": f[3], "alt": f[4],
+                "mut_type": mut_type, "seq_change": seq_change,
                 "differs": differs if len(samples) > 1 else carried,   # one sample: every kept row is a carried site
-                "change": f"{_short_allele(f[3])} > {_short_allele(f[4])}",
                 "orig_alt": orig_alt,
                 "gene": ann["gene"] if ann else None,
                 "effect": ann["effect"].replace("_", " ") if ann and ann["effect"] else None,
                 "impact": ann["impact"] if ann else None,
+                "hgvs_c": ann["hgvs_c"] if ann else None,
                 "hgvs_p": ann["hgvs_p"] if ann else None,
+                "details": _details(ann),
             }
             for s, gt, ad, dp, vaf in zip(samples, gts, ads, dps, vafs):
                 row[f"{s}_gt"] = gt
@@ -338,15 +382,14 @@ def load_snv_table(prepared_vcf: Path | None, known_samples: list[str],
     selected = [r for r in base if r["differs"]]      # the differing views' rows (one sample: every row)
     candidate = sum(1 for r in selected if r["impact"] in ("HIGH", "MODERATE")) if has_ann else None
     return {
-        "samples": samples, "rows": base[:max_rows],
+        "samples": samples, "rows": base,
         "total": total, "pass": n_pass,
-        "listed": len(selected),              # rows of the differing views before the cut, whatever the sample count
-        "all_listed": len(base) if len(samples) > 1 else None,   # rows of the All PASS sites view before the cut
+        "listed": len(selected),              # rows of the differing views, whatever the sample count
+        "all_listed": len(base) if len(samples) > 1 else None,   # rows of the All PASS sites view
         "contigs": list(chrom_order),         # the VCF's contig order, for the page's sort
         "differing": len(selected) if len(samples) > 1 else None,
         "candidate": candidate, "has_ann": has_ann,
         "single_sample": len(samples) <= 1,
-        "truncated": len(base) > max_rows, "shown": min(len(base), max_rows),
     }
 
 
@@ -958,7 +1001,6 @@ def template_context(ctx: dict, run: dict | None, outdir: str | None, report_dir
             "snv_called": snv["total"] if snv else None, "snv_pass": snv["pass"] if snv else None,
             "snv_listed": snv["listed"] if snv else None, "snv_coding": snv["candidate"] if snv else None,
             "snv_all": snv["all_listed"] if snv else None,
-            "snv_max_rows": SNV_TABLE_MAX_ROWS,
         },
         "snv_single_sample": bool(snv and snv["single_sample"]),
         "snv_has_ann": bool(snv and snv["has_ann"]),

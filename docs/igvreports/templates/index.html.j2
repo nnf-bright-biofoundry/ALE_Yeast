@@ -5,16 +5,14 @@
 {%- set has_sv = sv_rows is defined and sv_rows is not none -%}
 {%- set has_cn = (contig_cn_rows or cn_chr_rows or cn_reg_rows) -%}
 {#- SNV section flags and counts. Each falls back to a value derived from the rows, so a context without them still renders;
-    the renderer should pass them, because snv_rows may be cut at counts.snv_max_rows and the rows alone cannot tell. -#}
+    the renderer should pass them: snv_rows holds every PASS row (no cap since 2026-11-10), so the row count stands in for
+    snv_all but not for snv_listed, the differing rows of a cohort. -#}
 {%- set snv_single = snv_single_sample if snv_single_sample is defined else (samples | length == 1) -%}
 {%- set snv_ann = snv_has_ann if snv_has_ann is defined else ((snv_rows or []) | selectattr('impact') | list | length > 0) -%}
 {%- set snv_shown = (snv_rows or []) | length -%}
 {%- set snv_listed = counts.snv_listed if (counts is defined and counts.snv_listed is defined and counts.snv_listed is not none) else snv_shown -%}
 {%- set snv_coding = counts.snv_coding if (counts is defined and counts.snv_coding is defined and counts.snv_coding is not none) else none -%}
-{%- set snv_max_rows = counts.snv_max_rows if (counts is defined and counts.snv_max_rows is defined and counts.snv_max_rows is not none) else 1000 -%}
 {%- set snv_all = counts.snv_all if (counts is defined and counts.snv_all is defined and counts.snv_all is not none) else (none if snv_single else snv_shown) -%}
-{%- set snv_cut = has_snv and snv_shown < snv_listed -%}
-{%- set snv_cut_all = has_snv and snv_all is not none and snv_shown < snv_all -%}
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -105,6 +103,7 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .dp{min-width:34px;font-size:11.5px;color:var(--muted)} .dp.low{color:var(--warn);font-weight:600}
 .multi-mark{color:var(--muted);font-weight:700;cursor:help}
 .gene{font-style:italic;font-weight:500}
+.mut-type{font-size:12px;letter-spacing:.03em;font-weight:600}
 .impact{font-size:12px;letter-spacing:.03em}
 .impact-HIGH{color:var(--fail);font-weight:600} .impact-MODERATE{font-weight:600} .impact-LOW,.impact-MODIFIER{color:var(--muted)}
 .caret{color:var(--muted);font-size:10px}
@@ -265,24 +264,24 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
 <section id="snv">
   <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>SNV / InDel events</h2><span class="h2-sub">HaplotypeCaller joint call</span></div>
   <p class="lede">
-    {%- if snv_single %}One sample in this run: every PASS site it carries{% if snv_ann %}, protein-changing first{% endif %}.
-    {%- elif snv_ann %}<strong data-fill="snv-coding"></strong> of {{ counts.snv_pass }} PASS sites differ between samples and change a protein; <span data-fill="snv-differ"></span> differ in total.
-    {%- else %}<strong data-fill="snv-differ"></strong> of {{ counts.snv_pass }} PASS sites differ between samples. No SnpEff annotation in this run, so no gene columns.
+    {%- if snv_single %}One sample in this run: every PASS site it carries{% if snv_ann %}, <span data-fill="snv-coding"></span> of them protein-changing{% endif %}.
+    {%- else %}<strong>{{ snv_all }}</strong> PASS sites in the cohort, the strain background every sample shares against the reference included. <strong data-fill="snv-differ"></strong> differ between samples{% if snv_ann %}, <span data-fill="snv-coding"></span> of those change a protein{% endif %}.
+    {%- if not snv_ann %} No SnpEff annotation in this run, so no gene columns.{% endif %}
     {%- endif %}
-    {%- if snv_cut or snv_cut_all %} The table holds the first {{ snv_shown }}{% if snv_all is not none %} PASS sites, differing ones first{% endif %}{% if snv_ann %}, by impact, then position{% else %}, by position{% endif %}; every site is in the CSV below.{% endif %}
   </p>
   <div class="toolbar">
     <div class="seg">
-      {%- if snv_ann %}
-      <button class="btn snv-view" data-view="coding" aria-pressed="true">Protein-changing · <span data-fill="snv-coding"></span></button>
-      {%- endif %}
       {%- if snv_single %}
       {%- if snv_ann %}
-      <button class="btn snv-view" data-view="pass" aria-pressed="false">All PASS sites · {% if snv_cut %}{{ snv_shown }} of {% endif %}<span data-fill="snv-differ"></span></button>
+      <button class="btn snv-view" data-view="pass" aria-pressed="true">All PASS sites · <span data-fill="snv-differ"></span></button>
+      <button class="btn snv-view" data-view="coding" aria-pressed="false" title="HIGH or MODERATE impact">Protein-changing · <span data-fill="snv-coding"></span></button>
       {%- endif %}
       {%- else %}
-      <button class="btn snv-view" data-view="differ" aria-pressed="{{ 'false' if snv_ann else 'true' }}">{{ 'All differing' if snv_ann else 'Differ between samples' }} · {% if snv_cut %}{{ snv_shown }} of {% endif %}<span data-fill="snv-differ"></span></button>
-      <button class="btn snv-view" data-view="pass" aria-pressed="false" title="Every PASS site, the strain background shared by all samples included">All PASS sites · {% if snv_cut_all %}{{ snv_shown }} of {% endif %}{{ snv_all }}</button>
+      <button class="btn snv-view" data-view="pass" aria-pressed="true" title="Every PASS site, the strain background shared by all samples included">All PASS sites · {{ snv_all }}</button>
+      <button class="btn snv-view" data-view="differ" aria-pressed="false" title="At least one sample carries the variant and at least one is called reference">Differ between samples · <span data-fill="snv-differ"></span></button>
+      {%- if snv_ann %}
+      <button class="btn snv-view" data-view="coding" aria-pressed="false" title="Differ between samples and change a protein (HIGH or MODERATE impact)">Protein-changing · <span data-fill="snv-coding"></span></button>
+      {%- endif %}
       {%- endif %}
       <a class="btn" href="{{ downloads.cohort_igv | default('cohort_report.html') }}" target="_blank"{% if snv_ann or not snv_single %} style="margin-left:8px"{% endif %} title="Read pileups for every sample at every site">IGV, all samples ↗</a>
     </div>
@@ -474,13 +473,18 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       <h4>SNV / InDel events table</h4>
       <p>Built from the same prepared cohort VCF as the all-samples IGV report (after the multi-allelic split, so one row per
         ALT allele). Every PASS site is in the table. A site <em>differs between samples</em> when at least one called sample
-        carries the variant while at least one is called reference; the default views keep those, and <em>All PASS sites</em>
-        adds the rest: the strain background every sample shares against the reference, and carried sites with no sample to
-        compare against (below). With one sample in the run every PASS site it carries is kept. With SnpEff annotation the
-        default view keeps HIGH and MODERATE impact (the first ANN entry for the row's allele) among the differing sites;
-        without it the table has no gene columns and opens on every differing site. Rows are ordered differing first, then by
-        impact, contig and position, and cut at {{ snv_max_rows }} when longer; the lede says so, the counts above the table
-        are the full numbers, and the CSV holds every site.
+        carries the variant while at least one is called reference; the table opens on <em>All PASS sites</em>, which also
+        holds the rest: the strain background every sample shares against the reference, and carried sites with no sample to
+        compare against (below). <em>Differ between samples</em> keeps the differing sites and, with SnpEff annotation,
+        <em>Protein-changing</em> keeps HIGH and MODERATE impact (the first ANN entry for the row's allele) among them.
+        With one sample in the run every PASS site it carries is kept. Without SnpEff the table has no gene columns.
+        Rows are ordered differing first, then by impact, contig and position; no row is left out, whatever the number.
+        <em>Type</em> and <em>Change</em> describe the bases that change, after the bases REF and ALT share are dropped
+        (the anchor base of a VCF indel among them): SNP (<code>C→T</code>), INS (<code>+A</code>), DEL
+        (<code>Δ12 bp</code>), SUB for anything else (<code>2 bp→AC</code>); inserted or substituted sequence longer than
+        12 bases is given as a length. The locus is the VCF position, so for an insertion or deletion it is the base before
+        the change. <em>Details</em> is SnpEff's effect followed by the protein change (HGVS p.) or, where there is none,
+        the coding-sequence change (HGVS c.), which for a site outside a gene carries the distance to it.
         VAF = ALT reads / (REF + ALT reads) from <code>FORMAT/AD</code> (bcftools <code>fill-tags</code> on the prepared
         VCF), shown as a percent and independent of the genotype call. The depth next to it is the caller's
         <code>FORMAT/DP</code> for that sample; it turns amber below {{ qc_thresholds.min_dp }}&times;. A sample with no reads at
@@ -857,7 +861,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
 
   // ---------- SNV / InDel ----------
   if ($("#snv-table")) {
-    // counts come from the renderer when it passed them: SNV may be the first snv_max_rows rows of a longer list
+    // counts come from the renderer when it passed them; SNV holds every PASS row
     const SNV_META = { single: {{ snv_single | tojson }}, hasAnn: {{ snv_ann | tojson }}, listed: {{ snv_listed | tojson }}, coding: {{ snv_coding | tojson }}, all: {{ snv_all | tojson }} };
     const isDiff = d => d.differs !== false;   // rows without the flag (older renderers) were all differing
     const isCoding = d => d.impact === "HIGH" || d.impact === "MODERATE";
@@ -909,13 +913,20 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         formatter: c => { const d = c.getRow().getData(); return esc(d.chrom) + ":" + fmt(d.pos); },
         headerFilter: "input", headerFilterFunc: (t, v, d) => (d.chrom + ":" + d.pos).toLowerCase().includes(String(t).toLowerCase().replace(/,/g, "")),
         accessorDownload: (v, d) => d.chrom + ":" + d.pos },
-      { title: "Ref › Alt", field: "change", width: 130, cssClass: "mono", tooltip: changeText,
-        formatter: c => { const d = c.getRow().getData(); return (d.orig_alt ? '<span class="multi-mark">‡</span> ' : "") + esc(shortAllele(d.ref) + " › " + shortAllele(d.alt)); },
-        accessorDownload: (v, d) => d.ref + ">" + d.alt },
+      { title: "Type", field: "mut_type", width: 86, headerFilter: "list", headerFilterParams: { valuesLookup: true }, tooltip: changeText,
+        formatter: c => { const v = c.getValue(); return v ? '<span class="mut-type mut-' + esc(v) + '">' + esc(v) + "</span>" : ""; } },
+      { title: "Change", field: "seq_change", width: 130, cssClass: "mono", tooltip: changeText, headerFilter: "input",
+        formatter: c => { const d = c.getRow().getData(); return (d.orig_alt ? '<span class="multi-mark">‡</span> ' : "") + esc(d.seq_change || (shortAllele(d.ref) + " › " + shortAllele(d.alt))); },
+        accessorDownload: (v, d) => v || (d.ref + ">" + d.alt) },
       { title: "Gene", field: "gene", width: 100, headerFilter: "input", cssClass: "gene" },
-      { title: "Effect", field: "effect", minWidth: 150, headerFilter: "list", headerFilterParams: { valuesLookup: true }, formatter: c => esc((c.getValue() || "").replace(/ variant$/, "")) },
+      { title: "Details", field: "details", width: 250, headerFilter: "input", tooltip: true,
+        formatter: c => { const d = c.getRow().getData(); return esc(c.getValue() || [(d.effect || "").replace(/ variant$/, ""), d.hgvs_p].filter(Boolean).join(" · ")); } },
       { title: "Impact", field: "impact", width: 110, headerFilter: "list", headerFilterParams: { valuesLookup: true }, formatter: c => { const v = c.getValue(); return v ? '<span class="impact impact-' + esc(v) + '">' + esc(v) + "</span>" : ""; } },
-      { title: "Protein", field: "hgvs_p", width: 130, cssClass: "mono", formatter: c => esc(c.getValue() || "—") },
+      { title: "Effect", field: "effect", visible: false, download: true },
+      { title: "HGVS c.", field: "hgvs_c", visible: false, download: true },
+      { title: "HGVS p.", field: "hgvs_p", visible: false, download: true },
+      { title: "REF", field: "ref", visible: false, download: true },
+      { title: "ALT", field: "alt", visible: false, download: true },
     ];
     SAMPLES.forEach(s => {
       cols.push({ title: th(nb(s), "VAF · depth"), titleFormatter: "html", titleDownload: s + " VAF", field: s + "_vaf", hozAlign: "center", sorter: "number", minWidth: 120, formatter: vafCell, tooltip: vafTip });
@@ -925,10 +936,10 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     });
     if (!SNV_META.single) cols.push({ title: "Differs between samples", field: "differs", visible: false, download: true, accessorDownload: v => v ? "yes" : "no" });
 
-    if (!SNV_META.hasAnn) ["gene", "effect", "impact", "hgvs_p"].forEach(f => cols.splice(cols.findIndex(c => c.field === f), 1));  // no SnpEff: no gene columns
+    if (!SNV_META.hasAnn) ["gene", "details", "impact", "effect", "hgvs_c", "hgvs_p"].forEach(f => cols.splice(cols.findIndex(c => c.field === f), 1));  // no SnpEff: no gene columns
     const snvAuto = !sized(SNV.length).height;
     const snvTable = new Tabulator("#snv-table", Object.assign({
-      data: SNV, layout: "fitDataFill", headerSortTristate: true, columns: cols, placeholder: SNV_META.single ? "No PASS sites" : "No differing sites",
+      data: SNV, layout: "fitDataFill", headerSortTristate: true, columns: cols, placeholder: "No PASS sites",
       rowFormatter: row => {
         const el = row.getElement(), on = open.has(key(row.getData()));
         const old = el.querySelector(":scope > .snv-detail"); if (old) old.remove();
@@ -936,9 +947,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         if (on) el.insertAdjacentHTML("beforeend", detailHtml(row.getData()));
       },
     }, sized(SNV.length)));  // fixed height, not maxHeight: Tabulator 6.3 stalls on maxHeight
-    // opening view: protein-changing differing sites; without annotation the differing sites; one sample: every row (its carried PASS sites)
-    const openView = SNV_META.hasAnn ? "coding" : SNV_META.single ? "pass" : "differ";
-    if (openView !== "pass") snvTable.on("tableBuilt", () => snvTable.setFilter(VIEWS[openView]));
+    // opening view: every PASS row; the other views filter on `differs` and on impact
     snvTable.on("rowClick", (e, row) => {
       if (e.target.closest("a, .snv-detail")) return;
       const k = key(row.getData()); open.has(k) ? open.delete(k) : open.add(k);
