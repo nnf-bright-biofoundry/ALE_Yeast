@@ -30,7 +30,8 @@ nextflow_process {
     // cache against the 5-contig test FASTA (OK with a note: the SUBSET case, 12 extra contigs;
     // needs data/ottilie/), and the 25 KB Mito-only fixture cache of the codon-table test against
     // mito.fa (OK, exact), mito_chrz.fa (WARN: chrZ not in the database), ref.fa (ERROR: no shared
-    // name) and a wrong database name (ERROR: no such directory). [] skips the check (SKIPPED row).
+    // name), mito_twin.fa (ERROR: Mito and chrMito are one chromosome to snpEff, 2026-11-12) and a
+    // wrong database name (ERROR: no such directory). [] skips the check (SKIPPED row).
     //
     // Last case (the pre-built route on the files the builder makes): the test GenBank goes through
     // GENBANK_REFERENCE and SNPEFF_BUILD in the setup, and the FASTA, GFF3 and database they emit are
@@ -226,6 +227,30 @@ nextflow_process {
                 { assert process.errorReport.contains('terminated with an error exit status (65)') },
                 { assert (process.stdout + process.errorReport.readLines()).any {
                     it.contains('[yAMP preflight] ERROR snpEff cache vs FASTA contig names: none of the 3 contig name(s) of ref.fa (chrA, chrB, plasmid) is a chromosome of snpEff database S288C_mito (Mito): every variant would be ERROR_CHROMOSOME_NOT_FOUND') } }
+            )
+        }
+    }
+
+    test("two FASTA contigs snpEff reads as one chromosome (Mito + chrMito): ERROR naming both, exit 65") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = file("$FX/mito_twin.fa")
+                input[1] = []
+                input[2] = file("$CACHE")
+                input[3] = 'S288C_mito'
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.failed },
+                { assert process.errorReport.contains('terminated with an error exit status (65)') },
+                // before 2026-11-12 the FASTA side kept one line per simplified name and this row read
+                // "OK, all 1 contig name(s) of mito_twin.fa are the chromosomes of snpEff database S288C_mito (1)"
+                { assert (process.stdout + process.errorReport.readLines()).any {
+                    it.contains('[yAMP preflight] ERROR snpEff cache vs FASTA contig names: contig names of mito_twin.fa that snpEff reads as one chromosome (it strips a leading chr/chromo/chromosome and leading zeros): Mito and chrMito (both looked up as Mito). Variants on these contigs would all be annotated with the gene models of the one chromosome the database holds under that name') } }
             )
         }
     }

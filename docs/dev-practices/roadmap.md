@@ -264,8 +264,10 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   `wes`, custom `intervals` / `no_intervals`, `aligner != bwa-mem`; schema-overlay `exists` on
   `dict`, `intervals`, `report_gff3`. Unverified and therefore not implemented: an error for
   `sample == experiment` or names unsafe as `@RG SM` (no measured failure).
-- **[med] Pre-built route: two FASTA contigs that share one simplified snpEff name pass the cache check.**
-  From the review of the `--genbank` wiring (2026-11-10), read from the code and to be confirmed by the fixture
+- ~~**[med] Pre-built route: two FASTA contigs that share one simplified snpEff name pass the cache check.**~~
+  **Done 2026-11-12:** confirmed on a fixture (`Mito` + `chrMito` against the Mito-only cache read "OK, all 1
+  contig name(s)"), now an ERROR row naming both contigs; 11th case of `tests/preflight_reference.nf.test`. As
+  written: from the review of the `--genbank` wiring (2026-11-10), read from the code and to be confirmed by the fixture
   below. snpEff looks a contig up by a simplified name (`chr1` and `1` are the same contig to it), and the
   *snpEff cache vs FASTA contig names* row of `PREFLIGHT_REFERENCE` compares on that name. In
   `bin/preflight_reference.sh` the FASTA side keeps one line per simplified name (`sort -u -k1,1`), so a FASTA

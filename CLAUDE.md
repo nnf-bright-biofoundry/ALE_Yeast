@@ -403,9 +403,9 @@ terminates the run on error), reads the reference files themselves before alignm
 `report_gff3` contig names — error when none is shared; GFF3 contigs the FASTA lacks are noted in the
 OK row, not warned about (the pre-built test files are a chromosome subset of a fully annotated genome).
 Verdicts in a MultiQC table + `reports/preflight/`; a console line only on ERROR, so the
-zero-lines rule holds (`tests/preflight_reference.nf.test`, 10 cases). Since 2026-11-09 a second check, the
+zero-lines rule holds (`tests/preflight_reference.nf.test`, 11 cases). Since 2026-11-09 a second check, the
 FASTA's contig names against the pre-built snpEff database's (read from `snpEffectPredictor.bin`, compared as
-snpEff looks them up): ERROR on no shared name or a wrong `snpeff_db`, WARN on FASTA contigs the database lacks,
+snpEff looks them up): ERROR on no shared name, a wrong `snpeff_db`, or (since 2026-11-12) two FASTA contigs snpEff reads as one (`chr1` and `1`), WARN on FASTA contigs the database lacks,
 OK with a note on the subset case (the pre-built test files: 5 of 17), SKIPPED on the GenBank route (the test profiles' route since 2026-11-11; the identifiers row is OK with a note for a lab-made file without versioned accessions, never a WARN), whose four rows (identifiers,
 genetic code, protein check, contig names) come from its two build tasks instead. The other candidates are roadmap rows.
 Since 2026-09-29 **every** check's verdict (OK/WARN; an ERROR stops the run before any report) is a

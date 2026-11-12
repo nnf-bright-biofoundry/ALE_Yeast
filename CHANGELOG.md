@@ -141,6 +141,13 @@
 
 ### Fixed
 
+- **Pre-built reference: two FASTA contigs that snpEff reads as one now stop the run (2026-11-12).** snpEff
+  looks a contig up by a simplified name (a leading `chr` and leading zeros do not count), so `chr1` and `1`
+  are one chromosome to it. The *snpEff cache vs FASTA contig names* check counted such a pair as one contig
+  and said OK; variants on both would then be annotated with the same chromosome's gene models. Now an ERROR
+  naming both. The GenBank route already stopped on this in its extract task. Rare (a stitched in-house
+  FASTA); no shipped reference is affected, and no output of a passing run changes.
+
 - **GenBank reference: an empty `VERSION` line is filled in place (2026-11-12).** The extract task gives
   snpEff a copy of the file with every record's VERSION set to its LOCUS name. A VERSION line with nothing
   after the keyword (Prokka writes one; an editor that trims line ends leaves it bare) was not recognised, so

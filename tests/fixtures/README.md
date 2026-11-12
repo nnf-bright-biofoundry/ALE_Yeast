@@ -136,13 +136,14 @@ The same script run on the real ottilie reference (not committed, `data/ottilie/
 gives OK on 17/17 contigs, ERROR on a copy of `S288C_R64.gff3` with a `chr` prefix added to column 1,
 and an OK row noting `Mito, XVI` when those two contigs are removed from the FASTA (checked 2026-09-28).
 
-### `preflight_reference/mito.fa`, `mito_chrz.fa` — **hand-made** (2026-11-09)
+### `preflight_reference/mito.fa`, `mito_chrz.fa`, `mito_twin.fa` — **hand-made** (2026-11-09, 2026-11-12)
 
 Two header-only-sized FASTAs (10 bp per contig; the cache check reads headers only) for the second check of
 `bin/preflight_reference.sh`, the FASTA's contig names against the pre-built snpEff database's, run against
 the Mito-only fixture cache `snpeff_cache_mito/with_codon_table/` (database `S288C_mito`, one chromosome
 `Mito`): `mito.fa` (`Mito`, with a description after the name) → OK, exact; `mito_chrz.fa` (`Mito` + `chrZ`)
-→ WARN naming `chrZ`; the three-contig `ref.fa` above → ERROR, no shared name. The subset case (OK with a
+→ WARN naming `chrZ`; the three-contig `ref.fa` above → ERROR, no shared name; `mito_twin.fa` (`Mito` +
+`chrMito`, 2026-11-12) → ERROR naming both, since snpEff looks both up as `Mito`. The subset case (OK with a
 note) uses the shipped test cache and FASTA of the ottilie profile instead, like the codon-table test.
 
 ## VARIANTFILTRATION_FALLBACK (`tests/variantfiltration_fallback.nf.test`)

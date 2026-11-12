@@ -27,7 +27,8 @@
 #     markers as gzipped tab-separated text; one CHROMOSOME line per contig, the name in column 6),
 #     the FASTA's are SIMPLIFIED the way snpEff stores and looks them up (a leading chr / chromo /
 #     chromosome, any case, and leading zeros stripped, repeatedly; bin/genbank_to_reference.py
-#     documents the measurement). ERROR when no name is shared, or when <db>/ or its database file
+#     documents the measurement). ERROR when no name is shared, when two FASTA names simplify to
+#     one (chr1 and 1: snpEff cannot tell them apart; 2026-11-12), or when <db>/ or its database file
 #     is missing (the cloud-path case ANNOTATION_CACHE_INITIALISATION cannot check); WARN when some
 #     FASTA contigs are not in the database (their variants would silently stay unannotated); OK
 #     otherwise, noting the database's extra contigs — the SUBSET case is the release test set
@@ -120,7 +121,8 @@ check_fasta_vs_gff3() {
 # measured 2026-11-02; the Python twin is snpeff_simple_name() in bin/genbank_to_reference.py — keep
 # the two identical): leading zeros, then a leading chromosome / chromo / chr (any case) and an
 # underscore after it, repeated; a name that would become empty is kept.
-# Prints "<simplified>\t<name>" per FASTA header, sorted unique by the simplified name.
+# Prints "<simplified>\t<name>" per FASTA header, sorted; two names with one simplified form stay two
+# lines (the caller stops on them).
 fasta_contigs_simplified() {
     gawk '
         function simple(name,    n, before, t, low, i, p) {
@@ -139,7 +141,7 @@ fasta_contigs_simplified() {
             return (n == "" ? name : n)
         }
         BEGIN { P[1] = "chromosome"; P[2] = "chromo"; P[3] = "chr" }
-        /^>/ { sub(/^>/, ""); print simple($1) "\t" $1 }' "$1" | sort -u -k1,1
+        /^>/ { sub(/^>/, ""); print simple($1) "\t" $1 }' "$1" | sort -u
 }
 
 check_fasta_vs_cache() {
@@ -169,6 +171,13 @@ check_fasta_vs_cache() {
         return
     fi
     fasta_contigs_simplified "$fasta" > fasta.simple          # "<simplified>\t<name>"
+    # two FASTA names snpEff would look up as one chromosome (chr1 and 1): it cannot tell them apart
+    gawk -F '\t' '{ n[$1]++; names[$1] = (($1 in names) ? names[$1] " and " : "") $2 }
+                  END { for (k in n) if (n[k] > 1) print names[k] " (both looked up as " k ")" }' fasta.simple | sort > fasta.collisions
+    if [[ -s fasta.collisions ]]; then
+        verdict ERROR "$check" "contig names of ${fa_name} that snpEff reads as one chromosome (it strips a leading chr/chromo/chromosome and leading zeros): $(paste -sd ';' fasta.collisions | sed 's/;/; /g'). Variants on these contigs would all be annotated with the gene models of the one chromosome the database holds under that name, with no error. Rename one of them in the FASTA and rebuild the database, or give the GenBank file with --genbank (docs/usage/prepare_reference.md)"
+        return
+    fi
     cut -f1 fasta.simple | sort -u > fasta.simple.names
     # FASTA names (original spelling) whose simplified form the database lacks, and the database's extras
     gawk -F '\t' 'NR == FNR { have[$1] = 1; next } !($1 in have) { print $2 }' cache.contigs fasta.simple > fasta_only.contigs
