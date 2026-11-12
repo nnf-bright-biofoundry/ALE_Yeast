@@ -2,6 +2,11 @@
 order: 4
 ---
 
+> **Not about yAMP.** This page is part of the nf-core/sarek training workshop for human tumour and
+> germline data (chromosome 21, GitPod paths, VQSR-recalibrated VCFs), kept as background reading. Its
+> commands, file names and filters do not apply to a yAMP run. For a yAMP mutation and its annotation read
+> [`../mutation_annotation.md`](../mutation_annotation.md); for running the pipeline, the repository `README.md`.
+
 # Interpretation
 
 Once variants have been called, the following steps depend on the type of study and the experimental design.

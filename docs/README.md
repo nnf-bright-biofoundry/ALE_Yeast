@@ -14,6 +14,7 @@ how to run it, start at the [**root README**](../README.md).
 | Know what changed vs upstream Sarek | [`dev-practices/SAREK_MODIFICATIONS.md`](dev-practices/SAREK_MODIFICATIONS.md) |
 | Understand a specific tool's behaviour | [Variant calling & CNV/SV](#variant-calling--cnvsv) |
 | Interpret the outputs | [Output & reporting](#output--reporting) |
+| Question a mutation's gene, effect or protein change | [`usage/mutation_annotation.md`](usage/mutation_annotation.md) |
 | Work on the pipeline itself | [Development & maintenance](#development--maintenance) |
 | Cut a release | [`dev-practices/release_process.md`](dev-practices/release_process.md) |
 
@@ -51,6 +52,7 @@ Output-directory layout is in the [root README](../README.md#output).
 
 | Doc | What it covers |
 |---|---|
+| [`usage/mutation_annotation.md`](usage/mutation_annotation.md) | **How a mutation gets its annotation, and how to check one**: GenBank → snpEff database → `ANN` → the report's one annotation per variant; commands to list every annotation of a variant, the gene models at its position and to re-annotate it with the run's own database; the known limits, each with its source; the code path for a coding agent |
 | [`igvreports/README.md`](igvreports/README.md) | igv-reports report structure, templates, and the static assets the pipeline consumes |
 | [`igvreports/check_mutations.md`](igvreports/check_mutations.md) | How the report is assembled for ALE variant review |
 | [`igvreports/templates/README.md`](igvreports/templates/README.md) | The `index.html.j2` contract: the context the renderer builds, what changed in the 2026-10-06 redesign, presentation mode |
@@ -109,7 +111,9 @@ Output-directory layout is in the [root README](../README.md#output).
 
 ### Background reading
 
-[`usage/variantcalling/`](usage/variantcalling/) is a general variant-calling tutorial
+[`usage/variantcalling/`](usage/variantcalling/) is the nf-core/sarek training workshop for **human** data,
+kept as background only: its commands and file names do not apply to a yAMP run, and each page says so at
+its top (for a yAMP mutation read [`usage/mutation_annotation.md`](usage/mutation_annotation.md))
 ([introduction](usage/variantcalling/introduction.md) · [theory](usage/variantcalling/theory.md) ·
 [Sarek](usage/variantcalling/sarek.md) · [interpretation](usage/variantcalling/interpretation.md)).
 

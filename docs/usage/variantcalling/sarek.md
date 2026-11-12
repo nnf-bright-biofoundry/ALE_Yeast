@@ -2,6 +2,11 @@
 order: 3
 ---
 
+> **Not about yAMP.** This page is part of the nf-core/sarek training workshop for human tumour and
+> germline data (chromosome 21, GitPod paths, VQSR-recalibrated VCFs), kept as background reading. Its
+> commands, file names and filters do not apply to a yAMP run. For a yAMP mutation and its annotation read
+> [`../mutation_annotation.md`](../mutation_annotation.md); for running the pipeline, the repository `README.md`.
+
 # Using Sarek for Variant Calling
 
 In order to carry out a germline variant calling analysis we will use the nf-core pipeline [sarek](https://nf-co.re/sarek/3.3.2).

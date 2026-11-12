@@ -2,6 +2,11 @@
 order: 1
 ---
 
+> **Not about yAMP.** This page is part of the nf-core/sarek training workshop for human tumour and
+> germline data (chromosome 21, GitPod paths, VQSR-recalibrated VCFs), kept as background reading. Its
+> commands, file names and filters do not apply to a yAMP run. For a yAMP mutation and its annotation read
+> [`../mutation_annotation.md`](../mutation_annotation.md); for running the pipeline, the repository `README.md`.
+
 # Calling Variants on Sequencing Data
 
 Before we dive into one of the nf-core pipelines used for variant calling, it's worth looking at some theoretical aspects of variant calling.

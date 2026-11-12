@@ -197,6 +197,14 @@ version is independent of the pipeline version (`docs/dev-practices/release_proc
 
 ### Repository
 
+- **A page for questions about a mutation's annotation (2026-11-12).** `docs/usage/mutation_annotation.md`:
+  where the gene, effect and protein change of a report row come from (the GenBank file's gene models, the
+  snpEff database built from them, the first of snpEff's annotations per variant), commands that list every
+  annotation of one variant, the gene models at its position and re-annotate it with the run's own database,
+  and the annotation's known limits with their sources. Written for bench scientists and the coding agents
+  they bring. The four pages under `docs/usage/variantcalling/`, the nf-core/sarek workshop for human data,
+  now say at their top that they do not describe a yAMP run.
+
 - **Repository transferred to `nnf-bright-biofoundry/ALE_Yeast` (2026-10-23)**, from
   `Aletechdev/ALE_Yeast`. `manifest.name` and `manifest.homePage` follow the handle (the project rule:
   `nextflow run <name>` resolves against GitHub, and Seqera shows one name per pipeline only when the two

@@ -591,6 +591,9 @@ In the *Whole chromosomes* table a contig the reference's **contig manifest** ty
 (`--genbank` route) is graded against the cohort median of its fold change; a FASTA reference has no manifest, so
 there every contig, Mito included, is graded against 1 (no name list; user decision 2026-11-09, dropping the special
 case altogether is a roadmap review item). The CN and SV cohort CSVs follow the `.fai` contig order (2026-11-09).
+**Where a row's gene / effect / protein change comes from, how to check one variant in an outdir, and the
+annotation's known limits** (for scientists and their coding agents, 2026-11-12):
+[`docs/usage/mutation_annotation.md`](docs/usage/mutation_annotation.md).
 See [`docs/igvreports/`](docs/igvreports/) and
 [`subworkflows/local/mutation_report/`](subworkflows/local/mutation_report/main.nf). The original design
 writeup (kept for future mutation-report work) is archived at

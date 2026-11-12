@@ -59,6 +59,9 @@ the source of the test GenBank; NCBI Datasets gives the same file with `--includ
 engineered strain, export the whole genome from SnapGene or Benchling, or annotate it with Prokka/Bakta:
 those files are first-class input.
 
+Questions about one mutation's annotation afterwards (which gene, why this effect, what else is nearby):
+[`mutation_annotation.md`](mutation_annotation.md).
+
 ## What the run builds and checks
 
 Two tasks run before alignment, also in a QC-only run (`--qc_only`), and take seconds on a yeast genome:
