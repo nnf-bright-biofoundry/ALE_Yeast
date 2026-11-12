@@ -198,4 +198,81 @@ nextflow_process {
             )
         }
     }
+
+    test("Prokka-style bacterial draft: 4 CDS pass the protein check, chromosome and plasmid both on table 11") {
+        setup {
+            run("GENBANK_REFERENCE") {
+                script "../modules/local/genbank_reference/main.nf"
+                process {
+                    """
+                    input[0] = file("$FX/mock_prokka_style.gbk")
+                    input[1] = 'prokka'
+                    """
+                }
+            }
+        }
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = GENBANK_REFERENCE.out.snpeff_input
+                input[1] = GENBANK_REFERENCE.out.expected_contigs
+                """
+            }
+        }
+        then {
+            def table = rows(process.out.mqc[0])
+            def cache = process.out.cache[0][1]
+            assertAll(
+                { assert process.success },
+                { assert process.stdout.findAll { it.contains('[yAMP preflight]') } == [] },
+                // 4 of 4, the CDS that starts on GTG included. snpEff's check does not compare the first residue,
+                // so this number is the same without the codon-table lines (measured 2026-11-12): for table 11,
+                // which differs from the standard code in start codons only, the config lines below are the evidence
+                { assert table == [ 'Check\tstatus\tdetail',
+                    'snpEff build: protein check\tOK\t4 CDS translate to the file\'s /translation, 0 without one (Errors: 0): gene models and genetic code verified for prokka',
+                    'snpEff build: contig names\tOK\t2 contig name(s) in the cache, equal to the expected list' ] },
+                { assert path("${cache}/prokka/snpEff.config").readLines() == [ 'prokka.genome : prokka',
+                    'prokka.MOCKDRAFT_1.codonTable : Bacterial_and_Plant_Plastid',
+                    'prokka.MOCKDRAFT_2.codonTable : Bacterial_and_Plant_Plastid' ] },
+                { assert path(process.out.log[0]).text.contains("Chromosome: 'MOCKDRAFT_1'\tlength: 3000") },
+                { assert path(process.out.log[0]).text.contains("Chromosome: 'MOCKDRAFT_2'\tlength: 1200") },
+            )
+        }
+    }
+
+    test("two plasmid-editor exports: one CDS checked, one without /translation, both contigs stored under their LOCUS names") {
+        setup {
+            run("GENBANK_REFERENCE") {
+                script "../modules/local/genbank_reference/main.nf"
+                process {
+                    """
+                    input[0] = file("$FX/mock_snapgene_benchling.gb")
+                    input[1] = 'editors'
+                    """
+                }
+            }
+        }
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = GENBANK_REFERENCE.out.snpeff_input
+                input[1] = GENBANK_REFERENCE.out.expected_contigs
+                """
+            }
+        }
+        then {
+            def table = rows(process.out.mqc[0])
+            assertAll(
+                { assert process.success },
+                { assert process.stdout.findAll { it.contains('[yAMP preflight]') } == [] },
+                { assert table == [ 'Check\tstatus\tdetail',
+                    'snpEff build: protein check\tOK\t1 CDS translate to the file\'s /translation, 1 without one (Errors: 0): gene models and genetic code verified for editors',
+                    'snpEff build: contig names\tOK\t2 contig name(s) in the cache, equal to the expected list' ] },
+                { assert path(process.out.log[0]).text.contains("Chromosome: 'pMOCK_snap'") },
+                { assert path(process.out.log[0]).text.contains("Chromosome: 'pMOCK_bench'") },
+            )
+        }
+    }
 }

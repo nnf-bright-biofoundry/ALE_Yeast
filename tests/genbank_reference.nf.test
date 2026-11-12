@@ -27,7 +27,9 @@ nextflow_process {
     // written by make_fixtures.py: two records with hand-computable CDS phases, a duplicate LOCUS, mixed
     // tables on one contig, and a chr1 / 1 name collision; mito_chrM.gbff (2026-11-09) is the NCBI record
     // with LOCUS renamed to chrM and everything else kept, the user-renamed case: snpEff stores the
-    // contig as M while the codonTable line stays keyed on the LOCUS name.
+    // contig as M while the codonTable line stays keyed on the LOCUS name. The four mock_* files
+    // (2026-11-12) are the shapes users bring: the head of two NCBI nuclear records, the same as a lab
+    // draft, a Prokka-style bacterial draft with a plasmid, and two plasmid-editor exports in one file.
 
     def FX       = "\$projectDir/tests/fixtures/genbank"
     def rows     = { mqc -> path(mqc).readLines().findAll { !it.startsWith('#') } }
@@ -288,6 +290,168 @@ nextflow_process {
                 // the GenBank itself is re-emitted, untouched, for publishing as the run's reference record
                 { assert process.out.genbank[0].endsWith('/mito_chrM.gbff') },
                 { assert path(process.out.genbank[0]).readLines().find { it.startsWith('VERSION') } == 'VERSION     NC_001224.1' },
+            )
+        }
+    }
+
+    test("NCBI nuclear records, two in one file: VERSION rewritten in both, /chromosome kept out of the name, INSDC-default code, joined CDS on the - strand") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = file("$FX/mock_ncbi_nuclear.gbff")
+                input[1] = 'ncbi'
+                """
+            }
+        }
+        then {
+            def table = rows(process.out.mqc[0])
+            def gff   = gffBody(process.out.gff3[0])
+            def man   = manifest(process.out.manifest[0])
+            def dir   = process.out.snpeff_input[0][1]
+            def gbk   = path("${dir}/genes.gbk").readLines()
+            assertAll(
+                { assert process.success },
+                { assert verdicts(process.stdout) == [] },
+                { assert table[1] == 'GenBank contig identifiers\tOK\tmock_ncbi_nuclear.gbff: 2 record(s), contig names are the LOCUS names (NC_001133, NC_001134); every one with a versioned accession' },
+                // no CDS states /transl_table: the standard code by the INSDC rule, said in the row, no warning
+                { assert table[2] == 'GenBank genetic code\tOK\tmock_ncbi_nuclear.gbff: no contig uses a non-standard code; 2 contig(s) standard (2 by the INSDC default, no /transl_table)' },
+                { assert path(process.out.fasta[0]).readLines().findAll { it.startsWith('>') } == [ '>NC_001133', '>NC_001134' ] },
+                // the accession with its version stays in the manifest; /chromosome is a column, never the name
+                { assert man[1] == 'NC_001133,NC_001133.9,3000,d23d618460023180aa2924929231de5a,chromosome,I,1,1' },
+                { assert man[2] == 'NC_001134,NC_001134.8,5100,c0eba9335de7c193ea554d72bb64edd7,chromosome,II,1,2' },
+                { assert path("${dir}/snpEff.config").readLines() == [ 'ncbi.genome : ncbi' ] },
+                // the snpEff copy: one VERSION per record, each its LOCUS name; ACCESSION and the record count untouched
+                { assert gbk.findAll { it.startsWith('VERSION') } == [ 'VERSION     NC_001133', 'VERSION     NC_001134' ] },
+                { assert gbk.findAll { it.startsWith('ACCESSION') } == [ 'ACCESSION   NC_001133', 'ACCESSION   NC_001134' ] },
+                { assert gbk.count { it == '//' } == 2 },
+                { assert path(process.out.expected_contigs[0]).readLines() == [ 'NC_001133', 'NC_001134' ] },
+                // GFF3: five genes; a gene written <1807..>2169 loses its partial-end markers; the CDS joined
+                // over an intron on the - strand comes as two parts, the second in phase 1 (794 bp before it)
+                { assert gff.count { it.split('\t')[2] == 'gene' } == 5 },
+                { assert gff.count { it.split('\t')[2] == 'mRNA' } == 5 },
+                { assert gff.contains('NC_001133\tgenbank\tgene\t1807\t2169\t.\t-\t.\tID=YAL068C;Name=PAU8;locus_tag=YAL068C') },
+                { assert gff.contains('NC_001134\tgenbank\tCDS\t4216\t5009\t.\t-\t0\tID=NP_009439.1-CDS;Parent=NP_009439.1') },
+                { assert gff.contains('NC_001134\tgenbank\tCDS\t2907\t4116\t.\t-\t1\tID=NP_009439.1-CDS;Parent=NP_009439.1') },
+            )
+        }
+    }
+
+    test("the same two records as a lab draft (VERSION equal to LOCUS, and no VERSION at all): identifiers OK with a note, same sequence md5s") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = file("$FX/mock_lab_draft.gb")
+                input[1] = 'lab'
+                """
+            }
+        }
+        then {
+            def table = rows(process.out.mqc[0])
+            def man   = manifest(process.out.manifest[0])
+            def dir   = process.out.snpeff_input[0][1]
+            def gbk   = path("${dir}/genes.gbk").readLines()
+            def rec2  = gbk.findIndexOf { it.startsWith('LOCUS       yMOCK_chr2') }
+            assertAll(
+                { assert process.success },
+                { assert verdicts(process.stdout) == [] },
+                { assert table[1] == 'GenBank contig identifiers\tOK\tmock_lab_draft.gb: 2 record(s), contig names are the LOCUS names (yMOCK_chr1, yMOCK_chr2); no versioned accession on 2 of 2 (VERSION missing or equal to LOCUS: yMOCK_chr1, yMOCK_chr2), as usual for a lab-made file; a database registration matches these contigs by sequence md5 (contig_manifest.csv)' },
+                { assert table[2] == 'GenBank genetic code\tOK\tmock_lab_draft.gb: no contig uses a non-standard code; 2 contig(s) standard (2 by the INSDC default, no /transl_table)' },
+                // no accession in the manifest for either record; the md5s are those of the NCBI records above
+                { assert man[1] == 'yMOCK_chr1,,3000,d23d618460023180aa2924929231de5a,chromosome,I,1,1' },
+                { assert man[2] == 'yMOCK_chr2,,5100,c0eba9335de7c193ea554d72bb64edd7,chromosome,II,1,2' },
+                // record 1 keeps its lines; record 2 had neither ACCESSION nor VERSION, so VERSION follows LOCUS
+                { assert gbk.findAll { it.startsWith('VERSION') } == [ 'VERSION     yMOCK_chr1', 'VERSION     yMOCK_chr2' ] },
+                { assert gbk.findAll { it.startsWith('ACCESSION') } == [ 'ACCESSION   yMOCK_chr1' ] },
+                { assert gbk[rec2 + 1] == 'VERSION     yMOCK_chr2' },
+                { assert path(process.out.expected_contigs[0]).readLines() == [ 'yMOCK_chr1', 'yMOCK_chr2' ] },
+            )
+        }
+    }
+
+    test("Prokka-style bacterial draft (chromosome + plasmid, table 11, empty ACCESSION and VERSION lines, CDS without gene features)") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = file("$FX/mock_prokka_style.gbk")
+                input[1] = 'prokka'
+                """
+            }
+        }
+        then {
+            def table = rows(process.out.mqc[0])
+            def gff   = gffBody(process.out.gff3[0])
+            def man   = manifest(process.out.manifest[0])
+            def dir   = process.out.snpeff_input[0][1]
+            def gbk   = path("${dir}/genes.gbk").readLines()
+            assertAll(
+                { assert process.success },
+                { assert verdicts(process.stdout) == [] },
+                { assert table[1] == 'GenBank contig identifiers\tOK\tmock_prokka_style.gbk: 2 record(s), contig names are the LOCUS names (MOCKDRAFT_1, MOCKDRAFT_2); no versioned accession on 2 of 2 (VERSION missing or equal to LOCUS: MOCKDRAFT_1, MOCKDRAFT_2), as usual for a lab-made file; a database registration matches these contigs by sequence md5 (contig_manifest.csv)' },
+                { assert table[2] == 'GenBank genetic code\tOK\tmock_prokka_style.gbk: MOCKDRAFT_1=11 (Bacterial_and_Plant_Plastid), MOCKDRAFT_2=11 (Bacterial_and_Plant_Plastid); 0 contig(s) standard' },
+                // a source feature with neither /chromosome nor /plasmid is typed 'other'; the plasmid by its qualifier
+                { assert man[1] == 'MOCKDRAFT_1,,3000,34fbcb8a35e1362f27786f6251f32e78,other,,11,1' },
+                { assert man[2] == 'MOCKDRAFT_2,,1200,c01302980b6e362bbc064a9f4fadfc0e,plasmid,,11,2' },
+                { assert path("${dir}/snpEff.config").readLines() == [ 'prokka.genome : prokka',
+                    'prokka.MOCKDRAFT_1.codonTable : Bacterial_and_Plant_Plastid',
+                    'prokka.MOCKDRAFT_2.codonTable : Bacterial_and_Plant_Plastid' ] },
+                // an empty VERSION line is filled in place, with trailing blanks (record 1) or bare (record 2):
+                // one VERSION line per record, none left empty
+                { assert gbk.findAll { it.startsWith('VERSION') } == [ 'VERSION     MOCKDRAFT_1', 'VERSION     MOCKDRAFT_2' ] },
+                { assert gbk.findAll { it.startsWith('ACCESSION') }*.trim() == [ 'ACCESSION', 'ACCESSION' ] },
+                // GFF3: a gene row is made for each CDS (the file has no gene feature); the gene symbol where
+                // there is one, the locus tag otherwise; the tRNA feature is not in the track
+                { assert gff.count { it.split('\t')[2] == 'gene' } == 4 },
+                { assert gff.contains('MOCKDRAFT_1\tgenbank\tgene\t101\t400\t.\t+\t.\tID=MOCK_00001;Name=dnaA') },
+                { assert gff.contains('MOCKDRAFT_1\tgenbank\tgene\t601\t960\t.\t-\t.\tID=MOCK_00002;Name=MOCK_00002') },
+                { assert gff.contains('MOCKDRAFT_2\tgenbank\tCDS\t201\t470\t.\t+\t0\tID=MOCK_00005_mRNA-CDS;Parent=MOCK_00005_mRNA') },
+                { assert !gff.any { it.contains('MOCK_00003') } },
+            )
+        }
+    }
+
+    test("two plasmid-editor exports (SnapGene layout: ACCESSION and VERSION a dot; Benchling layout: neither, no source feature, /label only)") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = file("$FX/mock_snapgene_benchling.gb")
+                input[1] = 'editors'
+                """
+            }
+        }
+        then {
+            def table = rows(process.out.mqc[0])
+            def gff   = gffBody(process.out.gff3[0])
+            def man   = manifest(process.out.manifest[0])
+            def dir   = process.out.snpeff_input[0][1]
+            def gbk   = path("${dir}/genes.gbk").readLines()
+            assertAll(
+                { assert process.success },
+                { assert verdicts(process.stdout) == [] },
+                { assert table[1] == 'GenBank contig identifiers\tOK\tmock_snapgene_benchling.gb: 2 record(s), contig names are the LOCUS names (pMOCK_snap, pMOCK_bench); no versioned accession on 2 of 2 (VERSION missing or equal to LOCUS: pMOCK_snap, pMOCK_bench), as usual for a lab-made file; a database registration matches these contigs by sequence md5 (contig_manifest.csv)' },
+                { assert table[2] == 'GenBank genetic code\tOK\tmock_snapgene_benchling.gb: no contig uses a non-standard code; 2 contig(s) standard (2 by the INSDC default, no /transl_table)' },
+                // neither export says what the molecule is (no /plasmid, no /chromosome): type 'other'
+                { assert man[1] == 'pMOCK_snap,,1500,2742fb838f3c3b18f262f8ac64bef816,other,,1,1' },
+                { assert man[2] == 'pMOCK_bench,,1200,593f294b5e28a72770fe3bd45ebd912b,other,,1,2' },
+                // "VERSION ." is replaced, "ACCESSION ." kept; the record without either gets VERSION after LOCUS
+                { assert gbk.findAll { it.startsWith('VERSION') } == [ 'VERSION     pMOCK_snap', 'VERSION     pMOCK_bench' ] },
+                { assert gbk.findAll { it.startsWith('ACCESSION') } == [ 'ACCESSION   .' ] },
+                { assert path(process.out.fasta[0]).readLines().findAll { it.startsWith('>') } == [ '>pMOCK_snap', '>pMOCK_bench' ] },
+                // GFF3, whole: a CDS without a locus tag is named by its /gene; one with a /label only gets a
+                // running number (the label is not read); promoter, origin and misc features are not in the track
+                { assert gff == [
+                    'pMOCK_snap\tgenbank\tgene\t121\t420\t.\t+\t.\tID=bla;Name=bla',
+                    'pMOCK_snap\tgenbank\tmRNA\t121\t420\t.\t+\t.\tID=bla_mRNA;Parent=bla;Name=bla',
+                    'pMOCK_snap\tgenbank\texon\t121\t420\t.\t+\t.\tID=bla_mRNA-E1;Parent=bla_mRNA',
+                    'pMOCK_snap\tgenbank\tCDS\t121\t420\t.\t+\t0\tID=bla_mRNA-CDS;Parent=bla_mRNA',
+                    'pMOCK_bench\tgenbank\tgene\t201\t500\t.\t-\t.\tID=cds1;Name=cds1',
+                    'pMOCK_bench\tgenbank\tmRNA\t201\t500\t.\t-\t.\tID=cds1_mRNA;Parent=cds1;Name=cds1',
+                    'pMOCK_bench\tgenbank\texon\t201\t500\t.\t-\t.\tID=cds1_mRNA-E1;Parent=cds1_mRNA',
+                    'pMOCK_bench\tgenbank\tCDS\t201\t500\t.\t-\t0\tID=cds1_mRNA-CDS;Parent=cds1_mRNA',
+                ] },
             )
         }
     }

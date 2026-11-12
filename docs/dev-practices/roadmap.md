@@ -273,6 +273,15 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   the two with the other's genes. Rare (a stitched in-house reference) and silent. The GenBank route is not
   affected: its build task stops on the contig-name gate. Fix, about five lines: an ERROR row naming both
   contigs, plus one fixture case in `tests/preflight_reference.nf.test`. Not tied to a GenBank-route package.
+- **[low] GenBank route: a feature that has only a `/label` gets no readable name.** Measured 2026-11-12 on
+  `tests/fixtures/genbank/mock_snapgene_benchling.gb` (`genbank_reference_input.md` §7). A CDS exported by a
+  plasmid editor may carry `/label="KanR"` and no `/gene` or `/locus_tag`: snpEff then names the gene by position
+  (`Gene_200_499`) and the report's gene track calls it `cds1`, so the variant tables and the track disagree and
+  neither says KanR. Two parts, to decide on the first real file of this kind: the track's `Name` from `/label`
+  (a few lines in `bin/genbank_to_reference.py`), and the same name in snpEff's annotations, which needs a
+  `/gene` qualifier written into the snpEff copy of the file (the copy is already rewritten for VERSION). The
+  same file shows the plasmid typed `other` for want of a `/plasmid` qualifier; the LOCUS topology
+  (`circular`) is not evidence of a plasmid, a bacterial chromosome is circular too.
 - **[low] GenBank route: three follow-ups from the same review, each due with the package that touches its
   file.** Whoever closes that package checks the item off here, or rewrites it if it was decided otherwise.
   1. ~~*With the contract test moving to the GenBank route:* `--genbank` without snpEff in `--tools` is reasoned,

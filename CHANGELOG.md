@@ -141,6 +141,18 @@
 
 ### Fixed
 
+- **GenBank reference: an empty `VERSION` line is filled in place (2026-11-12).** The extract task gives
+  snpEff a copy of the file with every record's VERSION set to its LOCUS name. A VERSION line with nothing
+  after the keyword (Prokka writes one; an editor that trims line ends leaves it bare) was not recognised, so
+  the copy got a second VERSION line and kept the empty one. No contig was misnamed by it in the measurement;
+  the copy now has one VERSION line per record. Found with four mock GenBank files in the shapes users bring
+  (two NCBI nuclear records in one file, the same as a lab draft, a Prokka-style bacterial draft with a
+  plasmid, SnapGene and Benchling exports), now cases of `tests/genbank_reference.nf.test` (12) and
+  `tests/snpeff_build.nf.test` (7). What else they showed, none of it changed: genetic code 11 is not verified
+  by snpEff's protein check, a feature with only a `/label` is named by position, an editor export without
+  `/plasmid` is typed `other` (`docs/dev-practices/genbank_reference_input.md` §7; the user page says how to
+  avoid the last two).
+
 - **Interval chunk names cut at the first dot (2026-11-09).** `conf/modules/mpileup.config`,
   `conf/modules/prepare_recalibration.config` and `bam_variant_calling_sentieon_dnascope` named a
   per-interval output after `intervals.simpleName`, which cuts a dotted contig name (`NC_001224.1`) at the

@@ -1,0 +1,422 @@
+LOCUS       yMOCK_chr1              3000 bp    DNA     linear   CON 23-JAN-2026
+DEFINITION  Saccharomyces cerevisiae S288C chromosome I, complete sequence.
+ACCESSION   yMOCK_chr1
+VERSION     yMOCK_chr1
+KEYWORDS    RefSeq.
+SOURCE      Saccharomyces cerevisiae S288C
+  ORGANISM  Saccharomyces cerevisiae S288C
+            Eukaryota; Fungi; Dikarya; Ascomycota; Saccharomycotina;
+            Saccharomycetes; Saccharomycetales; Saccharomycetaceae;
+            Saccharomyces.
+REFERENCE   1  (bases 1 to 3000)
+  AUTHORS   Engel,S.R., Wong,E.D., Nash,R.S., Aleksander,S., Alexander,M.,
+            Douglass,E., Karra,K., Miyasato,S.R., Simison,M., Skrzypek,M.S.,
+            Weng,S. and Cherry,J.M.
+  TITLE     New data and collaborations at the Saccharomyces Genome Database:
+            updated reference genome, alleles, and the Alliance of Genome
+            Resources
+  JOURNAL   Genetics 220 (4) (2022)
+   PUBMED   34897464
+REFERENCE   2  (bases 1 to 3000)
+  AUTHORS   Goffeau,A., Barrell,B.G., Bussey,H., Davis,R.W., Dujon,B.,
+            Feldmann,H., Galibert,F., Hoheisel,J.D., Jacq,C., Johnston,M.,
+            Louis,E.J., Mewes,H.W., Murakami,Y., Philippsen,P., Tettelin,H. and
+            Oliver,S.G.
+  TITLE     Life with 6000 genes
+  JOURNAL   Science 274 (5287), 546 (1996)
+   PUBMED   8849441
+REFERENCE   3  (bases 1 to 3000)
+  AUTHORS   Bussey,H., Kaback,D.B., Zhong,W., Vo,D.T., Clark,M.W., Fortin,N.,
+            Hall,J., Ouellette,B.F., Keng,T., Barton,A.B. et al.
+  TITLE     The nucleotide sequence of chromosome I from Saccharomyces
+            cerevisiae
+  JOURNAL   Proc. Natl. Acad. Sci. U.S.A. 92 (9), 3809-3813 (1995)
+   PUBMED   7731988
+REFERENCE   4  (bases 1 to 3000)
+  CONSRTM   NCBI Genome Project
+  TITLE     Direct Submission
+  JOURNAL   Submitted (23-JAN-2026) National Center for Biotechnology
+            Information, NIH, Bethesda, MD 20894, USA
+REFERENCE   5  (bases 1 to 3000)
+  CONSRTM   Saccharomyces Genome Database
+  TITLE     Direct Submission
+  JOURNAL   Submitted (31-MAR-2011) Department of Genetics, Stanford
+            University, Stanford, CA 94305-5120, USA
+  REMARK    Sequence update by submitter
+REFERENCE   6  (bases 1 to 3000)
+  CONSRTM   Saccharomyces Genome Database
+  TITLE     Direct Submission
+  JOURNAL   Submitted (11-DEC-2009) Department of Genetics, Stanford
+            University, Stanford, CA 94305-5120, USA
+COMMENT     REVIEWED REFSEQ: This record has been curated by SGD. The reference
+            sequence is identical to BK006935.
+            
+            On Apr 26, 2011 this sequence version replaced NC_001133.8.
+            
+            ##Genome-Annotation-Data-START##
+            Annotation Provider :: SGD
+            Annotation Status   :: Full Annotation
+            Annotation Version  :: R64-5-1
+            URL                 :: http://www.yeastgenome.org/
+            ##Genome-Annotation-Data-END##
+            COMPLETENESS: full length.
+FEATURES             Location/Qualifiers
+     source          1..3000
+                     /organism="Saccharomyces cerevisiae S288C"
+                     /mol_type="genomic DNA"
+                     /strain="S288C"
+                     /db_xref="taxon:559292"
+                     /chromosome="I"
+     telomere        complement(1..801)
+                     /note="TEL01L; Telomeric region on the left arm of
+                     Chromosome I; composed of an X element core sequence, X
+                     element combinatorial repeats, and a short terminal
+                     stretch of telomeric repeats"
+                     /db_xref="SGD:S000028862"
+     rep_origin      707..776
+                     /note="ARS102; Autonomously Replicating Sequence"
+                     /db_xref="SGD:S000121252"
+     gene            complement(<1807..>2169)
+                     /gene="PAU8"
+                     /locus_tag="YAL068C"
+                     /db_xref="GeneID:851229"
+     mRNA            complement(<1807..>2169)
+                     /gene="PAU8"
+                     /locus_tag="YAL068C"
+                     /product="seripauperin PAU8"
+                     /transcript_id="NM_001180043.1"
+                     /db_xref="GeneID:851229"
+     CDS             complement(1807..2169)
+                     /gene="PAU8"
+                     /locus_tag="YAL068C"
+                     /experiment="EXISTENCE:mutant phenotype:GO:0030437
+                     ascospore formation [PMID:12586695]"
+                     /note="hypothetical protein; member of the seripauperin
+                     multigene family encoded mainly in subtelomeric regions"
+                     /codon_start=1
+                     /product="seripauperin PAU8"
+                     /protein_id="NP_009332.1"
+                     /db_xref="GeneID:851229"
+                     /db_xref="SGD:S000002142"
+                     /translation="MVKLTSIAAGVAAIAATASATTTLAQSDERVNLVELGVYVSDIR
+                     AHLAQYYMFQAAHPTETYPVEVAEAVFNYGDFTTMLTGIAPDQVTRMITGVPWYSSRL
+                     KPAISSALSKDGIYTIAN"
+     gene            <2480..>2707
+                     /locus_tag="YAL067W-A"
+                     /db_xref="GeneID:1466426"
+     mRNA            <2480..>2707
+                     /locus_tag="YAL067W-A"
+                     /product="uncharacterized protein"
+                     /transcript_id="NM_001184582.1"
+                     /db_xref="GeneID:1466426"
+     CDS             2480..2707
+                     /locus_tag="YAL067W-A"
+                     /note="hypothetical protein; identified by gene-trapping,
+                     microarray-based expression analysis, and genome-wide
+                     homology searching"
+                     /codon_start=1
+                     /product="uncharacterized protein"
+                     /protein_id="NP_878038.1"
+                     /db_xref="GeneID:1466426"
+                     /db_xref="SGD:S000028593"
+                     /translation="MPIIGVPRCLIKPFSVPVTFPFSVKKNIRILDLDPRTEAYCLSL
+                     NSVCFKRLPRRKYFHLLNSYNIKRVLGVVYC"
+CONTIG      join(BK006935.2:1..3000)
+ORIGIN      
+        1 ccacaccaca cccacacacc cacacaccac accacacacc acaccacacc cacacacaca
+       61 catcctaaca ctaccctaac acagccctaa tctaaccctg gccaacctgt ctctcaactt
+      121 accctccatt accctgcctc cactcgttac cctgtcccat tcaaccatac cactccgaac
+      181 caccatccat ccctctactt actaccactc acccaccgtt accctccaat tacccatatc
+      241 caacccactg ccacttaccc taccattacc ctaccatcca ccatgaccta ctcaccatac
+      301 tgttcttcta cccaccatat tgaaacgcta acaaatgatc gtaaataaca cacacgtgct
+      361 taccctacca ctttatacca ccaccacatg ccatactcac cctcacttgt atactgattt
+      421 tacgtacgca cacggatgct acagtatata ccatctcaaa cttaccctac tctcagattc
+      481 cacttcactc catggcccat ctctcactga atcagtacca aatgcactca catcattatg
+      541 cacggcactt gcctcagcgg tctataccct gtgccattta cccataacgc ccatcattat
+      601 ccacattttg atatctatat ctcattcggc ggtcccaaat attgtataac tgcccttaat
+      661 acatacgtta taccactttt gcaccatata cttaccactc catttatata cacttatgtc
+      721 aatattacag aaaaatcccc acaaaaatca cctaaacata aaaatattct acttttcaac
+      781 aataatacat aaacatattg gcttgtggta gcaacactat catggtatca ctaacgtaaa
+      841 agttcctcaa tattgcaatt tgcttgaacg gatgctattt cagaatattt cgtacttaca
+      901 caggccatac attagaataa tatgtcacat cactgtcgta acactcttta ttcaccgagc
+      961 aataatacgg tagtggctca aactcatgcg ggtgctatga tacaattata tcttatttcc
+     1021 attcccatat gctaaccgca atatcctaaa agcataactg atgcatcttt aatcttgtat
+     1081 gtgacactac tcatacgaag ggactatatc tagtcaagac gatactgtga taggtacgtt
+     1141 atttaatagg atctataacg aaatgtcaaa taattttacg gtaatataac ttatcagcgg
+     1201 cgtatactaa aacggacgtt acgatattgt ctcacttcat cttaccaccc tctatcttat
+     1261 tgctgataga acactaaccc ctcagcttta tttctagtta cagttacaca aaaaactatg
+     1321 ccaacccaga aatcttgata ttttacgtgt caaaaaatga gggtctctaa atgagagttt
+     1381 ggtaccatga cttgtaactc gcactgccct gatctgcaat cttgttctta gaagtgacgc
+     1441 atattctata cggcccgacg cgacgcgcca aaaaatgaaa aacgaagcag cgactcattt
+     1501 ttatttaagg acaaaggttg cgaagccgca catttccaat ttcattgttg tttattggac
+     1561 atacactgtt agctttatta ccgtccacgt tttttctaca atagtgtaga agtttctttc
+     1621 ttatgttcat cgtattcata aaatgcttca cgaacaccgt cattgatcaa ataggtctat
+     1681 aatattaata tacatttata taatctacgg tatttatatc atcaaaaaaa agtagttttt
+     1741 ttattttatt ttgttcgtta attttcaatt tctatggaaa cccgttcgta aaattggcgt
+     1801 ttgtctctag tttgcgatag tgtagatacc gtccttggat agagcactgg agatggctgg
+     1861 ctttaatctg ctggagtacc atggaacacc ggtgatcatt ctggtcactt ggtctggagc
+     1921 aataccggtc aacatggtgg tgaagtcacc gtagttgaaa acggcttcag caacttcgac
+     1981 tgggtaggtt tcagttgggt gggcggcttg gaacatgtag tattgggcta agtgagctct
+     2041 gatatcagag acgtagacac ccaattccac caagttgact ctttcgtcag attgagctag
+     2101 agtggtggtt gcagaagcag tagcagcgat ggcagcgaca ccagcggcga ttgaagttaa
+     2161 tttgaccatt gtatttgttt tgtttgttag tgctgatata agcttaacag gaaaggaaag
+     2221 aataaagaca tattctcaaa ggcatatagt tgaagcagct ctatttatac ccattccctc
+     2281 atgggttgtt gctatttaaa cgatcgctga ctggcaccag ttcctcatca aatattctct
+     2341 atatctcatc tttcacacaa tctcattatc tctatggaga tgctcttgtt tctgaacgaa
+     2401 tcataaatct ttcataggtt tcgtatgtgg agtactgttt tatggcgctt atgtgtattc
+     2461 gtatgcgcag aatgtgggaa tgccaattat aggggtgccg aggtgcctta taaaaccctt
+     2521 ttctgtgcct gtgacatttc ctttttcggt caaaaagaat atccgaattt tagatttgga
+     2581 ccctcgtaca gaagcttatt gtctaagcct gaattcagtc tgctttaaac ggcttccgcg
+     2641 gaggaaatat ttccatctct tgaattcgta caacattaaa cgtgtgttgg gagtcgtata
+     2701 ctgttagggt ctgtaaactt gtgaactctc ggcaaatgcc ttggtgcaat tacgtaattt
+     2761 tagccgctga gaagcggatg gtaatgagac aagttgatat caaacagata catatttaaa
+     2821 agagggtacc gctaatttag cagggcagta ttattgtagt ttgatatgta cggctaactg
+     2881 aacctaagta gggatatgag agtaagaacg ttcggctact cttctttcta agtgggattt
+     2941 ttcttaatcc ttggattctt aaaaggttat taaagttccg cacaaagaac gcttggaaat
+//
+LOCUS       yMOCK_chr2              5100 bp    DNA     linear   CON 23-JAN-2026
+DEFINITION  Saccharomyces cerevisiae S288C chromosome II, complete sequence.
+KEYWORDS    RefSeq.
+SOURCE      Saccharomyces cerevisiae S288C
+  ORGANISM  Saccharomyces cerevisiae S288C
+            Eukaryota; Fungi; Dikarya; Ascomycota; Saccharomycotina;
+            Saccharomycetes; Saccharomycetales; Saccharomycetaceae;
+            Saccharomyces.
+REFERENCE   1  (bases 1 to 5100)
+  AUTHORS   Engel,S.R., Wong,E.D., Nash,R.S., Aleksander,S., Alexander,M.,
+            Douglass,E., Karra,K., Miyasato,S.R., Simison,M., Skrzypek,M.S.,
+            Weng,S. and Cherry,J.M.
+  TITLE     New data and collaborations at the Saccharomyces Genome Database:
+            updated reference genome, alleles, and the Alliance of Genome
+            Resources
+  JOURNAL   Genetics 220 (4) (2022)
+   PUBMED   34897464
+REFERENCE   2  (bases 1 to 5100)
+  AUTHORS   Goffeau,A., Barrell,B.G., Bussey,H., Davis,R.W., Dujon,B.,
+            Feldmann,H., Galibert,F., Hoheisel,J.D., Jacq,C., Johnston,M.,
+            Louis,E.J., Mewes,H.W., Murakami,Y., Philippsen,P., Tettelin,H. and
+            Oliver,S.G.
+  TITLE     Life with 6000 genes
+  JOURNAL   Science 274 (5287), 546 (1996)
+   PUBMED   8849441
+REFERENCE   3  (bases 1 to 5100)
+  AUTHORS   Feldmann,H., Aigle,M., Aljinovic,G., Andre,B., Baclet,M.C.,
+            Barthe,C., Baur,A., Becam,A.M., Biteau,N., Boles,E. et al.
+  TITLE     Complete DNA sequence of yeast chromosome II
+  JOURNAL   EMBO J. 13 (24), 5795-5809 (1994)
+   PUBMED   7813418
+REFERENCE   4  (bases 1 to 5100)
+  CONSRTM   NCBI Genome Project
+  TITLE     Direct Submission
+  JOURNAL   Submitted (23-JAN-2026) National Center for Biotechnology
+            Information, NIH, Bethesda, MD 20894, USA
+REFERENCE   5  (bases 1 to 5100)
+  CONSRTM   Saccharomyces Genome Database
+  TITLE     Direct Submission
+  JOURNAL   Submitted (04-MAY-2012) Department of Genetics, Stanford
+            University, Stanford, CA 94305-5120, USA
+  REMARK    Protein update by submitter
+REFERENCE   6  (bases 1 to 5100)
+  CONSRTM   Saccharomyces Genome Database
+  TITLE     Direct Submission
+  JOURNAL   Submitted (31-MAR-2011) Department of Genetics, Stanford
+            University, Stanford, CA 94305-5120, USA
+  REMARK    Sequence update by submitter
+REFERENCE   7  (bases 1 to 5100)
+  CONSRTM   Saccharomyces Genome Database
+  TITLE     Direct Submission
+  JOURNAL   Submitted (11-DEC-2009) Department of Genetics, Stanford
+            University, Stanford, CA 94305-5120, USA
+COMMENT     REVIEWED REFSEQ: This record has been curated by SGD. The reference
+            sequence is identical to BK006936.
+            
+            On Apr 26, 2011 this sequence version replaced NC_001134.7.
+            
+            ##Genome-Annotation-Data-START##
+            Annotation Provider :: SGD
+            Annotation Status   :: Full Annotation
+            Annotation Version  :: R64-4-1
+            URL                 :: http://www.yeastgenome.org/
+            ##Genome-Annotation-Data-END##
+            COMPLETENESS: full length.
+FEATURES             Location/Qualifiers
+     source          1..5100
+                     /organism="Saccharomyces cerevisiae S288C"
+                     /mol_type="genomic DNA"
+                     /strain="S288C"
+                     /db_xref="taxon:559292"
+                     /chromosome="II"
+     rep_origin      40..202
+                     /note="ARS200; Autonomously replicating sequence"
+                     /db_xref="SGD:S000178039"
+     gene            complement(<280..>2658)
+                     /locus_tag="YBL113C"
+                     /db_xref="GeneID:852159"
+     mRNA            complement(<280..>2658)
+                     /locus_tag="YBL113C"
+                     /product="uncharacterized protein"
+                     /transcript_id="NM_001180054.1"
+                     /db_xref="GeneID:852159"
+     CDS             complement(280..2658)
+                     /locus_tag="YBL113C"
+                     /note="Helicase-like protein encoded within the telomeric
+                     Y' element"
+                     /codon_start=1
+                     /product="uncharacterized protein"
+                     /protein_id="NP_009437.1"
+                     /db_xref="GeneID:852159"
+                     /db_xref="SGD:S000002153"
+                     /translation="MDLNQRKEKKGQHVGCCGSRTDLSADTVELIERMDRLAENQATA
+                     SMSIVALPSSFQESNSSDRCRKYCSSDEDSDTCIHGSANASTNATTNSSTNATTTASI
+                     NVRTSATTTASINVRTSATTTESTNSNTNATTTESTNSSTNATTTASINVRTSATTTE
+                     STNSSTNATTTASINVRTSATTTESTNSSTNATTTASINVRTSATTTESTNSNTNAST
+                     NATTNSSTNATTTASTNVRTSATTNATTNSSTNATTTASTNVRTSATTTASTNVRTSA
+                     TTTASINVRTSATTTESINSSTNATTTESTNSNTSATTTESTDSNTNATTTASINVRT
+                     SATTTESTNSNTSATTTESTDSNTSATTTASTNSSTNATTTASTNSSTNATTTESTNA
+                     SAKEDANKDGNAEDNRFHPVTDINKESYKRKGSQMVFLERKKLKAQFPNTSENMNVLQ
+                     FLGFRSDEIKHLFLYGIDIYFCPEGVFTQYGLCKGCQKMFGLCVCWAGQKVSYRRIAW
+                     EALAVERMLRNDEEYKEYLEDIEPYHGDPVGYLKYFSVKRREIYSQIQRNYAWYLAIT
+                     RRRETISVLDSTRGKQGSQVFRMSGRQIKELYYKVWSNLRESKTEVLQYFLNWDEKKC
+                     REEWEAKDDTVFVEALEKVGVFQRLRSMTSAGLQGPQYVKLQFSRHHRQLRSRYELSL
+                     GMHLRDQLALGVTPSKVPHWTAFLSMLIGLFYNKTFRQKLEYLLEQISEMWLLPHWLD
+                     LANVEVLAADNTRVPLYMLMVAVHKELDSDDVPDGRFDIILLCRDSSREVGE"
+     gene            complement(<2582..>2899)
+                     /locus_tag="YBL112C"
+                     /db_xref="GeneID:852160"
+     mRNA            complement(<2582..>2899)
+                     /locus_tag="YBL112C"
+                     /product="uncharacterized protein"
+                     /transcript_id="NM_001180053.1"
+                     /db_xref="GeneID:852160"
+     CDS             complement(2582..2899)
+                     /locus_tag="YBL112C"
+                     /note="hypothetical protein; YBL112C is contained within
+                     TEL02L"
+                     /codon_start=1
+                     /product="uncharacterized protein"
+                     /protein_id="NP_009438.1"
+                     /db_xref="GeneID:852160"
+                     /db_xref="SGD:S000002152"
+                     /translation="MQVLIGTKLVTEGIDIKQLMMVIMLDNRLNIIELIQGVGRLRDG
+                     GLCYLLSRKNSWAARNRKGELPPIKEGCITEQVREFYGLESKKGKKGPACWMLWLQDR
+                     PVC"
+     gene            complement(<2907..>5009)
+                     /locus_tag="YBL111C"
+                     /db_xref="GeneID:852161"
+     mRNA            complement(join(<2907..4116,4216..>5009))
+                     /locus_tag="YBL111C"
+                     /product="uncharacterized protein"
+                     /transcript_id="NM_001180052.1"
+                     /db_xref="GeneID:852161"
+     CDS             complement(join(2907..4116,4216..5009))
+                     /locus_tag="YBL111C"
+                     /experiment="EXISTENCE:direct assay:GO:0005739
+                     mitochondrion [PMID:22842922]"
+                     /note="Helicase-like protein encoded within the telomeric
+                     Y' element; relocalizes from mitochondrion to cytoplasm
+                     upon DNA replication stress"
+                     /codon_start=1
+                     /product="uncharacterized protein"
+                     /protein_id="NP_009439.1"
+                     /db_xref="GeneID:852161"
+                     /db_xref="SGD:S000002151"
+                     /translation="MKVSDRRKFEKANFDEFESALNNKNDLVHCPSITLFESIPTEVR
+                     SFYEDEKSGLIKVVKFRTGAMDRKRSFEKIVVSVMVGKNVQKFLTFVEDEPDFQGGPI
+                     PSKYLIPKKINLMVYTLFQVHTLKFNRKDYDTLSLFYLNRGYYNELSFRVLERCYEIA
+                     SARPNDSSTMRTFTDFVSGTPIVRSLQKSTIRKYGYNLAPYMFLLLHVDELSIFSAYQ
+                     ASLPGEKKVDTERLKRDLCPRKPTEIKYFSQICNDMMNKKDRLGDVLATAQRIRRRYN
+                     KNGSSEPRLKTLDGLTSERWIQWLGLESDYHCSFSSTRNAEDVVAGEAASSDHDQKIS
+                     RVTRKRPREPKSTNDILVAGRKLFGSSFEFRDLHQLRLCHEIYMADTPSVAVQAPPGY
+                     GKTELFHLPLIALASKGDVKYVSFLFVPYTVLLANCMIRLGRRGCLNVAPVRNFIEEG
+                     CDGVTDLYVGIYDDLASTNFTDRIAAWENIVECTFRTNNVKLGYLIVDEFHNFETEVY
+                     RQSQFGGITNLDFDAFEKAIFLSGTAPEAVADAALQRIGLTGLAKKSMDINELKRSED
+                     LSRGLSSYPTRMFNLIKEKSEVPLGHVHKIWKKVESQPEEALKLLLALFEIEPESKAI
+                     VVASTTNEVEELACSWRKYFRVVWIHGKLGCCRKGVSHKGVCH"
+CONTIG      join(BK006936.2:1..5100)
+ORIGIN      
+        1 aaatagccct catgtacgtc tcctccaagc cctgttgtct cttacccgga tgttcaacca
+       61 aaagctactt actaccttta ttttatgttt actttttata ggttgtcttt ttatcccact
+      121 tcttcgcact tgtctctcgc tactgccgtg caacaaacac taaatcaaaa caatgaaata
+      181 ctactacatc aaaacgcatt ttccctagaa aaaaaatttt cttacaatat actatactac
+      241 acaatacata atcactgact ttcgtaacaa caatttcctt cactctccaa cttctctgct
+      301 cgaatctcta catagtaata ttatatcaaa tctaccgtct ggaacatcat cgctatccag
+      361 ctctttgtga accgctacca tcagcatgta cagtggtacc ctcgtgttat ctgcagcgag
+      421 aacttcaacg tttgccaaat caagccaatg tggtaacaac cacatctccg aaatctgctc
+      481 caaaagatat tccagtttct gccgaaatgt tttattgtag aacagcccta tcagcatcga
+      541 caggaatgcc gtccaatgcg gcactttaga tggggtaact cccagcgcaa gctgatctcg
+      601 caagtgcatt cctagactta attcatatct gctcctcaac tgtcgatgat gcctgctaaa
+      661 ctgcagcttg acgtactgcg gaccctgcag tccagcgctc gtcatggaac gcaaacgctg
+      721 aaaaactcca actttctcga gcgcttccac aaagaccgta tcgtcttttg cctcccattc
+      781 ttcccggcac tttttttcgt cccagttcaa aaagtactgc agcacctctg tcttcgattc
+      841 acgcaagttg ctccatactt tataatacaa ctctttgatc tgccttccag acatgcggaa
+      901 aacttggctc ccttgcttgc ctcttgtcga atccaataca ctaattgttt ctcttcttct
+      961 agtaatggcc aggtaccaag cataatttct ctgtatctga gagtagatct ctctcctttt
+     1021 tacgctaaaa tatttcaaat atcctacagg gtccccatga tatggctcga tgtcttccaa
+     1081 gtattctttg tattcctcat catttcgcag cattctctcc acagctagtg cttcccaagc
+     1141 tatcctccga tacgatactt tctggccagc ccaacagaca cagagcccga acatcttttg
+     1201 acagcccttg cataatccgt attgtgtgaa tactccctct gggcagaagt atatgtcaat
+     1261 accatagagg aaaagatgtt taatttcgtc agaccgaaat ccaagaaact gtaagacatt
+     1321 catattctcg gaagtattgg gaaattgtgc tttcagtttc tttctctcta ggaaaaccat
+     1381 ttgactccct ttccgcttat acgactcttt gttaatgtcg gtgactggat ggaatctatt
+     1441 atcctcagca ttgccatctt tattggcgtc ctccttggca ctagcgttgg tactttcagt
+     1501 ggtagtggca ttagtgctgg agttggtgct agcagtggta gtggcattag tgctggagtt
+     1561 ggtgctagca gtggtagtag cactagtgtt ggagtcggta ctttcggtgg tagtagcact
+     1621 agtgttggag ttggtacttt cagtggtagt cgcactagtc ctgacgttga tgctagcagt
+     1681 ggtagtagca ttagtgttgg agtcggtact ttcggtggta gtagcactag tgttggagtt
+     1741 ggtactttca gtggtagtag cattagtgct agagttgata ctttcagtgg tagtagcact
+     1801 agtcctgacg ttgatgctgg cagtggtagt agcactagtc ctgacgttgg tgctggcagt
+     1861 ggtagtagca ctagtcctga cgttggtgct ggcagtggta gtagcattag tgctggagtt
+     1921 ggtagtcgca ttggtagtag cactagtcct gacgttggtg ctggcagtgg tagtagcatt
+     1981 agtgctggag ttggtagtcg cattggtact ggcattagtg ttggagttgg tactttcagt
+     2041 ggtagtcgca ctagtcctga cgttgatgct ggcagtggta gtagcattag tgctggagtt
+     2101 ggtactttca gtggtagtcg cactagtcct gacgttgatg ctggcagtgg tagtagcatt
+     2161 agtgctggag ttggtacttt cagtggtagt cgcactagtc ctgacgttga tgctggcagt
+     2221 ggtagtagca ttagtgctgg agttggtact ttcagtggta gtagcattag tgttggagtt
+     2281 ggtactttca gtggtagtcg cactagtcct gacgttgatg ctggcagtgg tagtcgcact
+     2341 agtcctgacg ttgatgctgg cagtggtagt agcattagtg ctggagttgg tagtcgcatt
+     2401 ggtactggca ttagcactac catgaatgca cgtgtcgctg tcctcatcac tgctgcaata
+     2461 ctttctgcac ctgtcactgc tattgctctc ctggaagcta gacggtaacg caacgatcga
+     2521 catggaagct gtcgcctgat tttcagccaa tctgtccatt ctttctatca gttccactgt
+     2581 gtcagcagac aggtctgtcc tggagccaca gcatccaaca tgctggccct ttttttcctt
+     2641 tctttgattc aagtccatag aactcgcgta cctgttcggt tatacagcct tccttaatcg
+     2701 gtggtaattc acccttacga ttccttgccg cccaactgtt ttttctagat aatagataac
+     2761 agaggccccc atctcttagt ctccctacgc cttgaatgag ctcaataata ttaagtctat
+     2821 tatcaagcat gatcaccatc atcaattgct taatgtcaat tccttcagtc actaatttcg
+     2881 ttccgatgag aacttgcatg ctaccgtcag tgacaaactc ctttgtgcga gacacctttt
+     2941 ctgcagcacc caagcttccc gtgtatccat accaccctaa aatactttct ccaagagcag
+     3001 gccaattctt ccacttcgtt ggttgtgctt gcaactacaa tggccttcga ctctggttca
+     3061 atttcaaaga gggctaaaag aagcttcagt gcttcttcgg gctgtgattc cactttcttc
+     3121 caaattttat gaacatgccc taaaggcacc tcggatttct ccttgattag attaaacatc
+     3181 cgtgttggat agctggatag acctctgctg agatcttccg accgtttgag ctcgttgatg
+     3241 tccatcgact tcttggccag tcccgtaagc ccaatacgct gcaacgcagc atcagcaaca
+     3301 gcctcagggg ctgtgccgct caaaaagatt gctttctcaa aagcgtcaaa atcaaggtta
+     3361 gttatgcccc caaattgcga ctgccggtag acctccgttt caaagttgtg aaactcatct
+     3421 acaatgaggt aacccaattt tacgttgttg gtcctaaagg tgcactcaac aatattctcc
+     3481 cacgcagcta tcctgtctgt gaaattagtg ctagcaagat catcgtagat ccccacgtat
+     3541 aaatcagtaa cgccatcgca accttcttca ataaagtttc ttacaggggc cacattcaag
+     3601 caaccgcgtc ggcccaacct gatcatgcaa ttagcaagca acactgtgta cggtacaaac
+     3661 agaaacgaca catatttcac gtcgccctta gatgccagtg ctatcaaggg gagatgaaat
+     3721 aactccgtct taccatagcc cggtggggcc tgtactgcca cagagggtgt gtctgccatg
+     3781 tatatttcat gacataagcg caactgatgc aagtccctga attcaaagga gctgccaaag
+     3841 agtttccggc ctgcgacgag gatatcgttt gtactcttgg gctctcgggg cctttttcgc
+     3901 gttactcttg aaattttttg atcatgatct gaactcgccg cctcacctgc cactacgtct
+     3961 tccgcattcc gagtactaga gaatgaacaa tggtagtcgc tttcaaggcc taaccattga
+     4021 atccagcgct cggaagtgag tccgtcaagc gtctttagtc gaggctccga tgaaccgttc
+     4081 ttgttgtatc gtcgacgtat acgttgcgct gtagctctgg ataacggtaa gcgtatcacc
+     4141 gtaagctcgt caattatttt tgagagccgc ggtcattttg ttagtatctc ttctcaactt
+     4201 gggcagcaca catgcaaaac atcacccaat cggtcctttt tgttcatcat atcgttacat
+     4261 atctgtgaaa agtactttat ctcagtgggt ttacgtgggc atagatcacg cttcagccgc
+     4321 tctgtgtcga ctttcttttc gccaggtaaa cttgcttggt atgcagaaaa aatcgatagc
+     4381 tcatctacgt gtagtaacaa gaacatgtag ggtgccaaat tgtatccata tttccttatg
+     4441 gtgcttttct gaagactcct tacaataggt gtgccagaaa caaagtcagt gaaagtacgc
+     4501 atcgtagagc tgtcgttcgg cctggcactc gctatttcgt aacaacgttc caggacacgg
+     4561 aaactcaact cattatagta tcctctgttg aggtaaaaaa gagaaagggt atcgtaatcc
+     4621 tttctattga atttcaaagt atgcacttga aacaacgtgt agaccatcaa gttgattttc
+     4681 ttgggaataa gatactttga agggattggt ccgccctgga aatctggttc gtcttcaaca
+     4741 aacgtcagga acttttgtac atttttcccg accatgacgg aaacgacaat tttttcaaaa
+     4801 gaccttttcc tatccattgc accagttctg aattttacca ctttgattag accagacttt
+     4861 tcgtcttcgt agaatgaccg cacttccgtg gggatcgatt caaataaagt tattgaggga
+     4921 caatgtacca agtcgttttt gttatttaga gccgactcaa actcgtcaaa gtttgctttt
+     4981 tcaaacttac gcctatcgga aactttcatt ttatttttgt aagtttcgaa attaacaata
+     5041 gtatgttgat tgctatgctt tttgacaaga aatccatcaa tataaacaaa agattgtcca
+//

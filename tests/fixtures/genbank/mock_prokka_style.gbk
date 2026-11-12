@@ -1,0 +1,145 @@
+LOCUS       MOCKDRAFT_1             3000 bp    DNA     circular     12-NOV-2026
+DEFINITION  Genus species strain mock.
+ACCESSION   
+VERSION     
+KEYWORDS    .
+SOURCE      Genus species
+  ORGANISM  Genus species
+            Unclassified.
+COMMENT     Annotated using prokka 1.14.6 from
+            https://github.com/tseemann/prokka.
+FEATURES             Location/Qualifiers
+     source          1..3000
+                     /organism="Genus species"
+                     /mol_type="genomic DNA"
+                     /strain="mock"
+     CDS             101..400
+                     /gene="dnaA"
+                     /locus_tag="MOCK_00001"
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /codon_start=1
+                     /transl_table=11
+                     /product="Chromosomal replication initiator protein DnaA"
+                     /translation="MWLVSLRTVNIIAHFRVSGHLSPDVMRFPAQANSRTWSEVGNVP
+                     IIGHKSSGTHGAGCTFSRQGCRFLLGVASVWCADLVFPERRRTPPKSNLCTDRHK"
+     CDS             complement(601..960)
+                     /locus_tag="MOCK_00002"
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /codon_start=1
+                     /transl_table=11
+                     /product="hypothetical protein"
+                     /translation="MQTLCSDRPLWLRRAGSRGGTRAGRSLDPTCLFGLVQVSALHSP
+                     LTLAHDIMIVISQRRVRGKHPATLRVPGMWRGSQTGSGVQFLALHSELFPTHFHPRGS
+                     ISSKLHTTRQRGTIGKA"
+     tRNA            1201..1276
+                     /locus_tag="MOCK_00003"
+                     /inference="COORDINATES:profile:Aragorn:1.2"
+                     /product="tRNA-Ala(tgc)"
+     CDS             1501..1740
+                     /gene="recF"
+                     /locus_tag="MOCK_00004"
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /codon_start=1
+                     /transl_table=11
+                     /product="DNA replication and repair protein RecF"
+                     /translation="MVEIPFNSGNVAISSGGKSHPRTEPKVPVPITSLELFLPCLTHF
+                     FRAQRVLKTKFITTRSRTFQTFTVRTSIGQLERPE"
+ORIGIN
+        1 acggccgccg ataaacttgg tgcgcaaccg ggtatcatgc tgtccttccg gaaagtagaa
+       61 cggggccctg actcctttct cagacagcgt tcggagaagc atgtggctag tgtcactgcg
+      121 cacagtaaac attatcgcac attttcgggt gagcgggcat ctatcaccag atgtgatgcg
+      181 gtttcctgcc caggccaaca gcaggacttg gtctgaggtc ggaaacgtcc ctattatcgg
+      241 tcacaaatct agcggtactc atggagcagg ctgcactttc agtcgacagg gctgccgctt
+      301 cttacttgga gtggcctccg tatggtgtgc cgatttggtt tttcccgaga ggcgcagaac
+      361 cccgccgaag tctaacttgt gtactgatcg acataaataa atctgtattt tagcgaacaa
+      421 acctgacgta aagcttacac tccttcctac acagcagtcc ttttctccaa cgaggtaatg
+      481 aagcctggtg aaggagtagc tcacgcgtag tacttaacgg gttgtcccgg agtccacacg
+      541 gcacgtattc agacatctat ggttgaaaca gctcaaattg ataacctggg tgcttctgct
+      601 ttacgccttc ccaatagtcc ccctttgtct agtcgtatgc agttttgagg atatcgatcc
+      661 gcgaggatgg aagtgcgtgg ggaataactc ggagtgaagg gcaaggaatt ggactcccga
+      721 tccagtttgg ctgcctctcc acatccctgg aactcgcaac gtagcggggt gttttcccct
+      781 tacacgcctc tgactaatta caatcatgat atcgtgggcc agggtcaatg ggctatgtaa
+      841 cgcagacact tgcaccaggc caaaaagaca ggtcgggtcg aggcttctac ccgcccgagt
+      901 acccccacgc gacccagcac gtcgcaacca caatggtcga tcgctgcaca gagtttgcac
+      961 acgaaggtga gtccggtttg tctcggccag gcagtacacc taccgtggag cgacttgagc
+     1021 ggaataagag tctcgcatac tcatagctta ttcttgccac cgctacttga ttcgttcgtg
+     1081 agtgttccta aatatgcctt ttcggtccac acttactaac aatgtaatcg tgatgtaagc
+     1141 ggtattaaac acgggtctcc acttcagcgt ggttgacata agctctagtg cacagtcctc
+     1201 acggtgaaga attattgtcg gtagtatcgt tggaaccggt acaaatcttg ttaataggta
+     1261 tggaaaatcg tttgggtgca tcttgtgggc gggattaggg ataagataat cgctcaatac
+     1321 cggacgttta ggtacatgat gagctaactg atagtgaagc gccgttaaaa aagatctagc
+     1381 acgaattact cctaacttgg aataaacttt ttgccaaaca ccggttccac aggaaatggg
+     1441 gagagtcgct taatacaacc ggtagaaaaa gcgaagttct ggtaatatgt tgaggtaagc
+     1501 atggttgaaa taccttttaa ctctggcaac gttgccatca gtagtggagg gaagtcgcat
+     1561 ccacgaacag agcctaaagt ccctgtaccg ataacgagct tagaattgtt tcttccatgc
+     1621 ctgacccact tcttccgtgc tcaacgtgtg ttaaaaacca aatttattac gactaggtct
+     1681 cgcaccttcc aaacttttac cgttaggacc tcaataggcc aattagaacg tcctgaataa
+     1741 cgattgcgtg cccgccggcg gtacccccta tgttacccgc ctcccttgag acaaaggtcg
+     1801 gatagcggca agctcttcgc gggcgagttg taaccaggga atggatttgt aaccgatgcg
+     1861 agttctcccc acccccgaca gaggctcttt aggcgcgaag aatcgatgca aaccaacaga
+     1921 tgctacctct ctgacgccca gcgaattggc tcttttaaac accccttgcc gagaatgaat
+     1981 ttttctggta tctactaggc gggtatagac ccgggcagcc caatacggta ccttaacctg
+     2041 ctttccccta acctgttgtc gatattctag ctaagtacgt catgtatagt tcctggaagt
+     2101 aaggatctca tctgtctagt tttccgatgg ctcacgtcaa tcatacgggg agggcccttg
+     2161 acagttgaag gttgggaagc gatgacgaga ttgattcgga caccgttact aggacctgcc
+     2221 tactcacatg taccaactct ttgaaacaga atcttaacat atgcgaatac aaggctttag
+     2281 taaagtatat acttcttcaa gggcgaagtg gtttacatcc cgcacctcat gtcttctacg
+     2341 gataggcctt ctctggaaat gcgtttaaga tttggagctt ccagcccggt tcactacccc
+     2401 ctgggattac accataggtt tcttaccact aaccagacca acagggatga agtttagtag
+     2461 ttaggcggcc ctcctatcca gggaccataa taagcgtcta tgcacacgtc ccttcttgag
+     2521 ggacattctg tcctccgggt ttctggaact ctcacaacgc tccaacgtcg ctagtgtctg
+     2581 aatgtgagcc cttggctaag tggctacggg acttgagctc catgtgcact cctcttgcca
+     2641 agtaacctat caacggcaca aatcatattg gacgtgcgta ggcggtcctc ggtatcgtgc
+     2701 ttagtaacca aactttatta tgcctacgtg acggaagagt gatcgaaagg gatcagtcga
+     2761 gtgacactgc tgtaacggaa cgtgcgcgaa ggatggcttg aacgctctaa tatctctgtc
+     2821 ccagcggata caagagcagc atcgcagcga tgttccagct gcccgccttg ctattggatg
+     2881 attactaagc cgcccgtggc ccattggcct ttgaatgagg atagacaaag ttggtacgaa
+     2941 atgcccagat aagtttattc cgatttcggc gggacctctg cagatccgcc caatggcatc
+//
+LOCUS       MOCKDRAFT_2             1200 bp    DNA     circular     12-NOV-2026
+DEFINITION  Genus species strain mock.
+ACCESSION
+VERSION
+KEYWORDS    .
+SOURCE      Genus species
+  ORGANISM  Genus species
+            Unclassified.
+COMMENT     Annotated using prokka 1.14.6 from
+            https://github.com/tseemann/prokka.
+FEATURES             Location/Qualifiers
+     source          1..1200
+                     /organism="Genus species"
+                     /mol_type="genomic DNA"
+                     /strain="mock"
+                     /plasmid="pMOCK"
+     CDS             201..470
+                     /gene="repA"
+                     /locus_tag="MOCK_00005"
+                     /inference="ab initio prediction:Prodigal:2.6"
+                     /codon_start=1
+                     /transl_table=11
+                     /product="Replication protein RepA"
+                     /translation="MWSDVCTPRSSVSRVSPRNSLLGGSLPIRLDLCRLLLFPVIDKT
+                     NRDAGSLLSCSAAGSRTWTYAYMKRERYGDKVIATLLLHSKFSGT"
+ORIGIN
+        1 ccgctaataa tggatcataa aggagcagcg cttataccgg cctgcctcga tacaccgctt
+       61 actgatctac tgcgctaggc tgatgcattc gagcaatcga cgagggtcca aaccgggata
+      121 gtgccgcccc acgcgtacgc ccgtacatat accgtctccg ttggggcctg cagcgctctg
+      181 tgtttttctg ggatgcagct atgtggtctg acgtctgcac acctagaagt tccgtctccc
+      241 gggtgtcgcc ccgaaattcg cttttgggtg gatcgctgcc gatccggctt gacttgtgca
+      301 gactattact tttccctgtg attgacaaga ccaatcgaga tgcaggaagt ttattgtcat
+      361 gttcggcagc aggcagcaga acgtggacgt atgcgtatat gaagagggag cggtatggag
+      421 ataaagtaat agcgactctg ttgctacaca gtaagttcag tggtacgtaa atggtatata
+      481 gtaatttata agccttcgct atcgcacgat gtgttcggtt aggaactctg tcgggtctca
+      541 actataccag aggggtcatt cacgataggg ggtaggcttg gcagcactat gagtgcgtag
+      601 tcctaggcca atgggtaggc tgataccaca gggggcagtt cctgtaagca caccgcattc
+      661 ttgtattttg cataagttta cgcaatagcc gcacaccacc taagcttggc gggggcatga
+      721 catattcgat catcccagag ggcaaagccc ctagtcacca caaaggccac ggttcaacga
+      781 atatgggtcg acgacttaac atcttatcag caaatccaac gacggctgat tgcattaacg
+      841 aaaatcgtgc tggagaggtc gttgtactta tggtacgtct tttacgaagc cgtgttagct
+      901 attaaagaag tccactgccg tcggacagga cctcagggat agacttgcta cgtcgtggac
+      961 gatgagaagc aagtctcgtc cggaaaggac tcatcagtcc tcgctgacaa tcatgcaggt
+     1021 cttcggtacg agagtggcgc gcacgaagag cccactcgcc acatctcttc gcttgtatgt
+     1081 agcccgttag atttgtattc cagtcacacc agcacgttca tgccgctttg ctaaaacaga
+     1141 cgccaggaag acactgcctc aacatttacg gccgtttctg gctatcgggt tggttgttgt
+//

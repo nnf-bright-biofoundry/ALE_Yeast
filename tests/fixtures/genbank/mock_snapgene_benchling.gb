@@ -1,0 +1,85 @@
+LOCUS       pMOCK_snap              1500 bp ds-DNA     circular SYN 12-NOV-2026
+DEFINITION  synthetic circular DNA.
+ACCESSION   .
+VERSION     .
+KEYWORDS    .
+SOURCE      synthetic DNA construct
+  ORGANISM  synthetic DNA construct
+REFERENCE   1  (bases 1 to 1500)
+  AUTHORS   .
+  TITLE     Direct Submission
+  JOURNAL   Exported Nov 12, 2026 from SnapGene 7.0.2
+            https://www.snapgene.com
+FEATURES             Location/Qualifiers
+     source          1..1500
+                     /mol_type="other DNA"
+                     /organism="synthetic DNA construct"
+     promoter        50..120
+                     /label=AmpR promoter
+     CDS             121..420
+                     /codon_start=1
+                     /gene="bla"
+                     /product="beta-lactamase"
+                     /label=AmpR
+                     /note="confers resistance to ampicillin"
+                     /translation="MIAVLDPRWSVSSGHVPMSAFADYRAHRCVRPVNLNFGASKTWR
+                     DGYLSAAHEHSTESQAPTVLSISMKTGKRRASLLDAEDAFEINPSLVLKFKPRGF"
+     rep_origin      700..1288
+                     /direction=RIGHT
+                     /label=ori
+ORIGIN
+        1 ggcgggactg atctgcatgc caggaaccac gcttaacgtg cgataacata tgtcctcggg
+       61 ttgtagtaac tagaagtccg aggaacgcag gcaggtccta cggcttgatc tcacctaaca
+      121 atgatagcag ttttggaccc gcgctggagt gtgtcgagcg gccatgtgcc aatgtccgca
+      181 ttcgcggact atcgcgcaca tcgctgcgtc cgccctgtga atttgaactt tggtgctagc
+      241 aaaacgtgga gagatggcta cctgagcgct gctcacgagc actctaccga atcccaggcg
+      301 cccactgttc tgagtatatc catgaaaact gggaagagaa gagcttctct gttagatgca
+      361 gaggacgcgt tcgaaattaa cccctcccta gtcttgaaat ttaagccccg aggattttaa
+      421 tgtaggtccg ggatccatga gcagatacat gctaccgtgt gaacatccgt ctcctccgta
+      481 ctttaaacct acctgtttgg tcggatagca aaccaatcca ggggcgtaat tcttcctgcg
+      541 gaatacagac cttcaccttg gctcgcgatg ccatctaaag cgggaactag tcccgcaagc
+      601 cgtcagcgtt acgggcggat atgttcctac ccctcgccct gcaacttgtc caaggccagg
+      661 caaatcaagc ggaggatctt tctcgtagac atttgggtta ctttgtgtct agagaacgaa
+      721 gacgagtcta tctgtttgac aacaaggggc aacagtatac agcggaaggc gacaaggaat
+      781 gactgtgtac ggggtgagga ctatcaggcg gcttcttaaa atcccgaaga tctgcggatt
+      841 cccccattgc aagattggct atcgcgcgtc tttaaaaaag cagttaaagg ctccctacag
+      901 tgcttttgga aactcgaaaa taagaggctg taagaagagc gagtcgattt acggaaccgt
+      961 ctcctgggcg agtattaggt ccttggagat atgtaacgag tgtaaccgtt tacaggtctc
+     1021 gtcatctttg gttaaagggc actattgatg ggccgcatac ccactcagaa gatccggtta
+     1081 actaggggat gtggcccttt gcgagccaaa taatgctacg tggatccatc gggtaatatc
+     1141 cttggcacgg agcacagagt tgttctctgc ccccgggtac ccctgataca taccagcgat
+     1201 cccactggaa ttgagaactt ccgaccaaag ttctgcgcaa ggtcaacacg aatatgagaa
+     1261 gacttgcaag aagggtcgaa cgcgctactc gaaccaccga caagaactcc gcgaacttga
+     1321 aagcgattgg gccgccagga catggggggc atggttttgt tctgaccgtc tggtctatag
+     1381 gtaaacgctg cctcccttta gacgctatcg ctcggctaca aagctaaaaa gaacactgcg
+     1441 ggtctggaaa gtgattaggc cggaagcagt ggttattcgg aaaaaatccg ttccactcct
+//
+LOCUS       pMOCK_bench        1200 bp ds-DNA     circular      12-NOV-2026
+DEFINITION  .
+FEATURES             Location/Qualifiers
+     CDS             complement(201..500)
+                     /label="KanR"
+     misc_feature    600..650
+                     /label="MCS"
+ORIGIN
+        1 tgagtttagc tagctcgggg tttctcgcag ggattatacc aatgtcgaac agtcgcgtga
+       61 gaaaggcatc actaagccac atcgggaaat gaagaaacag cccacacacg cttgcagaat
+      121 atccggctgg gtggcagtga aaagtcaagt ctaaaactcg agtcggttta tgggtggtcg
+      181 aatagaccaa gctccaacct ttaacggcta acaggctctt gccatttggg ggtccggtat
+      241 agttcggtaa aaaggacaca cgcatgagta cgataatcct gccttagttt catattgaca
+      301 tcctgcccaa aaaggggtat taacgttgac ccggcctcgg acaagaactg tggtcgagcg
+      361 gctgccatcc ttgaccccga gtgaagtgct ggcatgagga tcgagtgcct aagggaaccc
+      421 cccaccgctc tgctggcctt aggaccaatt ggtaactcta gaactattgg taaaatctcg
+      481 cttatcgtct gggatatcat ctttattctg gcgacatatt acctgtcgga cttaatggtg
+      541 actctcctag catatccgga tttaatcaat gtatatccta ccctcgccgt aggtaatcta
+      601 gcgtttaaga gaagtcccaa gctcataaaa acaggaagat gccgagttac tataacagaa
+      661 gacattatct taacctgtga gtcggagtag gcgacagatt tccaaaaatt ggaatatgga
+      721 aaacaatgag gcctctatat tcaattatta cgcgagctgg cctcgacacg cgtcatcagc
+      781 gcgcccactc agatactaaa caagggctat cagcataacc tacctaggaa tcacgttcac
+      841 gtgtgcgacg cgctctctcg acaattaggt ttggctggct gtcttcctac ctgcgagggc
+      901 tgtaaaatcc ctgatacgcc ttatgccagt tacatctggc ttctatcgag accttcctcg
+      961 ctttatccaa cgtcgccggc aaggatcgag ctaacgtcct gacttcatgc cgaatctctg
+     1021 gtcctcggcg gtcgatatga cttccagcct accaacaaag ctcgggcccc gttgagtcaa
+     1081 taatgatgcc tactgtccag ggatttaagt tgccatcaac tgtctctagg atcgtcgttt
+     1141 tgcacaacgc caagtttgag ttggagggag ggctcgattg gccaacaatt agcctaacta
+//

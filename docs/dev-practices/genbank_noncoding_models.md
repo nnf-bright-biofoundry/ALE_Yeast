@@ -49,7 +49,8 @@ The 12, by cause:
    - A eukaryote whose CDS all lack `join()` locations and whose record has no mRNA features (normal for yeast,
      a CDS-only draft for anything with introns).
    - Gene density far outside the lineage's range, a sanity bound on design-tool exports.
-   The O.9 fixtures (Prokka-style bacterial record, SnapGene export) are the files these rows would fire on.
+   The mock fixtures of 2026-11-12 (`tests/fixtures/genbank/mock_prokka_style.gbk`, whose tRNA gets no gene
+   model, and `mock_snapgene_benchling.gb`) are the files these rows would fire on.
 
 ## 3. Reproducing the counts
 

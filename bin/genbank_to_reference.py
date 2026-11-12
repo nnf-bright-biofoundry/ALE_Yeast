@@ -10,7 +10,8 @@ name everywhere (the LOCUS name; docs/dev-practices/genbank_reference_input.md �
   contig_manifest.csv     one row per record: LOCUS, VERSION, length, sequence md5, type, chromosome,
                           transl_table, order; header with the file name and its sha256 (§5.2)
   <db>/genes.gbk          the copy snpEff builds from: every record's VERSION set to its LOCUS name,
-                          inserted when the file has none. snpEff names contigs from VERSION, then the
+                          inserted when the file has none, filled in place when the line is empty
+                          (Prokka). snpEff names contigs from VERSION, then the
                           /chromosome qualifier, then LOCUS (measured, §3.2); VERSION wins, so the cache
                           name equals LOCUS in every variant. The user's file is never touched.
   <db>/snpEff.config      the per-genome config: the .genome line plus one codonTable line per contig
@@ -190,6 +191,11 @@ def rewrite_versions(text):
     accession_idx = None
     record_start = 0
 
+    def keyword(line, word):
+        # "VERSION     NC_001224.1", and the empty forms annotation tools write: the keyword followed
+        # by blanks (Prokka) or by nothing at all (the same file after an editor trimmed the line)
+        return line.startswith(word + " ") or line.rstrip() == word
+
     def close_record(end):
         nonlocal has_version, accession_idx
         if locus is not None and not has_version:
@@ -204,10 +210,10 @@ def rewrite_versions(text):
             record_start = len(out)
             versions.setdefault(locus, "")
             out.append(raw)
-        elif raw.startswith("ACCESSION "):
+        elif keyword(raw, "ACCESSION"):
             accession_idx = len(out)
             out.append(raw)
-        elif raw.startswith("VERSION ") and locus is not None:
+        elif keyword(raw, "VERSION") and locus is not None:
             token = raw.split()[1] if len(raw.split()) > 1 else ""
             versions[locus] = token
             has_version = True

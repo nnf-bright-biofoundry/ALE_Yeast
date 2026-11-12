@@ -482,6 +482,34 @@ order for the index tables is a deferred item (§8).
   QC-first pair `48TaYZa0n3MF00` (20 tasks) → `4ELv9VQ1yAR2QL` (157 tasks, 19 cached) from the entry on `v2`:
   897 names, 157 md5-pinned files, 42/42 VCFs and the 11 report tables identical to the local contract test
   (`deploy/azure/seqera-sp/RUNBOOK.md`, 2026-11-12).
+- **The file shapes users bring (2026-11-12).** Four small mock files (`tests/fixtures/README.md` → `genbank/`),
+  each a case of `tests/genbank_reference.nf.test` (12 cases), two of them also built by snpEff in
+  `tests/snpeff_build.nf.test` (7 cases): the head of two NCBI nuclear records in one file, the same as a lab
+  draft, a Prokka-style bacterial draft with a plasmid, and two plasmid-editor exports (SnapGene and Benchling
+  layouts). The first two are cut from NCBI's file; the last two are written by hand after the tools' layouts,
+  not produced by them. Measured on them, by running the extract script and `snpEff build` + `snpEff ann`
+  (snpEff 5.1) on each:
+  - **One defect, fixed with the fixtures.** An empty `VERSION` line with nothing after the keyword (Prokka
+    writes `VERSION` followed by blanks, as recalled from its published files and not re-measured here; an
+    editor that trims line ends leaves it bare) was not recognised, so
+    the snpEff copy got a second VERSION line after LOCUS and kept the empty one. Without consequence in the
+    measurement (snpEff took the first, also with a `/chromosome` qualifier present), but the copy now has one
+    VERSION line per record in every case.
+  - **Genetic code 11 is not verified by the protein check.** Table 11 differs from the standard code in
+    start codons only, and snpEff's check does not compare the first residue: the Prokka-style file passes 4 of
+    4, a CDS starting on GTG included, with and without its `codonTable` lines. The row's wording ("gene
+    models and genetic code verified") is therefore stronger than the evidence for a bacterial file; the
+    config lines are what the tests assert. Internal codons are checked as for any code.
+  - **A CDS without `/locus_tag`.** snpEff names the gene by `/gene` and gives it a positional id
+    (`bla`, id `Gene_120_419`, transcript id = the `/product`); with neither qualifier everything is positional
+    (`Gene_200_499`). The report's gene track names the first `bla` and the second `cds1`. A `/label`, the only
+    name a Benchling feature has, is read by neither. Roadmap row.
+  - **Type `other` for an editor export.** Neither layout states `/plasmid`, so the manifest types both records
+    `other` and the report grades a multi-copy plasmid against 1. The user page says to add `/plasmid`.
+  - **A tRNA gets no gene model** (a variant inside it annotates against the neighbouring genes): the known
+    limit of `genbank_noncoding_models.md`.
+  - Unremarkable: the two NCBI records and their lab-draft copy (5 CDS pass the protein check; the CDS joined
+    over an intron on the - strand comes out in phases 0 and 1; a variant in the intron is an `intron_variant`).
 
 ## 8. Deferred, with the reason
 

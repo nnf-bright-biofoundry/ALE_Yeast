@@ -116,3 +116,165 @@ for nm in ('chr1', '1'):
     recs.append(r)
 SeqIO.write(recs, f'{F}/synthetic_name_collision.gb', 'genbank')
 print('synthetic written')
+
+# =====================================================================================================
+# Four mock files in the shapes users bring (2026-11-12). The first two are cut from the real NCBI file
+# when it is present (data/ottilie/S288C_reference/S288C_R64.gbff, not in the repo: without it they are
+# left as committed); the last two are written line by line here, because BioPython's writer would
+# normalise exactly the layout details they exist for.
+# =====================================================================================================
+import os
+NCBI = 'data/ottilie/S288C_reference/S288C_R64.gbff'
+
+def cut_record(lines, n):
+    """The first n bases of one NCBI record: header kept, features that end within n kept, ORIGIN cut."""
+    out, i = [], 0
+    while not lines[i].startswith('FEATURES'):
+        l = lines[i]
+        if l.startswith('LOCUS'):
+            f = l.split()
+            l = f'LOCUS       {f[1]:<16} {n:>11} bp    DNA     linear   CON {f[-1]}'
+        l = re.sub(r'\(bases 1 to \d+\)', f'(bases 1 to {n})', l)
+        out.append(l); i += 1
+    out.append(lines[i]); i += 1
+    block = []
+    def flush():
+        if not block: return
+        loc = block[0][21:]
+        for b in block[1:]:
+            if b.startswith(' ' * 21) and not b.startswith(' ' * 21 + '/') and '"' not in b and '..' in b:
+                loc += b[21:]
+            else:
+                break
+        if block[0][5:].startswith('source'):
+            block[0] = f'     source          1..{n}'
+        elif max(int(x) for x in re.findall(r'\d+', loc)) > n:
+            return
+        out.extend(block)
+    while not (lines[i].startswith('CONTIG') or lines[i].startswith('ORIGIN')):
+        if re.match(r'^     \S', lines[i]):
+            flush(); block = []
+        block.append(lines[i]); i += 1
+    flush()
+    while not lines[i].startswith('ORIGIN'):
+        out.append(re.sub(r':1\.\.\d+\)', f':1..{n})', lines[i])); i += 1
+    out.append(lines[i]); i += 1
+    assert n % 60 == 0
+    out.extend(lines[i:i + n // 60])
+    out.append('//')
+    return out
+
+if os.path.exists(NCBI):
+    recs, cur = {}, None
+    want = {'NC_001133': 3000, 'NC_001134': 5100}     # chromosome I: two single-exon CDS; II: three, one joined over an intron
+    with open(NCBI) as fh:
+        for l in fh:
+            l = l.rstrip('\n')
+            if l.startswith('LOCUS'):
+                cur = l.split()[1] if l.split()[1] in want else None
+                if cur is None and len(recs) == len(want): break
+                if cur: recs[cur] = []
+            if cur: recs[cur].append(l)
+    # (1) NCBI-style nuclear multi-record file: ACCESSION / VERSION / DBLINK kept, /chromosome, CDS with
+    #     /translation and no /transl_table (the INSDC default), mRNA features with partial-end markers
+    ncbi = [l for k in want for l in cut_record(recs[k], want[k])]
+    open(f'{F}/mock_ncbi_nuclear.gbff', 'w').write('\n'.join(ncbi) + '\n')
+    # (2) the same as a lab draft: record 1 with ACCESSION and VERSION equal to its LOCUS name, record 2
+    #     with no ACCESSION, VERSION or DBLINK line at all
+    lab, rec_no = [], 0
+    for l in ncbi:
+        if l.startswith('LOCUS'):
+            rec_no += 1
+            name = f'yMOCK_chr{rec_no}'
+            f = l.split()
+            l = f'LOCUS       {name:<16} {f[2]:>11} bp    DNA     linear   CON {f[-1]}'
+        if l.startswith('DBLINK') or l.startswith('            BioProject') or l.startswith('            Assembly'):
+            continue
+        if l.startswith('ACCESSION') or l.startswith('VERSION'):
+            if rec_no == 2: continue
+            l = f'{l.split()[0]:<12}{name}'
+        lab.append(l)
+    open(f'{F}/mock_lab_draft.gb', 'w').write('\n'.join(lab) + '\n')
+    print('mock_ncbi_nuclear / mock_lab_draft written:', [l for l in lab if l.startswith(('LOCUS', 'VERSION'))])
+else:
+    print(f'{NCBI} not found: mock_ncbi_nuclear.gbff and mock_lab_draft.gb left as committed')
+
+# ---- hand-laid-out records ---------------------------------------------------------------------------
+random.seed(12)
+def origin(seq):
+    seq = seq.lower()
+    return ['ORIGIN'] + [f'{i + 1:>9} ' + ' '.join(seq[i:i + 60][j:j + 10] for j in range(0, 60, 10)).rstrip()
+                         for i in range(0, len(seq), 60)]
+def qual(key, value, quoted=True):
+    text = f'/{key}="{value}"' if quoted else f'/{key}={value}'
+    return [' ' * 21 + text[i:i + 58] for i in range(0, len(text), 58)]
+def feat(kind, loc, quals):
+    out = [f'     {kind:<16}{loc}']
+    for q in quals:
+        out.extend(qual(*q))
+    return out
+def place(seq, start, cds, strand=1):
+    """Put a CDS at 1-based start; on the - strand the reverse complement goes in."""
+    s = cds if strand == 1 else str(Seq(cds).reverse_complement())
+    return seq[:start - 1] + s + seq[start - 1 + len(s):]
+def protein(cds, table):
+    p = str(Seq(cds).translate(table=table)).rstrip('*')
+    return 'M' + p[1:]          # an alternative start codon (GTG, TTG) is read as Met
+
+# (3) Prokka-style bacterial draft: circular chromosome + plasmid, genetic code 11, CDS with a locus tag
+#     and no gene FEATURE (Prokka writes CDS / tRNA only), one CDS without a gene symbol, one starting
+#     on GTG (an alternative start under table 11; snpEff's protein check does not compare the first
+#     residue, so it passes with or without the codonTable line, measured 2026-11-12),
+#     empty ACCESSION and VERSION lines: with trailing blanks on the chromosome, bare on the plasmid.
+cdsA, cdsB, cdsC, cdsP = orf(100), 'GTG' + orf(120)[3:], orf(80), orf(90)
+chrom = place(place(place(rnd(3000), 101, cdsA), 601, cdsB, -1), 1501, cdsC)
+plasm = place(rnd(1200), 201, cdsP)
+def prokka_head(name, n, acc, ver):
+    return [f'LOCUS       {name:<16} {n:>11} bp    DNA     circular     12-NOV-2026',
+            'DEFINITION  Genus species strain mock.', acc, ver, 'KEYWORDS    .',
+            'SOURCE      Genus species', '  ORGANISM  Genus species', '            Unclassified.',
+            'COMMENT     Annotated using prokka 1.14.6 from', '            https://github.com/tseemann/prokka.',
+            'FEATURES             Location/Qualifiers']
+def prokka_cds(loc, tag, cds, gene=None, product='hypothetical protein'):
+    q = ([('gene', gene)] if gene else []) + [('locus_tag', tag), ('inference', 'ab initio prediction:Prodigal:2.6'),
+         ('codon_start', '1', False), ('transl_table', '11', False), ('product', product), ('translation', protein(cds, 11))]
+    return feat('CDS', loc, q)
+pk = prokka_head('MOCKDRAFT_1', 3000, 'ACCESSION   ', 'VERSION     ')
+pk += feat('source', '1..3000', [('organism', 'Genus species'), ('mol_type', 'genomic DNA'), ('strain', 'mock')])
+pk += prokka_cds('101..400', 'MOCK_00001', cdsA, 'dnaA', 'Chromosomal replication initiator protein DnaA')
+pk += prokka_cds('complement(601..960)', 'MOCK_00002', cdsB)
+pk += feat('tRNA', '1201..1276', [('locus_tag', 'MOCK_00003'), ('inference', 'COORDINATES:profile:Aragorn:1.2'), ('product', 'tRNA-Ala(tgc)')])
+pk += prokka_cds('1501..1740', 'MOCK_00004', cdsC, 'recF', 'DNA replication and repair protein RecF')
+pk += origin(chrom) + ['//']
+pk += prokka_head('MOCKDRAFT_2', 1200, 'ACCESSION', 'VERSION')
+pk += feat('source', '1..1200', [('organism', 'Genus species'), ('mol_type', 'genomic DNA'), ('strain', 'mock'), ('plasmid', 'pMOCK')])
+pk += prokka_cds('201..470', 'MOCK_00005', cdsP, 'repA', 'Replication protein RepA')
+pk += origin(plasm) + ['//']
+open(f'{F}/mock_prokka_style.gbk', 'w').write('\n'.join(pk) + '\n')
+
+# (4) two plasmid-editor exports in one file. Record 1 in SnapGene's layout: "ds-DNA", ACCESSION and
+#     VERSION a single dot, an unquoted /label, a CDS with /gene and /translation but no locus_tag.
+#     Record 2 in Benchling's: no ACCESSION, VERSION or source feature, a narrower LOCUS line, features
+#     that carry a /label and nothing else.
+cdsS, cdsK = orf(100), orf(100)
+snap = place(rnd(1500), 121, cdsS)
+bench = place(rnd(1200), 201, cdsK, -1)
+ed = ['LOCUS       pMOCK_snap              1500 bp ds-DNA     circular SYN 12-NOV-2026',
+      'DEFINITION  synthetic circular DNA.', 'ACCESSION   .', 'VERSION     .', 'KEYWORDS    .',
+      'SOURCE      synthetic DNA construct', '  ORGANISM  synthetic DNA construct',
+      'REFERENCE   1  (bases 1 to 1500)', '  AUTHORS   .', '  TITLE     Direct Submission',
+      '  JOURNAL   Exported Nov 12, 2026 from SnapGene 7.0.2', '            https://www.snapgene.com',
+      'FEATURES             Location/Qualifiers']
+ed += feat('source', '1..1500', [('mol_type', 'other DNA'), ('organism', 'synthetic DNA construct')])
+ed += feat('promoter', '50..120', [('label', 'AmpR promoter', False)])
+ed += feat('CDS', '121..420', [('codon_start', '1', False), ('gene', 'bla'), ('product', 'beta-lactamase'),
+                              ('label', 'AmpR', False), ('note', 'confers resistance to ampicillin'), ('translation', protein(cdsS, 1))])
+ed += feat('rep_origin', '700..1288', [('direction', 'RIGHT', False), ('label', 'ori', False)])
+ed += origin(snap) + ['//']
+ed += ['LOCUS       pMOCK_bench        1200 bp ds-DNA     circular      12-NOV-2026', 'DEFINITION  .',
+       'FEATURES             Location/Qualifiers']
+ed += feat('CDS', 'complement(201..500)', [('label', 'KanR')])
+ed += feat('misc_feature', '600..650', [('label', 'MCS')])
+ed += origin(bench) + ['//']
+open(f'{F}/mock_snapgene_benchling.gb', 'w').write('\n'.join(ed) + '\n')
+print('mock_prokka_style / mock_snapgene_benchling written')

@@ -537,7 +537,7 @@ density:
    that measures what case 1 is sensitive to and runs on a fresh clone. The gate maps it from
    `conf/modules/annotate.config` and `modules/nf-core/snpeff/snpeff/`.
 3. **GenBank reference tasks — DONE 2026-11-02** (`tests/genbank_reference.nf.test`, 7 cases, an 8th
-   on 2026-11-09; `tests/snpeff_build.nf.test`, 5 cases, ~2 min each; the wired route end to end:
+   on 2026-11-09, 12 since 2026-11-12; `tests/snpeff_build.nf.test`, 5 cases, 7 since 2026-11-12, ~2 min each; the wired route end to end:
    `tests/genbank_route.nf.test`, 2026-11-09). The extract task's contract is a set of
    derived files whose every line is predictable from the fixture, so the tests pin them literally:
    the whole synthetic GFF3 (phases 0/2/1 across both strands), the manifest rows, the config lines,
