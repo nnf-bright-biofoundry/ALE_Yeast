@@ -380,7 +380,8 @@ def load_snv_table(prepared_vcf: Path | None, known_samples: list[str],
     base.sort(key=lambda r: (0 if r["differs"] else 1, IMPACT_RANK.get(r["impact"], 4),
                              chrom_order.get(r["chrom"], 10**6), r["pos"]))
     selected = [r for r in base if r["differs"]]      # the differing views' rows (one sample: every row)
-    candidate = sum(1 for r in selected if r["impact"] in ("HIGH", "MODERATE")) if has_ann else None
+    # the Protein-changing view counts every PASS row, shared strain background included, not only the differing ones
+    candidate = sum(1 for r in base if r["impact"] in ("HIGH", "MODERATE")) if has_ann else None
     return {
         "samples": samples, "rows": base,
         "total": total, "pass": n_pass,

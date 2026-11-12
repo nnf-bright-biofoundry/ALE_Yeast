@@ -104,6 +104,14 @@
   (shared sites matter as much as differing ones). Instead the tab's entry 1 label now ends "(no preview? download the
   mutation_reports folder in Data Explorer)" (`tower.yml`), and the README says how: *Download current directory*,
   folder structure kept in Chrome and Edge only. Labels and docs only.
+- **The index's *Protein-changing* filter no longer depends on *Differ between samples* (2026-11-12).** It keeps
+  every PASS site of HIGH or MODERATE impact, the ones every sample shares included (user decision: bench scientists
+  read the shared mutations as much as the differing ones); before, it kept only those that also differ. The
+  button's count and the section's lead sentence follow (`counts.snv_coding` now counts all PASS rows). Rows still
+  sort differing first, so the differing protein-changing sites stay on top. On the 4-sample pilot output of
+  2026-09-09 the view goes from 46 rows to 114 (measured on a preview render with the committed renderer; with one
+  sample nothing changes). A filter that matches nothing now reads "No sites match this filter"; "No PASS sites" is
+  left for a run without any. `data/snv_indel_sites.csv` is unchanged.
 - **The cohort tables follow the reference's contig order; the dashboard's multi-copy rule reads the contig
   manifest (2026-11-09).** `sv_cohort_matrix_union{,_pass}.csv` and `contig_copy_number.csv` are written in the
   `.fai` order (the FASTA's, the GenBank's record order on the `--genbank` route; both scripts take `--fai`),

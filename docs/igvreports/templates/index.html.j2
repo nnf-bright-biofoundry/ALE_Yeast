@@ -265,7 +265,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
   <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>SNV / InDel events</h2><span class="h2-sub">HaplotypeCaller joint call</span></div>
   <p class="lede">
     {%- if snv_single %}One sample in this run: every PASS site it carries{% if snv_ann %}, <span data-fill="snv-coding"></span> of them protein-changing{% endif %}.
-    {%- else %}<strong>{{ snv_all }}</strong> PASS sites in the cohort, the strain background every sample shares against the reference included. <strong data-fill="snv-differ"></strong> differ between samples{% if snv_ann %}, <span data-fill="snv-coding"></span> of those change a protein{% endif %}.
+    {%- else %}<strong>{{ snv_all }}</strong> PASS sites in the cohort, the strain background every sample shares against the reference included. <strong data-fill="snv-differ"></strong> differ between samples{% if snv_ann %}. <span data-fill="snv-coding"></span> of the PASS sites change a protein, shared or not{% endif %}.
     {%- if not snv_ann %} No SnpEff annotation in this run, so no gene columns.{% endif %}
     {%- endif %}
   </p>
@@ -280,7 +280,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       <button class="btn snv-view" data-view="pass" aria-pressed="true" title="Every PASS site, the strain background shared by all samples included">All PASS sites · {{ snv_all }}</button>
       <button class="btn snv-view" data-view="differ" aria-pressed="false" title="At least one sample carries the variant and at least one is called reference">Differ between samples · <span data-fill="snv-differ"></span></button>
       {%- if snv_ann %}
-      <button class="btn snv-view" data-view="coding" aria-pressed="false" title="Differ between samples and change a protein (HIGH or MODERATE impact)">Protein-changing · <span data-fill="snv-coding"></span></button>
+      <button class="btn snv-view" data-view="coding" aria-pressed="false" title="Change a protein (HIGH or MODERATE impact), whether shared by every sample or not">Protein-changing · <span data-fill="snv-coding"></span></button>
       {%- endif %}
       {%- endif %}
       <a class="btn" href="{{ downloads.cohort_igv | default('cohort_report.html') }}" target="_blank"{% if snv_ann or not snv_single %} style="margin-left:8px"{% endif %} title="Read pileups for every sample at every site">IGV, all samples ↗</a>
@@ -475,8 +475,9 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         ALT allele). Every PASS site is in the table. A site <em>differs between samples</em> when at least one called sample
         carries the variant while at least one is called reference; the table opens on <em>All PASS sites</em>, which also
         holds the rest: the strain background every sample shares against the reference, and carried sites with no sample to
-        compare against (below). <em>Differ between samples</em> keeps the differing sites and, with SnpEff annotation,
-        <em>Protein-changing</em> keeps HIGH and MODERATE impact (the first ANN entry for the row's allele) among them.
+        compare against (below). <em>Differ between samples</em> keeps the differing sites. With SnpEff annotation,
+        <em>Protein-changing</em> keeps every PASS site of HIGH or MODERATE impact (the first ANN entry for the row's allele),
+        the ones every sample shares included; its differing rows come first.
         With one sample in the run every PASS site it carries is kept. Without SnpEff the table has no gene columns.
         Rows are ordered differing first, then by impact, contig and position; no row is left out, whatever the number.
         <em>Type</em> and <em>Change</em> describe the bases that change, after the bases REF and ALT share are dropped
@@ -865,7 +866,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     const SNV_META = { single: {{ snv_single | tojson }}, hasAnn: {{ snv_ann | tojson }}, listed: {{ snv_listed | tojson }}, coding: {{ snv_coding | tojson }}, all: {{ snv_all | tojson }} };
     const isDiff = d => d.differs !== false;   // rows without the flag (older renderers) were all differing
     const isCoding = d => d.impact === "HIGH" || d.impact === "MODERATE";
-    const VIEWS = { coding: d => isDiff(d) && isCoding(d), differ: isDiff, pass: () => true };
+    const VIEWS = { coding: isCoding, differ: isDiff, pass: () => true };   // the two filters are independent
     const nCoding = SNV_META.coding != null ? SNV_META.coding : SNV.filter(VIEWS.coding).length;
     fill("snv-coding", nCoding); fill("snv-differ", SNV_META.listed);
     sumRow(SNV_META.listed, SNV_META.single ? pl(SNV_META.listed, "SNV / InDel PASS site", "SNV / InDel PASS sites")
@@ -939,7 +940,8 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     if (!SNV_META.hasAnn) ["gene", "details", "impact", "effect", "hgvs_c", "hgvs_p"].forEach(f => cols.splice(cols.findIndex(c => c.field === f), 1));  // no SnpEff: no gene columns
     const snvAuto = !sized(SNV.length).height;
     const snvTable = new Tabulator("#snv-table", Object.assign({
-      data: SNV, layout: "fitDataFill", headerSortTristate: true, columns: cols, placeholder: "No PASS sites",
+      data: SNV, layout: "fitDataFill", headerSortTristate: true, columns: cols,
+      placeholder: () => SNV.length ? "No sites match this filter" : "No PASS sites",
       rowFormatter: row => {
         const el = row.getElement(), on = open.has(key(row.getData()));
         const old = el.querySelector(":scope > .snv-detail"); if (old) old.remove();
