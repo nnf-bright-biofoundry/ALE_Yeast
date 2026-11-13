@@ -1,0 +1,2 @@
+sv_cohort_merged_union: 8 s, 1233465 bytes annotated, 534852 bytes in
+sv_cohort_merged_union_pass: 7 s, 357303 bytes annotated, 84246 bytes in

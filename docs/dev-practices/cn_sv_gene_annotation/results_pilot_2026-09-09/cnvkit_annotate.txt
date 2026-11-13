@@ -1,0 +1,17 @@
+bins: 2431; bins with a name: 2427
+longest name field: 330 characters
+first named bins:
+X	0	5005	-,YJL225C_mRNA-E2,YJL225C,YJL225W-A,YJL225W-A_mRNA-E1,YJL225C_mRNA-E1
+X	5005	10010	-,YJL225C,YJL225C_mRNA-E1,PAU1,YJL223C_mRNA-E1,YJL222W-B,YJL222W-B_mRNA-E1,YJL222W-A,YJL222W-A_mRNA-E1
+X	10010	15015	-,VTH2,YJL222W_mRNA-E1
+X	15015	20020	-,VTH2,YJL222W_mRNA-E1,IMA4,YJL221C_mRNA-E1,YJL220W,YJL220W_mRNA-E1,HXT9,YJL219W_mRNA-E1
+X	20020	25025	-,HXT9,YJL219W_mRNA-E1,[Source:SGD%3BAcc:S000003754],YJL218W_mRNA-E1,REE1,YJL217W_mRNA-E1,IMA5,YJL216C_mRNA-E1
+CBR110-15-R3a: genemetrics rows without -s: 620, with -s: 887
+Carmaphycin-R9-2: genemetrics rows without -s: 250, with -s: 121
+Doxorubicin16-R2b: genemetrics rows without -s: 246, with -s: 54
+NODRUG-GM2: genemetrics rows without -s: 136, with -s: 54
+header and first rows (last sample, without -s):
+gene	chromosome	start	end	log2	depth	weight	probes
+MDE1	X	465468	480483	0.229228	51.058	2.9911	3
+YJR024C_mRNA-E1	X	465468	480483	0.229228	51.058	2.9911	3
+YJR027W	X	470473	485488	0.345569	55.1587	2.9911	3

@@ -1,0 +1,117 @@
+
+== sv_cohort_merged_union: 339 records, 336 with ANN
+'gene fields' = distinct values of ANN field 4, flanking genes included; 'genes hit' = distinct gene names in entries with an effect other than upstream / downstream / intergenic
+ALT class | records | with ANN | ANN entries median / max | gene fields median / max | genes hit median / max | records with no gene hit | ANN bytes max | top impact counts
+BND | 206 | 204 | 1 / 13 | 1 / 2 | 1 / 3 | 51 | 1414 | HIGH 155, LOW 49, none 2
+<DEL> | 58 | 58 | 8 / 36 | 8 / 19 | 0 / 15 | 42 | 4419 | MODIFIER 44, HIGH 13, MODERATE 1
+<INV> | 27 | 27 | 7 / 1768 | 7 / 884 | 1 / 883 | 8 | 187706 | HIGH 13, MODIFIER 12, MODERATE 2
+<DUP:TANDEM> | 25 | 25 | 9 / 207 | 8 / 97 | 1 / 55 | 0 | 29071 | MODIFIER 11, HIGH 11, MODERATE 3
+<DUP:INV> | 18 | 18 | 6 / 11 | 6 / 11 | 1 / 4 | 2 | 1620 | MODIFIER 16, HIGH 2
+sequence | 4 | 4 | 9 / 10 | 9 / 10 | 1 / 1 | 2 | 3017 | MODIFIER 2, MODERATE 1, HIGH 1
+<INS> | 1 | 0 | 0 / 0 | 0 / 0 | 0 / 0 | 1 | 0 | none 1
+Effects (records carrying the effect at least once), by ALT class:
+  <DEL>	upstream_gene_variant	57
+  <DEL>	downstream_gene_variant	56
+  <DEL>	intergenic_region	53
+  <DEL>	frameshift_variant	9
+  <DEL>	transcript_ablation	8
+  <DEL>	feature_ablation	6
+  <DEL>	stop_lost	5
+  <DEL>	splice_region_variant	5
+  <DEL>	start_lost	5
+  <DEL>	gene_fusion	2
+  <DEL>	non_coding_transcript_exon_variant	2
+  <DEL>	conservative_inframe_deletion	1
+  <DEL>	exon_loss_variant	1
+  <DEL>	chromosome_number_variation	1
+  <DEL>	disruptive_inframe_deletion	1
+  <DUP:INV>	downstream_gene_variant	17
+  <DUP:INV>	upstream_gene_variant	14
+  <DUP:INV>	intragenic_variant	12
+  <DUP:INV>	intron_variant	6
+  <DUP:INV>	gene_fusion	2
+  <DUP:INV>	intergenic_region	2
+  <DUP:INV>	exon_region	1
+  <DUP:TANDEM>	upstream_gene_variant	25
+  <DUP:TANDEM>	downstream_gene_variant	24
+  <DUP:TANDEM>	duplication	14
+  <DUP:TANDEM>	frameshift_variant	9
+  <DUP:TANDEM>	intergenic_region	9
+  <DUP:TANDEM>	intragenic_variant	7
+  <DUP:TANDEM>	exon_region	5
+  <DUP:TANDEM>	bidirectional_gene_fusion	4
+  <DUP:TANDEM>	stop_lost	3
+  <DUP:TANDEM>	gene_fusion	2
+  <DUP:TANDEM>	splice_region_variant	2
+  <DUP:TANDEM>	stop_gained	1
+  <INV>	upstream_gene_variant	16
+  <INV>	downstream_gene_variant	16
+  <INV>	inversion	14
+  <INV>	intergenic_region	10
+  <INV>	gene_fusion	6
+  <INV>	exon_region	3
+  <INV>	splice_region_variant	2
+  <INV>	intragenic_variant	1
+  BND	gene_fusion	103
+  BND	feature_fusion	89
+  BND	frameshift_variant	61
+  BND	transcript_ablation	40
+  BND	bidirectional_gene_fusion	17
+  sequence	upstream_gene_variant	4
+  sequence	downstream_gene_variant	4
+  sequence	intergenic_region	2
+  sequence	disruptive_inframe_insertion	1
+  sequence	frameshift_variant	1
+snpEff ERRORS / WARNINGS field: {'INFO_REALIGN_3_PRIME': 13, 'WARNING_TRANSCRIPT_INCOMPLETE': 1, 'INFO_REALIGN_3_PRIME;WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS': 1, 'WARNING_TRANSCRIPT_INCOMPLETE;WARNING_TRANSCRIPT_NO_START_CODON': 3, 'WARNING_TRANSCRIPT_INCOMPLETE;WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS;WARNING_TRANSCRIPT_NO_START_CODON': 8, 'INFO_REALIGN_3_PRIME;WARNING_TRANSCRIPT_NO_START_CODON': 2, 'WARNING_TRANSCRIPT_INCOMPLETE;WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS': 4, 'ERROR_OUT_OF_CHROMOSOME_RANGE': 1, 'WARNING_TRANSCRIPT_INCOMPLETE;WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS;WARNING_TRANSCRIPT_NO_START_CODON;WARNING_TRANSCRIPT_NO_STOP_CODON': 11, 'WARNING_TRANSCRIPT_NO_START_CODON': 17, 'WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS;WARNING_TRANSCRIPT_NO_START_CODON': 5, 'WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS': 25, 'INFO_REALIGN_3_PRIME;WARNING_TRANSCRIPT_INCOMPLETE;WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS;WARNING_TRANSCRIPT_NO_START_CODON;WARNING_TRANSCRIPT_NO_STOP_CODON': 1}
+
+== sv_cohort_merged_union against the per-sample annotated VCFs (key: CHROM, POS, ALT class)
+manta: 116 per-sample records, 63 at a cohort site, 62 with identical ANN, 62 with the same entries in any order, 63 with the same effect / impact / gene / feature fields (2 to 9) in any order, 63 with the same gene fields
+tiddit: 767 per-sample records, 394 at a cohort site, 261 with identical ANN, 261 with the same entries in any order, 360 with the same effect / impact / gene / feature fields (2 to 9) in any order, 361 with the same gene fields
+
+== sv_cohort_merged_union_pass: 53 records, 52 with ANN
+'gene fields' = distinct values of ANN field 4, flanking genes included; 'genes hit' = distinct gene names in entries with an effect other than upstream / downstream / intergenic
+ALT class | records | with ANN | ANN entries median / max | gene fields median / max | genes hit median / max | records with no gene hit | ANN bytes max | top impact counts
+<DEL> | 30 | 30 | 9 / 36 | 9 / 19 | 0 / 15 | 22 | 4419 | MODIFIER 22, HIGH 7, MODERATE 1
+BND | 13 | 12 | 1 / 8 | 1 / 1 | 2 / 2 | 1 | 901 | HIGH 12, none 1
+<INV> | 5 | 5 | 233 / 941 | 117 / 471 | 115 / 469 | 1 | 99859 | HIGH 4, MODIFIER 1
+sequence | 3 | 3 | 9 / 10 | 9 / 10 | 1 / 1 | 1 | 3017 | MODERATE 1, HIGH 1, MODIFIER 1
+<DUP:TANDEM> | 2 | 2 | 207 / 207 | 97 / 97 | 55 / 55 | 0 | 29071 | MODIFIER 1, MODERATE 1
+Effects (records carrying the effect at least once), by ALT class:
+  <DEL>	upstream_gene_variant	29
+  <DEL>	downstream_gene_variant	29
+  <DEL>	intergenic_region	26
+  <DEL>	frameshift_variant	6
+  <DEL>	transcript_ablation	3
+  <DEL>	start_lost	3
+  <DEL>	feature_ablation	2
+  <DEL>	stop_lost	2
+  <DEL>	splice_region_variant	2
+  <DEL>	exon_loss_variant	1
+  <DEL>	chromosome_number_variation	1
+  <DEL>	gene_fusion	1
+  <DEL>	disruptive_inframe_deletion	1
+  <DUP:TANDEM>	downstream_gene_variant	2
+  <DUP:TANDEM>	upstream_gene_variant	2
+  <DUP:TANDEM>	intragenic_variant	1
+  <DUP:TANDEM>	duplication	1
+  <DUP:TANDEM>	intergenic_region	1
+  <INV>	inversion	4
+  <INV>	gene_fusion	2
+  <INV>	downstream_gene_variant	2
+  <INV>	upstream_gene_variant	2
+  <INV>	intergenic_region	2
+  <INV>	splice_region_variant	1
+  BND	gene_fusion	8
+  BND	frameshift_variant	7
+  BND	feature_fusion	4
+  BND	transcript_ablation	4
+  sequence	upstream_gene_variant	3
+  sequence	downstream_gene_variant	3
+  sequence	disruptive_inframe_insertion	1
+  sequence	frameshift_variant	1
+  sequence	intergenic_region	1
+snpEff ERRORS / WARNINGS field: {'WARNING_TRANSCRIPT_INCOMPLETE;WARNING_TRANSCRIPT_NO_START_CODON': 1, 'INFO_REALIGN_3_PRIME;WARNING_TRANSCRIPT_NO_START_CODON': 1, 'WARNING_TRANSCRIPT_INCOMPLETE;WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS': 1, 'ERROR_OUT_OF_CHROMOSOME_RANGE': 1, 'WARNING_TRANSCRIPT_INCOMPLETE;WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS;WARNING_TRANSCRIPT_NO_START_CODON': 3, 'INFO_REALIGN_3_PRIME': 1, 'WARNING_TRANSCRIPT_INCOMPLETE;WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS;WARNING_TRANSCRIPT_NO_START_CODON;WARNING_TRANSCRIPT_NO_STOP_CODON': 8, 'WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS;WARNING_TRANSCRIPT_NO_START_CODON': 3, 'WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS': 11, 'WARNING_TRANSCRIPT_NO_START_CODON': 5}
+
+== sv_cohort_merged_union_pass against the per-sample annotated VCFs (key: CHROM, POS, ALT class)
+manta: 116 per-sample records, 53 at a cohort site, 52 with identical ANN, 52 with the same entries in any order, 53 with the same effect / impact / gene / feature fields (2 to 9) in any order, 53 with the same gene fields
+tiddit: 767 per-sample records, 37 at a cohort site, 2 with identical ANN, 2 with the same entries in any order, 37 with the same effect / impact / gene / feature fields (2 to 9) in any order, 37 with the same gene fields

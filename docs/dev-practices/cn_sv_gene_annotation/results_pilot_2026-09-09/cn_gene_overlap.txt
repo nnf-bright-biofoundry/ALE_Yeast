@@ -1,0 +1,28 @@
+7127 genes on 17 contigs; 221 windows, 4 samples
+
+changed windows: 167
+  span bp: median 5013, max 65062, zero in 0
+  genes overlapped: median 4, max 48, zero in 0
+  of them fully inside: median 3, max 47, zero in 19
+  of them cut by a window edge: median 1, max 3, zero in 23
+  items where a gene is cut by an edge: 144
+  items with more than 10 genes: 7; more than 50: 0
+
+runs of changed windows: 49
+  span bp: median 80068, max 534097, zero in 0
+  genes overlapped: median 42, max 350, zero in 0
+  of them fully inside: median 42, max 349, zero in 0
+  of them cut by a window edge: median 1, max 3, zero in 10
+  items where a gene is cut by an edge: 39
+  items with more than 10 genes: 40; more than 50: 22
+
+runs, largest first (contig, start, end, share of contig, genes full + cut):
+  XII	449240	983337	50%	349 + 1
+  X	265267	745751	64%	282 + 0
+  XIII	0	379766	41%	228 + 1
+  XV	780923	1091291	28%	177 + 1
+  IV	916156	1211528	19%	162 + 1
+  VII	810698	1090940	26%	156 + 0
+  III	0	276414	87%	181 + 1
+  XV	115136	355420	22%	139 + 1
+changed windows per contig: {'X': 14, 'I': 5, 'V': 10, 'II': 7, 'III': 9, 'IV': 13, 'IX': 7, 'VI': 10, 'VII': 11, 'VIII': 9, 'XI': 7, 'XII': 14, 'XIII': 13, 'XIV': 11, 'XV': 19, 'XVI': 8}
