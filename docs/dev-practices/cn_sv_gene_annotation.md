@@ -236,3 +236,12 @@ For the user to decide; nothing is built.
    GenBank carrying those features; joining windows into events before naming genes (the lists are unreadable
    without a collapse rule, §3.1); a per-gene export (AnnotSV's `split` shape); `GENERATE_INDEX` has no GFF3
    input today; the GenBank route's gene models; the empty `genemetrics.tsv` that every run publishes.
+
+## 6. Decisions
+
+- **2026-11-16 (user): a large copy-number row shows its coordinates, its size and its share of the contig. No
+  chromosome-arm label for now.** An arm label would need a `centromere` feature, which is optional in GenBank
+  and absent for bacteria, plasmids and the mitochondrion, and the GenBank route's report GFF3 keeps only
+  `gene`, `mRNA`, `CDS` and `exon` rows today (measured on the contract-test output of `3ecbef7`: 2,116 / 1,968 /
+  2,086 / 2,086 rows, no other type; the test GenBank itself has 16 `centromere` features). Passing centromeres
+  and breakpoint features (Ty, repeats, tRNA) through the builder stays an open idea, not planned.
