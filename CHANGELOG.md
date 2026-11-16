@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Repository
+
+- **Seqera Launchpad: the release `v1.2.0` is a version of the yAMP entry (2026-11-16).** `yAMP-v1.2.0` is
+  pinned to the tag and gets no later fixes; the default version still tracks `main`.
+  `deploy/azure/seqera-sp/18_add_tag_version.sh` now looks the tag up over HTTPS and its readback accepts a
+  tag on either reference route (`RUNBOOK.md`, entry of that date).
+
 ## v1.2.0 (2026-11-16): the reference genome as one GenBank file
 
 The reference is given as one GenBank file (`--genbank`): the run derives the FASTA, the snpEff database,

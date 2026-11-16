@@ -2012,3 +2012,31 @@ outdir downloaded with `17_download_outdir.sh`, 908 files):
 
 **Cloud reproduces local on `ottilie/v2`. This outdir is the reference for runs of `main` from now on;**
 the 2026-09-08 baseline and every other output cut on `ottilie/v1` are comparable only with `v1.1.0`.
+
+### 2026-11-16: ✅ release `v1.2.0` tagged; a Launchpad version pinned to it, `yAMP-v1.2.0`
+
+Release commit `9cf86d5`, tag `v1.2.0` pushed by the user; container CI run `43840090578` green, the pinned
+`ale-reports:1.0.0` unchanged (`docs/dev-practices/release_process.md` → *Field notes from v1.2.0*).
+
+**Versions of the entry `yAMP`** (id `166797736834160` unchanged), `18_add_tag_version.sh` with
+`TAG=v1.2.0 VERSION_NAME=yAMP-v1.2.0`, 13:08:19 to 13:08:48 UTC:
+
+| Version | Revision | Box | Use |
+|---|---|---|---|
+| `yAMP-ottilie-test-az-6` (default, `3Pp27jaRh2mOrDiBSCkaPA`) | `main` | `genbank`, `ottilie/v2` | every launch; gets every later commit |
+| `yAMP-v1.2.0` (`6mZv68xXewR1tDr7nccknJ`) | tag `v1.2.0` | the box committed at the tag, equal to the default's today | the release, frozen; no later fixes |
+| `yAMP-prebuilt-inputs-v1.1.0` (`2fBywo3HujA4ptAIxNP0Mw`) | tag `v1.1.0` | pre-built files, `ottilie/v1` | the pre-built route, frozen |
+
+Readback by the script, all OK: `yAMP-v1.2.0` is not the default, revision `v1.2.0`, box equal to the one
+at the tag (`genbank`, `qc_only: true`), engine 25.10.4; the default is `-6` again with its name, revision
+`main`. The default launched the tag for the seconds between the PUT and the restore (same code as `main`
+at that moment; no launch in that window). Entry description, set in the same PUT: "yAMP. Default: main,
+reference as one GenBank. Version yAMP-v1.2.0: tag v1.2.0, the same form, gets no later fixes. Version
+yAMP-prebuilt-inputs-v1.1.0: tag v1.1.0, pre-built reference files, gets no later fixes."
+(`PIPELINE_DESCRIPTION` in `14_register_pipeline.sh` follows.)
+
+Two changes to the script, found by the dry run: the tag is looked up over HTTPS (the dev VM's shell has
+no GitHub SSH key; Platform clones over HTTPS too), and the readback compares the version's box with the
+box at the tag in place of requiring the pre-built route. **Not launched:** no run was started from
+`yAMP-v1.2.0`; its form was not opened in the browser.
+

@@ -855,7 +855,9 @@ box is the one committed at the tag (`deploy/azure/seqera-sp/18_add_tag_version.
 `GET /pipelines/<id>/launch?versionId=<id>` returns revision `v1.1.0` and the pre-built box, and
 picking that version in the form shows the four pre-built fields, visible and filled (seen by the
 user): the form reads the schema of the version's own revision, which `GET /pipelines/<id>/schema`
-cannot show (§20). Learned on the way:
+cannot show (§20). Since 2026-11-16 the release `v1.2.0` has such a version too, `yAMP-v1.2.0`
+(GenBank route, the box at the tag): the default tracks `main`, the two named versions are frozen.
+Learned on the way:
 
 - `PUT /pipelines/<id>` stores any change as a NEW DEFAULT version; to add a non-default one, set the
   previous default back afterwards.

@@ -4,7 +4,8 @@
 #   DRY_RUN=1 ./18_add_tag_version.sh      # print what would be sent, touch nothing
 #   ./18_add_tag_version.sh                # add the version, restore the default, read both back
 #
-#   TAG=v1.1.0 VERSION_NAME=yAMP-prebuilt-inputs-v1.1.0 (the defaults)
+#   TAG=v1.1.0 VERSION_NAME=yAMP-prebuilt-inputs-v1.1.0 (the defaults; the first use, 2026-11-11)
+#   TAG=v1.2.0 VERSION_NAME=yAMP-v1.2.0 ENTRY_DESCRIPTION="…" (a later release: name the version yourself)
 #
 # WHY. A Platform version stores the entry's launch settings and the revision NAME, never the code
 # (azure_batch_execution.md, measured 2026-08-12). A version that says `main` runs whatever `main` is
@@ -46,9 +47,11 @@ if [[ -z "${TOWER_ACCESS_TOKEN:-}" && -r "$SECRET_FILE" ]]; then
 fi
 : "${TOWER_ACCESS_TOKEN:?TOWER_ACCESS_TOKEN not set — see 10_store_secret.sh}"
 
-# The tag must exist on GitHub: Platform clones it from there, never from this checkout.
-git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null \
-    || { echo "FATAL: tag $TAG is not on origin" >&2; exit 1; }
+# The tag must exist on GitHub: Platform clones it from there, never from this checkout. Asked over
+# HTTPS, as Platform does (the repository is public), so a shell without a GitHub SSH key can run this.
+REPO="${PIPELINE_REPO:-https://github.com/nnf-bright-biofoundry/ALE_Yeast}"
+git ls-remote --exit-code --tags "$REPO" "refs/tags/$TAG" >/dev/null \
+    || { echo "FATAL: tag $TAG is not on $REPO" >&2; exit 1; }
 WORK=$(mktemp -d); trap 'rm -rf "$WORK"' EXIT
 git show "$TAG:$BOX_PATH" > "$WORK/box.yml" \
     || { echo "FATAL: $BOX_PATH does not exist at $TAG" >&2; exit 1; }
@@ -138,9 +141,9 @@ echo; echo "=== verifying ==="
 curl -sS "${auth[@]}" "$API/pipelines/$PID/launch?workspaceId=$WS_ID&versionId=$NEW" > "$WORK/v_tag.json"
 curl -sS "${auth[@]}" "$API/pipelines/$PID/launch?workspaceId=$WS_ID" > "$WORK/v_def.json"
 versions > "$WORK/final.tsv"
-python - "$WORK/v_tag.json" "$WORK/v_def.json" "$WORK/final.tsv" "$TAG" "$NEW" "$VERSION_NAME" "$OLD_DEFAULT" "$OLD_DEFAULT_NAME" <<'PY'
+python - "$WORK/v_tag.json" "$WORK/v_def.json" "$WORK/final.tsv" "$TAG" "$NEW" "$VERSION_NAME" "$OLD_DEFAULT" "$OLD_DEFAULT_NAME" "$WORK/box.yml" <<'PY'
 import json, sys, yaml
-vt, vd, final, tag, new, vname, old, old_name = sys.argv[1:9]
+vt, vd, final, tag, new, vname, old, old_name, box_file = sys.argv[1:10]
 bad = []
 def chk(ok, msg):
     print(("  OK    " if ok else "  FAIL  ") + msg)
@@ -151,7 +154,9 @@ tb, db = yaml.safe_load(t['paramsText']), yaml.safe_load(d['paramsText'])
 chk(any(r[0] == new and r[1] == vname and r[2] == 'False' for r in rows), f"version {new} is named {vname} and is not the default")
 chk(any(r[0] == old and r[1] == old_name and r[2] == 'True' for r in rows), f"version {old} is the default again, still named {old_name!r}")
 chk(t['revision'] == tag, f"{vname}: revision {tag} (got {t['revision']})")
-chk(bool(tb.get('fasta')) and not tb.get('genbank'), f"{vname}: box names the pre-built route (fasta={tb.get('fasta')!r})")
+sent = yaml.safe_load(open(box_file))
+route = 'genbank' if sent.get('genbank') else 'fasta'
+chk(tb == sent, f"{vname}: box is the one committed at {tag} (reference route: {route}={tb.get(route)!r})")
 chk(d['revision'] == 'main', f"default: revision main (got {d['revision']})")
 chk(bool(db.get('genbank')) and not db.get('fasta'), f"default: box names genbank ({db.get('genbank')!r})")
 for name, l in ((vname, t), ('default', d)):
