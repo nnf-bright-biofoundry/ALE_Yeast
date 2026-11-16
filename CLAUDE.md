@@ -60,6 +60,11 @@ clean move is to **rename the repo**, keeping the two in sync, rather than to di
 > `nnf-bright-biofoundry/ALE_Yeast: v1.1.0` from then on; every baseline listed below carries `v1.0.0`.
 > The report container pin stays `ale-reports:1.0.0` (image and pipeline versions are independent).
 >
+> **`manifest.version` moved `1.1.0` → `1.2.0` on 2026-11-16** (tag `v1.2.0`: the reference as one GenBank
+> file, test data `ottilie/v2`). The line reads `nnf-bright-biofoundry/ALE_Yeast: v1.2.0` from then on; the
+> runs of `main` between the two tags (the 2026-11-12 Platform reference below) read `v1.1.0-g<commit>`.
+> The container pin stays `ale-reports:1.0.0`.
+>
 > ⚠️ The **verified Azure Batch baseline** at `az://aletest/ottilie-azurebatch-out/` was produced under
 > `Aletechdev/AMP`, so any future comparison against it shows that `versions.yml` line as a known,
 > expected difference. Note also that runs launched from a Git clone append the short commit

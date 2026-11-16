@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## v1.2.0 (2026-11-16): the reference genome as one GenBank file
+
+The reference is given as one GenBank file (`--genbank`): the run derives the FASTA, the snpEff database,
+the report's gene track and a contig table from it, checks them, and publishes them under
+`reference/<db>/`. The launch form, the user guide, the test profiles and the contract test take this
+route; the pre-built files (`fasta`, `snpeff_cache`, `snpeff_db`, `report_gff3`) still work from the
+command line, and on Seqera Platform as the Launchpad version pinned to `v1.1.0`. The test data is a new
+cut, `ottilie/v2` (SRA reads, Mito included, about 30x parent and 60x evolved), so outputs of this
+release are not comparable file by file with those of `v1.1.0` and earlier
+(`docs/dev-practices/output_comparison.md` §2.10). The mutation report's SNV / InDel table opens on every
+PASS site. `manifest.version` moves from `1.1.0` to `1.2.0`: the pipeline line of `versions.yml` and of
+the MultiQC software table reads `nnf-bright-biofoundry/ALE_Yeast: v1.2.0` (one line of the contract-test
+snapshot). The report container stays `ale-reports:1.0.0`: its Dockerfile has not changed since v1.0.0.
+
+### Repository
+
+- **A page for questions about a mutation's annotation (2026-11-12).** `docs/usage/mutation_annotation.md`:
+  where the gene, effect and protein change of a report row come from (the GenBank file's gene models, the
+  snpEff database built from them, the first of snpEff's annotations per variant), commands that list every
+  annotation of one variant, the gene models at its position and re-annotate it with the run's own database,
+  and the annotation's known limits with their sources. Written for bench scientists and the coding agents
+  they bring. The four pages under `docs/usage/variantcalling/`, the nf-core/sarek workshop for human data,
+  now say at their top that they do not describe a yAMP run.
+
 ### Added
 
 - **The reference genome as one GenBank file: `--genbank` (2026-11-09).** With `--genbank genome.gb[.gz]`
@@ -224,14 +248,6 @@ container stays `ale-reports:1.0.0`: its Dockerfile has not changed since v1.0.0
 version is independent of the pipeline version (`docs/dev-practices/release_process.md`).
 
 ### Repository
-
-- **A page for questions about a mutation's annotation (2026-11-12).** `docs/usage/mutation_annotation.md`:
-  where the gene, effect and protein change of a report row come from (the GenBank file's gene models, the
-  snpEff database built from them, the first of snpEff's annotations per variant), commands that list every
-  annotation of one variant, the gene models at its position and re-annotate it with the run's own database,
-  and the annotation's known limits with their sources. Written for bench scientists and the coding agents
-  they bring. The four pages under `docs/usage/variantcalling/`, the nf-core/sarek workshop for human data,
-  now say at their top that they do not describe a yAMP run.
 
 - **Repository transferred to `nnf-bright-biofoundry/ALE_Yeast` (2026-10-23)**, from
   `Aletechdev/ALE_Yeast`. `manifest.name` and `manifest.homePage` follow the handle (the project rule:
