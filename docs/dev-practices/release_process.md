@@ -185,6 +185,24 @@ A release with no container change: `containers/generate_index/` had no commit s
 - **The annotated tag was created on the named commit** (`git tag -a v1.1.0 62472dc -m …`), after
   `main` was on origin: naming the commit keeps the tag off anything committed in between.
 
+## Field notes from v1.2.0 (2026-11-16)
+
+Again a release with no container change, so the v1.1.0 notes held without exception.
+
+- **The pin stayed `ale-reports:1.0.0`** and the release commit (`9cf86d5`) moved one output line, the
+  pipeline line of `versions.yml` (`v1.1.0` → `v1.2.0`), re-recorded in that commit by one contract-test
+  run with `--update-snapshot` (the snapshot diff, that line plus the timestamp, is the evidence that
+  nothing else moved).
+- **The tag push fired CI despite the `paths:` filter, a third time** (run `43840090578`): still
+  observed, not documented.
+- **CI published an image nothing uses:** `1.2.0`, `sha-9cf86d5` and `latest`, one digest
+  (`sha256:be6f3cd7871a…`). **The pinned `1.0.0` was not rewritten** (`sha256:0e52d5aec52f…`, pushed
+  2026-08-31, equal to the step 3 baseline), so step 6(d) was not repeated.
+- **Check where the changelog entries of the cycle landed before cutting the section.** One entry of
+  2026-11-12 had been written under a heading of the already released `v1.1.0` section (the Unreleased
+  section had no heading of that name, and the next one down belonged to the old release). It was moved
+  in the release commit. `grep -n '^## \|^### ' CHANGELOG.md` shows which release a heading belongs to.
+
 ## If something goes wrong
 
 - **CI didn't fire** → Actions → Run workflow → select the tag ref. No re-tagging needed.
