@@ -250,7 +250,7 @@ dropped the arm label of item 3's sources.
    without a collapse rule, §3.1); a per-gene export (AnnotSV's `split` shape); `GENERATE_INDEX` has no GFF3
    input today; the GenBank route's gene models; the empty `genemetrics.tsv` that every run publishes.
 
-## 6. Decisions and discussion after the note (2026-11-13 to 2026-11-17)
+## 6. Decisions, discussion and measurements after the note (2026-11-13 to 2026-11-17)
 
 Numbers marked *ad hoc* were counted in the session with throwaway code: no committed script produced them.
 Re-measure with a script before quoting them anywhere else.
@@ -296,7 +296,7 @@ Re-measure with a script before quoting them anywhere else.
 **Decision (user, 2026-11-17): the CSV matrices stay the copy-number record; the windows are not converted to a
 cohort VCF.** A cohort VCF of copy-number *events*, derived from the matrix, can follow once an event is defined.
 
-The check behind it, run once on the pilot (*ad hoc*, code not kept): the 167 changed windows written as `<DUP>` /
+The check behind it, run once on the pilot (*ad hoc*, code not kept; re-measured with a committed script in §6.5, same numbers): the 167 changed windows written as `<DUP>` /
 `<DEL>` records with each sample's fold change, then snpEff 5.1 (`R64-1-1.105`). 168 records, all with `ANN`, 6 s,
 23 KB to 574 KB.
 
@@ -315,5 +315,88 @@ GFF3 overlap or snpEff on an event VCF, after the same check on the GenBank rout
 
 ### 6.4 Still not measured or checked
 
-snpEff on the GenBank-route database for SV records and for copy-number events; snpEff newer than 5.1; how ALEdb's own page renders a
-multi-gene deletion; whether the fork's CNVKit annotation line is listed in `SAREK_MODIFICATIONS.md`.
+snpEff newer than 5.1; how ALEdb's own page renders a multi-gene deletion; whether the fork's CNVKit annotation
+line is listed in `SAREK_MODIFICATIONS.md`. (The GenBank-route database, listed here until 2026-11-17, is §6.5.)
+
+### 6.5 Measured: the same pilot records on the GenBank route's database (2026-11-17)
+
+The pilot's own SV VCFs and copy-number windows, annotated against the database the GenBank route builds from the
+full-genome file `data/ottilie/S288C_reference/S288C_R64_ensembl_chrnames.gb` (17 contigs, 6,477 genes, the file the
+test GenBank was cut from). Only the database changes, so every difference against §2 and §6.3 is the route's. No
+pipeline run: the reference was built outside a run with the pipeline's own scripts, images and commands. Scripts in
+[`cn_sv_gene_annotation/`](cn_sv_gene_annotation/), outputs in
+[`results_genbank_route_2026-11-17/`](cn_sv_gene_annotation/results_genbank_route_2026-11-17/) (the built database and
+the annotated VCFs are not committed; the scripts rebuild them in under a minute). All numbers *measured*.
+
+**The full-genome GenBank is ready for the route** (`build_genbank_route_db.sh` → `verdicts.txt`,
+`fasta_compare.txt`). Both steps pass every check: identifiers OK with the lab-made note (LOCUS == VERSION on 17 of
+17), genetic code Mito = 3 and 16 standard, protein check 6,021 CDS with Errors: 0, 17 of 17 contig names in the cache.
+Extract 3 s, build 15 s. The derived FASTA is identical to the pilot's `S288C_R64.fa` on all 17 contigs (length and
+md5, same order), so the pilot's coordinates hold on this database and a re-alignment would not change them. This is
+the first time the full-genome file went through the builder; the contract test runs only the 5-contig cut.
+
+**SV rows** (`run_snpeff_on_cohort_sv.sh` on the new database, then `compare_sv_ann_dbs.py` against a re-run on
+`R64-1-1.105`, which reproduces the committed §2 records exactly; `sv/*.compare_prebuilt.tsv`):
+
+| PASS cohort VCF, 53 records | Pre-built `R64-1-1.105` | GenBank route |
+|---|---|---|
+| Records with `ANN` | 52 | 52 |
+| `ANN` entries in total | 2,347 | 1,852 |
+| Largest inversion, entries | 941 | 827 |
+
+Between the two, 45 of 53 records hit the same genes and 50 have the same top impact. The 8 records that differ do so by **which features are genes**, not by error. Only the pre-built database names
+transposable elements as invented `EXON_<contig>_<start>_<end>` genes and the dubious ORFs (`YOL013W-A`…, Mito
+`Q0010`, `Q0032`, `Q0144`…); only the GenBank route names non-coding RNA genes (snoRNAs `SNR*`, tRNAs `SUP3`, `SUF17`,
+`SUP53`, `YNCO*`), the Mito rRNAs and `RPM1`. Two small Mito deletions fall from HIGH to MODIFIER: their one hit gene
+was a dubious ORF that RefSeq does not carry. A Mito inversion over a tRNA was HIGH on the pre-built database, which
+models the tRNA as a protein-coding transcript (`inversion` + `WARNING_TRANSCRIPT_MULTIPLE_STOP_CODONS`), and is
+`intragenic_variant` MODIFIER on the GenBank route. Union file (339 records): same hit gene names in 290, same top
+impact in 327.
+
+**Copy-number windows** (`cn_windows_snpeff_vs_overlap.py`, the §6.3 check, now in a committed script; the pre-built
+run reproduces its numbers: `cn_prebuilt.txt`, `cn_genbank.txt`):
+
+| 168 window records | Pre-built + `S288C_R64.gff3` | GenBank route + its GFF3 |
+|---|---|---|
+| Same gene names as the GFF3 overlap | 126 | 160 |
+| Same gene ids as the GFF3 overlap | 132 | **168** |
+| What differs | 74 transposable-element genes: `YJR027W` in the GFF3, `EXON_X_…` in snpEff | 8 records: the name only, see below |
+
+On the GenBank route snpEff and the GFF3 overlap find **exactly the same genes** under every window; the choice of
+source no longer decides gene identity. snpEff's effects on windows remain the bin-edge artefacts of §6.3.
+
+**New finding: snpEff names a gene by its synonym when it has no `/gene`** (`count_synonym_named_genes.py` →
+`synonym_named_genes.txt`). snpEff 5.1 reads the gene name from `/gene` and, if there is none, from `/gene_synonym`;
+the builder's GFF3 names such a gene by its locus tag. 32 of the 6,477 genes of the full file (6 of them `/pseudo`)
+and 10 of the 2,116 of the test GenBank have a synonym and no `/gene`. What snpEff writes for them:
+
+| Locus tag (GFF3 name) | snpEff's name | The synonym is |
+|---|---|---|
+| `YKR104W` | `NFT1` | a gene name, fair |
+| `YAR061W` | `YAR062W` | a retired locus tag, which reads as another gene |
+| `YLR157W-E` | `YLR157W-B%3B_YLR157W-C` | two synonyms, escaped into one string |
+| `YDR341C` | `RRS1` | **the standard name of another gene**: `YOR294W` has `/gene="RRS1"`, so two loci share one name |
+
+This is not P.3-specific: snpEff names genes for the SNV table and every per-sample annotated VCF, so the GenBank
+route shows these names today. The contract-test output of 2026-11-12 carries `RRS1` (for `YDR341C`), `YAR062W`,
+`YDR210W-C` and `YDR210W-D` in the per-sample HaplotypeCaller VCFs, and `YDR210W-D` in a soft-filtered row of
+`snv_indel_sites.csv`. The pre-built route is not affected (Ensembl's database carries its own names). The fix belongs
+in the builder: give snpEff an explicit name in the copy it builds from (the locus tag, as the GFF3 does), so both
+outputs agree; a pipeline change with a contract test, roadmap row in `PLAN_next_checklist.md` §P.
+
+**Recommendation after §6.5 (assistant, not decided):**
+
+1. **Builder fix first, own commit:** `/gene` = locus tag in snpEff's copy where a gene has none, so snpEff, the GFF3
+   and every table name a gene the same way. Small, on the GenBank route only, and P.3 then inherits one naming.
+2. **Copy-number gene names: the GFF3 overlap** (§5 item 2). It now gives the same genes as snpEff, needs no event VCF
+   and no artefact effects, and once item 1 is in it uses the same names as the SNV and SV rows. Costs a GFF3 input to
+   `GENERATE_INDEX` (the route's `reference/<db>/<db>.gff3`, or `report_gff3` on the pre-built route).
+3. **SV rows: the snpEff task on the merged cohort VCF** as decided (§6.1), read with the two rules of §5 item 1.
+   Cut-off for the effect: show effect and names up to 15 hit genes (breseq's limit, §4.3), above it the gene range and
+   the count. On the pilot that puts every PASS deletion (max 12), breakend (2) and sequence-resolved record (1) under
+   the limit, and the whole-Mito duplication (46) and the large inversions (105 to 425) above it.
+4. **Copy-number event, a starting definition to test:** a run of adjacent changed windows on one contig, changed in
+   the same direction in at least one sample, one row per run, each sample's cell its median fold change over the
+   run's windows; no floor beyond the index's own thresholds until the rows are seen on the pilot (49 runs, §3.1). The
+   hard case, samples with different boundaries over one region, becomes one row whose cells show it.
+5. **`genemetrics.tsv`:** leave it and say in `mutation_annotation.md` that it is empty by design (§6.2).
