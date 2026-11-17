@@ -12,6 +12,7 @@ B	7	2	7	0	0	0	0	7	3	7 rows, largest 8/46 bins
 C	60	35	29	14	0	17	0	29	7	7 rows, largest 8/46 bins
 A	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
 A0	2	0	2	0	0	0	0	2	2	2 rows, largest 15/46 bins
+A+	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
 D	9	7	9	0	0	0	0	9	6	2 rows, largest 15/46 bins
 D2	14	12	9	5	0	0	0	9	6	2 rows, largest 15/46 bins
 
@@ -19,14 +20,17 @@ D2	14	12	9	5	0	0	0	9	6	2 rows, largest 15/46 bins
 option	rows	single	evolved	parent	parent_only	none	mixed	evolved_one	evolved_end	truth
 A[index (-0.4, 0.3)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
 A0[index (-0.4, 0.3)]	2	0	2	0	0	0	0	2	2	2 rows, largest 15/46 bins
+A+[index (-0.4, 0.3)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
 D[index (-0.4, 0.3)]	9	7	9	0	0	0	0	9	6	2 rows, largest 15/46 bins
 D2[index (-0.4, 0.3)]	14	12	9	5	0	0	0	9	6	2 rows, largest 15/46 bins
 A[symmetric (-0.3, 0.3)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
 A0[symmetric (-0.3, 0.3)]	2	0	2	0	0	0	0	2	2	2 rows, largest 15/46 bins
+A+[symmetric (-0.3, 0.3)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
 D[symmetric (-0.3, 0.3)]	9	7	9	0	0	0	0	9	6	2 rows, largest 15/46 bins
 D2[symmetric (-0.3, 0.3)]	16	14	9	7	0	0	0	9	6	2 rows, largest 15/46 bins
 A[cnvkit_tumour (-0.25, 0.2)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
 A0[cnvkit_tumour (-0.25, 0.2)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
+A+[cnvkit_tumour (-0.25, 0.2)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
 D[cnvkit_tumour (-0.25, 0.2)]	6	5	6	0	0	0	0	6	5	1 rows, largest 46/46 bins
 D2[cnvkit_tumour (-0.25, 0.2)]	18	15	6	12	0	0	0	6	5	1 rows, largest 46/46 bins
 
@@ -38,6 +42,10 @@ I	0	230218	46	evolved	CBR110-15-R3a:seg	1.27	1.00	(46 bins)
 chromosome	start	end	bins	class	source	CBR110-15-R3a	NODRUG-GM2	genes
 I	0	45042	9	evolved	CBR110-15-R3a:seg	1.42	1.01	(9 bins)
 I	155146	230218	15	evolved	CBR110-15-R3a:seg	1.38	1.01	(15 bins)
+
+## 3. Rows of option A+ (fold change per sample = 2^mean bin log2)
+chromosome	start	end	bins	class	source	CBR110-15-R3a	NODRUG-GM2	genes
+I	0	230218	46	evolved	CBR110-15-R3a:seg	1.27	1.00	(46 bins)
 
 ## 3. Rows of option D (fold change per sample = 2^mean bin log2)
 chromosome	start	end	bins	class	source	CBR110-15-R3a	NODRUG-GM2	genes

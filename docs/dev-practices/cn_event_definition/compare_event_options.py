@@ -14,6 +14,7 @@ Options built (a "row" is one line of the would-be table; every sample gets the 
     C    W rebuilt so that a window never joins a bin >= +0.3 and a bin <= -0.3 of the same sample
     A    union over samples of changed segments, .md.germline.call.cns (after CNVKit's ci merge)
     A0   the same from .md.cns (CBS segments, before the ci merge)
+    A+   the union of A and A0 (changed segments from either file)
     D    per evolved sample: changed .md.cns segments plus changed .md.bintest.cns bins outside them,
          minus what the parent carries in the same direction; union over evolved samples
     D2   D, but an event is kept only when the evolved sample's mean minus the parent's mean over it
@@ -126,9 +127,11 @@ def option_C(ctx):
 
 
 def option_A(ctx, key):
+    keys = key if isinstance(key, tuple) else (key,)
     ev = []
     for s in ctx.samples:
-        ev += segment_events(ctx, s, key)
+        for k in keys:
+            ev += segment_events(ctx, s, k)
     return [dict(ctx.row(c, a, b, ",".join(sorted(src))), dir=d) for c, a, b, d, src in union(ev)]
 
 
@@ -235,7 +238,8 @@ def main():
     out = {}
     for name, fn in (("W", option_W), ("B", option_B), ("C", option_C),
                      ("A", lambda c: option_A(c, "md.germline.call.cns")),
-                     ("A0", lambda c: option_A(c, "md.cns")), ("D", option_D),
+                     ("A0", lambda c: option_A(c, "md.cns")),
+                     ("A+", lambda c: option_A(c, ("md.germline.call.cns", "md.cns"))), ("D", option_D),
                      ("D2", lambda c: option_D(c, relative=True))):
         out[name] = summarise(ctx, name, fn(ctx), truth)
 
@@ -245,6 +249,7 @@ def main():
         c2 = Ctx(a.outdir, a.parent, rule)
         summarise(c2, f"A[{rule} {RULES[rule]}]", option_A(c2, "md.germline.call.cns"), truth)
         summarise(c2, f"A0[{rule} {RULES[rule]}]", option_A(c2, "md.cns"), truth)
+        summarise(c2, f"A+[{rule} {RULES[rule]}]", option_A(c2, ("md.germline.call.cns", "md.cns")), truth)
         summarise(c2, f"D[{rule} {RULES[rule]}]", option_D(c2), truth)
         summarise(c2, f"D2[{rule} {RULES[rule]}]", option_D(c2, relative=True), truth)
 
@@ -260,7 +265,7 @@ def main():
     def gene_names(r):
         return " ".join(g[3] for g in genes if g[0] == r.chromosome and g[1] < r.end and g[2] > r.start)
 
-    for name in ("A", "A0", "D", "D2"):
+    for name in ("A", "A0", "A+", "D", "D2"):
         print(f"\n## 3. Rows of option {name} (fold change per sample = 2^mean bin log2)")
         df = out[name]
         print("chromosome\tstart\tend\tbins\tclass\tsource\t" + "\t".join(ctx.samples) + "\tgenes")
