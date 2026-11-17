@@ -1,0 +1,69 @@
+outdir: /home/azureuser/Docs/ALE_nextflow/.nf-test/tests/4c5e2458aba5e344c25492a77f1adbf6/output
+md5 over the 12 input files: 202859e7b90acac411c469365a57d91c
+samples: CBR110-15-R3a, NODRUG-GM2; parent: NODRUG-GM2
+truth: CBR110-15-R3a I
+
+## 1. Row counts per option (index rule: log2 < -0.4 or > 0.3 on the row mean)
+columns: option, rows, single-bin rows, evolved (an evolved sample changed, the parent not the same way), parent (parent and an evolved sample, same direction), parent_only, none (no sample passes on the row mean), mixed (a window of <= 13 bins with a +0.3 and a -0.3 bin of one sample), truth rows changed in the truth sample on its chromosome and the largest one's bins
+evolved_one: evolved rows changed in exactly one evolved sample; evolved_end: evolved rows within 20 kb of a chromosome end
+option	rows	single	evolved	parent	parent_only	none	mixed	evolved_one	evolved_end	truth
+W	58	32	27	14	0	17	2	27	7	7 rows, largest 8/46 bins
+B	7	2	7	0	0	0	0	7	3	7 rows, largest 8/46 bins
+C	60	35	29	14	0	17	0	29	7	7 rows, largest 8/46 bins
+A	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
+A0	2	0	2	0	0	0	0	2	2	2 rows, largest 15/46 bins
+D	9	7	9	0	0	0	0	9	6	2 rows, largest 15/46 bins
+D2	14	12	9	5	0	0	0	9	6	2 rows, largest 15/46 bins
+
+## 2. Options A, A0, D and D2 under three cut-off rules
+option	rows	single	evolved	parent	parent_only	none	mixed	evolved_one	evolved_end	truth
+A[index (-0.4, 0.3)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
+A0[index (-0.4, 0.3)]	2	0	2	0	0	0	0	2	2	2 rows, largest 15/46 bins
+D[index (-0.4, 0.3)]	9	7	9	0	0	0	0	9	6	2 rows, largest 15/46 bins
+D2[index (-0.4, 0.3)]	14	12	9	5	0	0	0	9	6	2 rows, largest 15/46 bins
+A[symmetric (-0.3, 0.3)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
+A0[symmetric (-0.3, 0.3)]	2	0	2	0	0	0	0	2	2	2 rows, largest 15/46 bins
+D[symmetric (-0.3, 0.3)]	9	7	9	0	0	0	0	9	6	2 rows, largest 15/46 bins
+D2[symmetric (-0.3, 0.3)]	16	14	9	7	0	0	0	9	6	2 rows, largest 15/46 bins
+A[cnvkit_tumour (-0.25, 0.2)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
+A0[cnvkit_tumour (-0.25, 0.2)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
+D[cnvkit_tumour (-0.25, 0.2)]	6	5	6	0	0	0	0	6	5	1 rows, largest 46/46 bins
+D2[cnvkit_tumour (-0.25, 0.2)]	18	15	6	12	0	0	0	6	5	1 rows, largest 46/46 bins
+
+## 3. Rows of option A (fold change per sample = 2^mean bin log2)
+chromosome	start	end	bins	class	source	CBR110-15-R3a	NODRUG-GM2	genes
+I	0	230218	46	evolved	CBR110-15-R3a:seg	1.27	1.00	(46 bins)
+
+## 3. Rows of option A0 (fold change per sample = 2^mean bin log2)
+chromosome	start	end	bins	class	source	CBR110-15-R3a	NODRUG-GM2	genes
+I	0	45042	9	evolved	CBR110-15-R3a:seg	1.42	1.01	(9 bins)
+I	155146	230218	15	evolved	CBR110-15-R3a:seg	1.38	1.01	(15 bins)
+
+## 3. Rows of option D (fold change per sample = 2^mean bin log2)
+chromosome	start	end	bins	class	source	CBR110-15-R3a	NODRUG-GM2	genes
+I	0	45042	9	evolved	CBR110-15-R3a:seg	1.42	1.01	(9 bins)
+I	155146	230218	15	evolved	CBR110-15-R3a:seg	1.38	1.01	(15 bins)
+IV	0	5006	1	evolved	CBR110-15-R3a:bin	1.56	1.05	COS7 
+IV	645814	650821	1	evolved	CBR110-15-R3a:bin	1.59	1.16	
+IV	876105	881111	1	evolved	CBR110-15-R3a:bin	1.52	1.14	
+IV	1511907	1516914	1	evolved	CBR110-15-R3a:bin	1.51	1.06	FDC1
+VII	0	5004	1	evolved	CBR110-15-R3a:bin	1.73	1.06	COS12
+XV	0	5005	1	evolved	CBR110-15-R3a:bin	1.78	1.03	  AAD15 
+XV	595704	600710	1	evolved	CBR110-15-R3a:bin	1.65	1.21	
+
+## 3. Rows of option D2 (fold change per sample = 2^mean bin log2)
+chromosome	start	end	bins	class	source	CBR110-15-R3a	NODRUG-GM2	genes
+I	0	45042	9	evolved	CBR110-15-R3a:seg	1.42	1.01	(9 bins)
+I	155146	230218	15	evolved	CBR110-15-R3a:seg	1.38	1.01	(15 bins)
+IV	0	5006	1	evolved	CBR110-15-R3a:bin	1.56	1.05	COS7 
+IV	645814	650821	1	evolved	CBR110-15-R3a:bin	1.59	1.16	
+IV	720909	725915	1	parent	CBR110-15-R3a:bin	0.25	0.38	 YCF1
+IV	876105	881111	1	evolved	CBR110-15-R3a:bin	1.52	1.14	
+IV	986244	991250	1	parent	CBR110-15-R3a:bin	1.89	1.28	
+IV	1511907	1516914	1	evolved	CBR110-15-R3a:bin	1.51	1.06	FDC1
+IV	1521920	1526926	1	parent	CBR110-15-R3a:bin	1.62	1.26	PAU10   YRF1-1
+VII	0	5004	1	evolved	CBR110-15-R3a:bin	1.73	1.06	COS12
+VII	535461	540465	1	parent	CBR110-15-R3a:bin	1.78	1.32	
+XV	0	5005	1	evolved	CBR110-15-R3a:bin	1.78	1.03	  AAD15 
+XV	595704	600710	1	evolved	CBR110-15-R3a:bin	1.65	1.21	
+XV	1086285	1091291	1	parent	CBR110-15-R3a:bin	2.20	1.79	YRF1-8 
