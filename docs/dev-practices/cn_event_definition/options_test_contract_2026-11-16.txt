@@ -16,7 +16,7 @@ A+	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
 D	9	7	9	0	0	0	0	9	6	2 rows, largest 15/46 bins
 D2	14	12	9	5	0	0	0	9	6	2 rows, largest 15/46 bins
 
-## 2. Options A, A0, D and D2 under three cut-off rules
+## 2. Options A, A0, A+, D and D2 under three cut-off rules
 option	rows	single	evolved	parent	parent_only	none	mixed	evolved_one	evolved_end	truth
 A[index (-0.4, 0.3)]	1	0	1	0	0	0	0	1	1	1 rows, largest 46/46 bins
 A0[index (-0.4, 0.3)]	2	0	2	0	0	0	0	2	2	2 rows, largest 15/46 bins

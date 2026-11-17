@@ -1,0 +1,485 @@
+# What is a copy-number event? CNVKit segments vs the cohort windows
+
+Research note for the P.3 mutation table (`PLAN_next_checklist.md` §P, *Hand-over for the copy-number event
+session*). Question: which rows should the table show for copy number, given that `bin/cn_cohort_matrix.py`
+merges 5 kb bins by position only, while CNVKit's own segmentation merges by position and level.
+Status: research only, no pipeline code changed. Sections 1 to 5 complete (2026-11-17); the recommendation
+in §5 waits for the user's decision.
+
+Evidence labels as in `testing_best_practices.md` §13: **source** (read in the code, file and line given),
+**measured** (a committed script and its output), **inferred**, **assumed**.
+
+## 1. How CNVKit 0.9.10 segments under our call
+
+All line numbers refer to the `cnvlib` package of CNVKit **0.9.10** as installed in the `CNVKIT_BATCH` container
+(`biocontainers/mulled-v2-780d630a…:c94363856059151a2974dc501fb07a0360cc60a3-0`, R package DNAcopy 1.74.1).
+`CNVKIT_CALL` and `CNVKIT_EXPORT` run `biocontainers/cnvkit:0.9.10--pyhdfd78af_0`. The pilot's
+`versions.yml` reports 0.9.10 for all four CNVKit processes.
+
+### 1.1 Our command
+
+`CNVKIT_BATCH` (`modules/nf-core/cnvkit/batch/main.nf`, germline branch: no tumour file, so the sample goes
+in as the "tumour" and `--normal` is passed empty):
+
+```
+cnvkit.py batch <sample>.bam --normal --fasta <ref>.fa --targets <intervals>.bed \
+    --processes N --method wgs --diagram --scatter
+```
+
+`conf/modules/cnvkit.config:19` adds only `--method wgs --diagram --scatter`. No `--segment-method`, no
+`--drop-low-coverage`, no `--target-avg-size`.
+
+Then `CNVKIT_CALL` runs on the batch's plain `.md.cns` (`cns[2]` in
+`subworkflows/local/bam_variant_calling_cnvkit/main.nf`, the third of the alphabetically sorted
+`.md.bintest.cns`, `.md.call.cns`, `.md.cns`; the output name `<sample>.md.germline.call.cns` confirms it,
+since the prefix is `${cns.baseName}.germline.call`):
+
+```
+cnvkit.py call <sample>.md.cns --filter ci -o <sample>.md.germline.call.cns
+```
+
+### 1.2 Bins and reference (source)
+
+- **Flat reference.** An empty `--normal` means no normal BAMs, so `batch` builds a flat reference
+  (`reference.py:15` `do_reference_flat`: expected log2 0 everywhere, GC and RepeatMasker values from the
+  FASTA). Every sample is compared with "flat", not with the parent. A bias shared by all libraries (GC,
+  mappability, repeats not caught by the GC mask) is therefore in every sample's log2, the parent's included.
+- **Bin size is fixed at 5,000 bp**, not estimated from depth: with no normal BAMs the autobin branch is
+  skipped and `target_avg_size = 5000` (`batch.py:115`, comment: "This bin size is OK down to 10x").
+- **WGS: no antitargets**, no edge correction (`do_edge` only for hybrid, `batch.py:258`). `fix` applies
+  GC and RepeatMasker correction (`batch.py:252-260`); the GC step drops bins outside 0.30 to 0.70 GC,
+  which removes Mito (`docs/variant-calling/cnvkit/cnvkit_gc_bin_mask.md`).
+
+### 1.3 Segmentation (source)
+
+`batch_run_sample` (`batch.py:263-271`) calls `segmentation.do_segmentation(cnarr, "cbs", threshold=1e-6)`.
+The `1e-6` is set only for `--method wgs` (`batch.py:270`); the stand-alone `segment` command and the other
+methods default to `1e-4` (`segmentation/__init__.py:43-47`).
+
+1. **Per chromosome arm, in parallel** (`segmentation/__init__.py:95`, `skgenome/gary.py:230` `by_arm`):
+   an arm boundary is the largest gap between consecutive bins, used only when it is at least 100 kb and
+   at least 50 bins (or 10 % of the chromosome) from either end. Otherwise the whole chromosome is one
+   unit. *Inferred*: S288C chromosomes have no 100 kb hole in the bins, so each chromosome is segmented
+   as one unit, and no segment crosses a chromosome.
+2. **Outlier bins dropped before segmentation** (`segmentation/__init__.py:146-148`, `drop_outliers`,
+   `smoothing.py:333`): a bin is dropped when its distance from a Savitzky-Golay trend over 50 bins
+   exceeds 10 times the rolling 95th percentile of those distances. Zero-weight bins are dropped too
+   (`:149-160`). Dropped bins do not shape any segment. The first and last segment of a chromosome are
+   stretched to its first and last bin (`transfer_fields`, `:313-314`); a dropped bin inside a
+   chromosome lies in a segment or in the gap between two.
+3. **Circular binary segmentation**, R `DNAcopy::segment` (`segmentation/cbs.py`), with the bin weights,
+   `alpha = 1e-6`, `set.seed(0xA5EED)`, and DNAcopy's defaults for everything else (printed from the
+   container): `nperm = 10000`, `p.method = "hybrid"`, **`min.width = 2`**, `kmax = 25`, `nmin = 200`,
+   `eta = 0.05`, `trim = 0.025`, **`undo.splits = "none"`**. Two consequences:
+   - **No segment is shorter than 2 bins (about 10 kb).** A single-bin change can never become its own
+     segment; it is averaged into its neighbours.
+   - With `alpha = 1e-6` a split must be very significant. A split is kept once made (no undo step).
+     Every segment's log2 is then recomputed as the weighted mean of its bins (`cbs.py`, the loop after
+     `segment`).
+4. **Segment metrics** (`batch.py:274-283`, `segmetrics.py:112`): a confidence interval of the segment
+   mean by a **smoothed bootstrap**, 100 replicates, **`alpha = 0.5`**, so `ci_lo` / `ci_hi` are the 25th and
+   75th percentiles of the bootstrap means (a 50 % interval, not 95 %), seed `0xA5EED`. Written as
+   `<sample>.md.cns` (columns `log2, depth, probes, weight, ci_lo, ci_hi`).
+
+### 1.4 The CI filter: merging by direction, not resetting to neutral (source)
+
+`segfilters.ci` (`segfilters.py:164-177`) gives each segment a level: `+1` if `ci_lo > 0`, `-1` if
+`ci_hi < 0`, else `0`. Then `squash_by_groups` (`:42-75`) **merges every run of consecutive segments with
+the same level on the same chromosome** into one row: weighted mean log2, summed weight and bins,
+`probes` summed. So after `--filter ci`:
+
+- two neighbouring gains (or two neutral segments) become one segment, whatever their log2 difference;
+- a segment is **not** reset to log2 0 or to neutral copy number. A neutral-level run keeps its averaged
+  log2, and the threshold call that follows can still give it `cn` 1 or 3 when that average lies beyond
+  -0.25 or +0.2 (*inferred* from the code order in `call.py:24-58`; whether it happens on our data is a
+  step-2 check).
+
+`docs/variant-calling/cnvkit/cnvkit_sarek_dual_call.md` and `cnvkit_cn_calculation.md:64-65` say the
+filter "resets ambiguous segments to baseline". The source says it merges them. Correct both when this
+note is accepted.
+
+The `ci` filter is CNVKit's own "merge by direction": the cohort analogue of option (c) in §4, at the level
+of one sample's segments instead of bins. Because the interval is a 50 % one (§1.3 step 4) and narrows with
+the number of bins, a long segment at log2 +0.02 already has `ci_lo > 0` and counts as a "gain"; the filter
+then merges it with a true gain next to it. §2.1 shows this on the pilot.
+
+### 1.5 The three `.cns` files we publish (source)
+
+| File | Made by | Steps after `.md.cns` | log2 | `cn` thresholds |
+|------|---------|-----------------------|------|-----------------|
+| `.md.cns` | `batch` | none | CBS mean, not centred | none |
+| `.md.call.cns` | `batch` (`batch.py:285-294`) | `ci` filter, then `p_ttest` per segment (one-sample t-test of its bins against 0), then **centre on the median** of per-chromosome medians (`cnary.py:115`), then threshold call | centred | `-1.1, -0.25, 0.2, 0.7` → cn 0, 1, 2, 3, then `ceil(2 * 2^log2)` above 0.7 |
+| `.md.germline.call.cns` | `CNVKIT_CALL --filter ci` | `ci` filter, threshold call (`call` has no `--center` unless asked, `commands.py:1142-1146`) | not centred | same, default `--ploidy 2` (`commands.py:1219-1228`) |
+| `.md.bintest.cns` | `batch` (`batch.py:297`, `bintest.py:11`) | per bin: z-score of the bin's log2 against its **ci-filtered segment's** mean, Benjamini-Hochberg corrected, kept when `p < 0.005` | bin residual | none |
+
+So `.md.call.cns` and `.md.germline.call.cns` have the **same segment boundaries** (both are `.md.cns`
+after the same `ci` merge); they differ only by the median centring (and `p_ttest`). *Inferred*; the
+step-2 script checks it on the pilot.
+
+The `cn` thresholds are CNVKit's tumour defaults (50 % purity assumed). The docstring of
+`absolute_threshold` (`call.py:104-128`) suggests **`-0.4` / `+0.3` for germline samples**: that is where
+`docs/igvreports/generate_index.py:74` (`CN_THRESHOLDS`, loss < -0.4, gain > 0.3) takes its values from
+(*inferred*). Neither call is given `-t`, so the `cn` column of both published segment files uses the tumour
+cut-offs, while the index colours and counts use the germline ones.
+
+`.md.bintest.cns` is CNVKit's answer to the gap left by `min.width = 2` and smoothing: it lists the single
+bins that differ significantly from their segment. It is published but read by nothing downstream.
+
+### 1.6 What the published CSVs hold (source)
+
+`bin/build_cn_matrix.py` (process `BUILD_CN_MATRIX`) reads the files above per sample:
+
+| CSV | From | Note |
+|-----|------|------|
+| `cn_segments_call.csv` | `.md.call.cns` | one row per sample segment, with `p_ttest` |
+| `cn_segments_germline.csv` | `.md.germline.call.cns` | one row per sample segment |
+| `cn_chr_summary_{call,germline}.csv` | the same | one row per chromosome, dominant segment |
+| `cn_bins_continuous.csv` | `.md.cnr` | every 5 kb bin, `<sample>_log2` and `<sample>_fold_change` |
+
+`bin/cn_cohort_matrix.py` (process `BUILD_CN_COHORT`) turns `cn_bins_continuous.csv` into
+`cn_cohort_full.csv` (unchanged bins) and `cn_cohort_collapsed.csv`: drop each bin whose |log2| is below
+**0.3 in every sample** (`BASELINE_THRESH`, line 32), join the remaining bins that **touch**
+(`start == previous end`, same chromosome, lines 136-149), whatever their direction or sample, and give
+each run the **unweighted mean** of its bins' log2 per sample, fold change `2^mean` (`merge_group`,
+lines 60-80). Neither the segments nor `.md.bintest.cns` enter it.
+
+### 1.7 What this means for an event (inferred, to be measured in §2 and §3)
+
+- A CNVKit segment is a run of at least 2 bins, cut where CBS finds a very significant change in level,
+  within one chromosome; after `ci` it is also a run of one direction. That is a defined event per
+  **sample**. A cohort event needs a rule to combine samples (§4).
+- A `cn_cohort_collapsed.csv` region is a run of touching bins where **some** sample passes |log2| 0.3.
+  It has no level test and no minimum size, mixes directions and samples, and sees single-bin noise that
+  CBS would average away. This matches what the report session saw on the pilot (most of the 221 regions
+  inside flat segments).
+- Signals that CNVKit itself treats as below an event (single bins, flat segments) are therefore the
+  likely bulk of the 221. `.md.bintest.cns` is the CNVKit route to keep significant single bins, if they
+  are wanted at all.
+
+## 2. Segments vs the cohort windows on the pilot
+
+All numbers in this section are **measured** by
+[`cn_event_definition/compare_segments_windows.py`](cn_event_definition/compare_segments_windows.py) on
+`output_ottilie_pilot_2026-09-09/` (4 samples, full depth, current recipe), run with
+`--parent NODRUG-GM2`, output
+[`cn_event_definition/pilot_2026-09-09.txt`](cn_event_definition/pilot_2026-09-09.txt) (commit `efdd887`; the script was extended in later commits, the pilot output re-recorded each time with the earlier sections unchanged).
+"Window" = a row of `cn_cohort_collapsed.csv`; "segment" = a row of `.md.germline.call.cns` unless named.
+
+### 2.1 CNVKit's segments: few, and the call files agree (§1.5 confirmed)
+
+| Sample | `.md.cns` | after `ci` (`call` = `germline`) | same boundaries | centring shift of `.call` | `.bintest` bins |
+|--------|----------:|--------------------------------:|:---:|------:|------:|
+| CBR110-15-R3a | 22 | 20 | yes | -0.030 | 52 |
+| Carmaphycin-R9-2 | 20 | 19 | yes | +0.000 | 97 |
+| Doxorubicin16-R2b | 18 | 17 | yes | +0.002 | 71 |
+| NODRUG-GM2 | 18 | 17 | yes | +0.001 | 171 |
+
+16 nuclear chromosomes, so CBS splits only 1 to 5 chromosomes per sample; Mito has no bins (GC mask).
+`.md.call.cns` and `.md.germline.call.cns` have identical boundaries in all four samples; they differ only by
+the centring shift, which is large only in CBR110-15-R3a, the sample with the chr I gain (*inferred*: the
+gained chromosome's median pulls the centre).
+
+The non-flat germline segments (|log2| >= 0.3, or `cn` != 2) are all there is of CNVKit's events on the pilot:
+
+| Sample | Segment | Bins | log2 | Fold change | `cn` germline / call |
+|--------|---------|-----:|-----:|-----:|:---:|
+| CBR110-15-R3a | I:0-230,218 (whole chromosome) | 46 | +0.358 | 1.28 | 3 / 3 |
+| CBR110-15-R3a | II:0-59,866 (left end) | 12 | +0.293 | 1.23 | 3 / 3 |
+| CBR110-15-R3a | II:763,295-813,184 (right end) | 10 | +0.244 | 1.18 | 3 / 3 |
+| CBR110-15-R3a | IX:389,900-439,888 (right end) | 10 | +0.353 | 1.28 | 3 / 3 |
+| CBR110-15-R3a | VI:0-270,161 (whole chromosome) | 54 | +0.214 | 1.16 | **3 / 2** |
+| Carmaphycin-R9-2 | XII:449,240-494,164 | 9 | +2.589 | 6.02 | 13 / 13 |
+| Carmaphycin-R9-2 | XII:1,063,202-1,078,177 (right end) | 3 | +0.772 | 1.71 | 4 / 4 |
+| NODRUG-GM2 | XII:449,240-1,078,177 (right arm from 449 kb) | 126 | +0.212 | 1.16 | 3 / 3 |
+
+Doxorubicin16-R2b has none in this file.
+
+**The XII rows are made by the `ci` filter, not by CBS.** In all four samples CBS cuts the same 4-bin segment
+XII:449,240-469,206 at log2 +4.8 to +5.7 (fold change about 30 to 50; *inferred* to be the rDNA array,
+RDN1, which the reference holds in few copies and the genome in many). Its right neighbour, the rest of the
+arm (122 bins, log2 +0.02 to +0.03), has a 50 % CI just above 0 (`ci_lo` +0.001 to +0.019), so both get
+level +1 and the filter merges them:
+
+| Sample | rDNA segment (`.md.cns`) | right neighbour (`.md.cns`) | merged germline segment |
+|--------|------|------|------|
+| CBR110-15-R3a | 4 bins, +4.805 | 122 bins, +0.020 (ci +0.001..+0.034) | XII:449,240-1,078,177, +0.172, `cn` 2 |
+| Carmaphycin-R9-2 | 4 bins, +5.038 | 5 bins, +0.630 | XII:449,240-494,164, +2.589, `cn` 13 |
+| Doxorubicin16-R2b | 4 bins, +4.944 | 122 bins, +0.034 | XII:449,240-1,078,177, +0.189, `cn` 2 |
+| NODRUG-GM2 | 4 bins, +5.725 | 122 bins, +0.032 | XII:449,240-1,078,177, +0.212, `cn` 3 |
+
+So the filter both **hides** a 4-bin change of fold 30 (it never reaches either call file) and **makes** a
+whole-arm "gain" of fold 1.16 in the parent that no bin supports. The same happens to CBR110's
+XIII:0-54,966 (11 bins, +0.348), merged into all of XIII at +0.040. For an event definition this means
+`.md.cns` (before the filter) is the better segment source than either call file.
+Three of the eight rows (II ×2, VI, NODRUG XII) are `cn` 3 only because of the tumour cut-off +0.2; by the
+index's +0.3 they are not changed. VI shows the centring flip of `cnvkit_sarek_dual_call.md` (3 in germline,
+2 in call).
+
+### 2.2 The 221 windows
+
+- 221 windows, **147 of them a single bin**; median 1 bin, longest 13 bins (65 kb).
+- 167 pass the index rule (window mean < -0.4 or > 0.3 in some sample); 54 do not (weak losses between
+  -0.4 and -0.3, kept by the builder's |log2| >= 0.3).
+- 102 have no sample beyond |log2| 0.4; 15 go beyond 1.0.
+- **6 windows hold a bin >= +0.3 and a bin <= -0.3 of the same sample** (merged across directions).
+- Gaps between consecutive windows on a chromosome: 205 gaps, median 30 kb, quartiles 15 / 65 kb. (The
+  hand-over's ad hoc count said 35 kb, 15 / 80 kb; this script's figure replaces it.)
+
+### 2.3 Windows against segments
+
+- **209 of 221 windows lie inside segments with |log2| < 0.3 in every sample.** Only 12 overlap a changed
+  segment: 10 in CBR110-15-R3a, 2 in Carmaphycin-R9-2. (The hand-over's ad hoc 205 was counted against
+  `.md.cns`, before the `ci` merge; this script counts against `.md.germline.call.cns`.)
+- Of the 167 windows that pass the index rule, **157 are inside flat segments in every sample**.
+- 81 windows hold a `.md.bintest.cns` bin of some sample (a bin significantly off its own segment); 78 of
+  them are inside flat segments. So bintest flags about a third of the windows the segmentation smooths
+  away, and not the other two thirds.
+- The 2 Carmaphycin windows are XII:449,240-494,164 (9 bins) and XII:1,058,210-1,078,177 (4 bins). The
+  9-bin window (the rDNA plus 5 bins) is at log2 +2.5 to +2.8 in all four samples, the parent included;
+  only Carmaphycin's germline file keeps a segment there, because of the `ci` merge of §2.1.
+
+### 2.4 The truth CNV: chr I gain in CBR110-15-R3a
+
+| Route | What the user would see |
+|-------|-------------------------|
+| CNVKit segment | **one row**: I:0-230,218, 46 bins, log2 +0.358, fold change 1.28, `cn` 3; the three other samples' chr I segments at -0.002 to +0.028 |
+| Windows | **7 rows** covering 31 of the 46 bins: two 13-bin windows (+0.49, +0.45 in CBR110) and five single bins, two of which are below the index rule in CBR110 (+0.10, -0.01) and are there because another sample passed 0.3 in that bin |
+
+28 of the chromosome's 46 bins pass 0.3 in CBR110 (median bin log2 +0.349): a gain whose level sits at the
+builder's threshold is cut into pieces by it. The windows route finds the truth CNV only as fragments; the
+segment route finds it whole. The pilot NOTES (`pilot_results_v3/NOTES.md`) scored this CNV from
+`.md.call.cns` (log2 0.328 = 0.358 minus the -0.030 centring shift). A fold change of 1.28 is below the
+1.5 of a clean 2 → 3 copies; why is not part of this note (*not checked*).
+
+### 2.5 The XV:705,835-715,846 example
+
+| Bin | CBR110-15-R3a | Carmaphycin-R9-2 | Doxorubicin16-R2b | NODRUG-GM2 |
+|-----|-----:|-----:|-----:|-----:|
+| XV:700,829-705,835 (left neighbour, not in the window) | +0.280 | +0.213 | +0.179 | -0.036 |
+| XV:705,835-710,840 | +0.374 | +0.316 | +0.346 | +0.108 |
+| XV:710,840-715,846 | -0.266 | -0.301 | -0.223 | -0.033 |
+| Window (mean) | +0.054 | +0.008 | +0.062 | +0.037 |
+
+The window joins a gain bin and a loss bin and averages them to fold change 1.01 to 1.04. In all four
+samples chromosome XV is one segment of 218 bins (log2 -0.04 to +0.005), and no sample has a bintest bin
+here. The up/down shape is shared by the three evolved clones and absent from the parent; whether that
+recurs elsewhere is answered by §2.6: it does, systematically.
+
+### 2.6 Who carries the windows: a profile shared by the evolved clones, not by the parent
+
+Each window sorted by which samples pass the index rule on the window mean (parent = NODRUG-GM2):
+
+| Carried by | Windows |
+|------------|--------:|
+| one evolved sample only | 75 |
+| no sample (the 54 weak losses of §2.2) | 54 |
+| the parent and every evolved sample, same direction | 36 |
+| two or more evolved samples, not all or mixed direction, not the parent | 29 |
+| every evolved sample, not the parent | 20 |
+| the parent and some evolved samples | 7 |
+
+43 windows (36 + 7) are carried by the parent, so they cannot be changes acquired in evolution. The genes
+under them (script option `--gff3`) say what they are: the strain's **engineered deletions** of ABC
+transporters (SNQ2, YCF1, PDR15, PDR11, YOR1, VMR1, BPT1, YBT1, PDR18, AUS1, PDR5, PDR10, PDR12; the strain is
+the ABC16 "Green Monster", see `docs/benchmarking/ottilie_xenobiotic_ale/`), marker genes (URA3 at fold 4,
+LEU2), and loci whose copy number differs from S288C (CUP1, the rDNA, subtelomeric YRF1 / PAU genes).
+These are real copy-number differences between this strain and the reference: a correct finding, but strain
+background, not an ALE mutation. Another 49 (29 + 20) are shared by two or three of the independently evolved clones and not
+by the parent.
+
+Bin-level correlation of log2 over all 2,414 bins:
+
+| Spearman (rank) | CBR110 | Carmaphycin | Doxorubicin | NODRUG (parent) |
+|---|---:|---:|---:|---:|
+| CBR110-15-R3a | 1 | 0.79 | 0.74 | 0.23 |
+| Carmaphycin-R9-2 | | 1 | 0.81 | 0.25 |
+| Doxorubicin16-R2b | | | 1 | 0.25 |
+
+(Pearson is 0.81 to 0.94 for every pair, driven by the few extreme bins all samples share, such as the
+rDNA.) The three evolved clones share a fine-scale depth profile that the parent does not. Independent ALE
+lines are not expected to share hundreds of small copy-number changes, so this is most likely a property
+of the libraries, for example a separate preparation or sequencing batch for the evolved clones
+(*inferred*; library and run metadata not checked). The XV up/down pair (§2.5) is one instance.
+
+Parent-relative view: 117 windows have an evolved sample whose log2 minus the parent's passes the index
+rule; only 7 of them lie in a changed segment.
+
+### 2.7 What the pilot says, in short
+
+- CNVKit's segments are few and readable: 0 to 5 non-flat segments per sample, the truth CNV as **one**
+  whole-chromosome row. The weak points are in the call files, not in CBS: the tumour cut-off gives `cn` 3
+  at +0.21, and the `ci` merge hides a fold-30 rDNA segment and turns it into an arm-wide +0.2 "gain".
+  Plain `.md.cns` has neither problem.
+- The 221 windows are mostly bin-level signal: 147 single bins, 209 inside flat segments, 43 carried by the
+  parent, 49 shared by evolved clones in a pattern the parent lacks, 6 mixing directions, and the truth
+  CNV cut into 7 pieces. As rows of a mutation table they would be mostly noise and library effects.
+- A table row per sample segment (or per cohort union of segments) fits the truth; a parent-relative
+  rule removes what the parent carries; neither alone removes the evolved clones' shared library profile,
+  which CBS already smooths away. §3 checks the same on the test set, §4 counts the options.
+
+## 3. The same on the 2-sample test set
+
+Measured by the same script on the contract test of `main` of 2026-11-16
+(`.nf-test/tests/4c5e2458aba5e344c25492a77f1adbf6/output/`, test data `ottilie/v2`: CBR110-15-R3a and its
+parent NODRUG-GM2, chromosomes I, IV, VII, XV and Mito, about 0.67 of the reads), output
+[`cn_event_definition/test_contract_2026-11-16.txt`](cn_event_definition/test_contract_2026-11-16.txt). The
+folder is overwritten by the next contract test in the main folder; the output records an md5 over its
+input files (`202859e7…`), and the report folder's run of 2026-11-17 has the same files.
+
+### 3.1 Same picture as the pilot
+
+| | Pilot (4 samples, 16 chromosomes) | Test set (2 samples, 4 chromosomes) |
+|---|---:|---:|
+| bins | 2,414 | 788 |
+| windows | 221 | 58 |
+| single-bin windows | 147 | 32 |
+| windows inside segments flat in every sample | 209 | 51 |
+| windows mixing a gain and a loss bin of one sample | 6 | 2 (one is XV:705,835-715,846 again) |
+| windows carried by the parent | 43 | 14 |
+| windows carried by the evolved clone(s) only | 124 | 27 |
+| windows passing no index rule (weak losses) | 54 | 17 |
+| Spearman correlation of bin log2, evolved clone vs parent | 0.23 to 0.25 | 0.25 |
+| non-flat germline segments | 8 (in 3 samples) | 1 (chr I in CBR110) |
+
+The 14 parent-carried windows are the same engineered deletions and subtelomeres as on the pilot (SNQ2,
+YCF1, PDR15, YOR1, AUS1, PDR5, PDR10, YRF1 ends). The CBR110-only windows are again mostly chromosome-end and
+scattered +0.3 to +0.7 bins: the library profile of §2.6 survives the subsampling, as expected since the test
+reads are cut from the same SRA runs (*inferred*).
+
+### 3.2 The truth CNV: here the `ci` filter helps
+
+| Route | What the user would see |
+|-------|-------------------------|
+| CBS (`.md.cns`) | **3 segments** on chr I: 0-45,042 (9 bins, +0.507), 45,042-155,146 (22 bins, +0.204), 155,146-230,218 (15 bins, +0.465) |
+| after `ci` (both call files) | **1 segment**: I:0-230,218, 46 bins, +0.348, fold change 1.27, `cn` 3 (all three parts have `ci_lo > 0`) |
+| Windows | **7 windows** covering 26 of 46 bins, all passing the index rule in CBR110 |
+
+The chromosome has the same shape in both data sets (median bin log2 per 50 kb, CBR110):
+
+| | 0 kb | 50 kb | 100 kb | 150 kb | 200 kb |
+|---|---:|---:|---:|---:|---:|
+| Pilot | +0.46 | +0.30 | +0.13 | +0.49 | +0.44 |
+| Test set | +0.44 | +0.27 | +0.13 | +0.44 | +0.47 |
+
+So the dip in the middle of chr I (about 100-150 kb, +0.13) is in the data both times, but CBS splits it out
+only on the test set (why the two runs differ is *not checked*; the bins and the GC fit differ because the
+test genome is four chromosomes). The `ci` filter then turns three gains back into one whole-chromosome
+gain, the truth. On the pilot the same filter hid the rDNA (§2.1): it helps when the neighbours are all
+truly up, and harms when a long neighbour is "up" only by +0.02.
+
+### 3.3 Single-bin deletions: invisible to segments, caught by bintest
+
+The strain's gene deletions are single 5 kb bins (SNQ2 IV:465,587-470,593 at log2 -3.5 to -4.0, PDR10
+XV:931,101-936,107 at -2.7 to -3.1, PDR18 XIV at -2.3 to -2.7 on the pilot; the URA3 gain at +1.9 to +2.1).
+With `min.width = 2` none of them can be a CBS segment, and none is. Every one of these windows holds a
+`.md.bintest.cns` bin of at least one sample on both data sets (column `has_bintest`; per-sample presence
+not counted yet). These are background here, but a
+single-gene deletion acquired during evolution would look exactly like them: **an event definition built
+on segments alone would miss it; segments plus bintest bins would not.**
+
+### 3.4 What the test set adds
+
+- The pilot's conclusions hold on the release test set at a third of the size: windows are mostly
+  single bins, flat in segments, parent background or the evolved library's profile.
+- The truth CNV is one row through the call files on both sets, but through `.md.cns` only on the pilot.
+  Neither the plain segments nor the `ci`-merged ones are right in every case (§2.1 and §3.2).
+- Gene-sized events (one bin) exist in this strain and only bintest sees them among CNVKit's outputs.
+
+## 4. Options for a cohort event
+
+Measured by [`cn_event_definition/compare_event_options.py`](cn_event_definition/compare_event_options.py),
+outputs [`options_pilot_2026-09-09.txt`](cn_event_definition/options_pilot_2026-09-09.txt) and
+[`options_test_contract_2026-11-16.txt`](cn_event_definition/options_test_contract_2026-11-16.txt). Every
+option gives each sample the mean bin log2 over the row (fold change = 2^mean), so the columns are comparable.
+"Changed" = the index rule, log2 < -0.4 or > 0.3, on that mean. A row is **evolved** when an evolved sample is
+changed and the parent is not changed the same way, **parent** when the parent and an evolved sample are
+changed the same way (strain background, §2.6).
+
+### 4.1 The options
+
+| | Row = | Source |
+|---|---|---|
+| **W** | today's window: bins with \|log2\| >= 0.3 in any sample, touching bins joined | `cn_cohort_collapsed.csv` |
+| **B** | W, only windows overlapping a changed germline segment (hand-over option b) | + `.md.germline.call.cns` |
+| **C** | W, but a window never joins a bin >= +0.3 and a bin <= -0.3 of one sample (option c) | `cn_cohort_full.csv` |
+| **A** | union over samples of changed segments, same direction joined (option a) | `.md.germline.call.cns` |
+| **A0** | the same | `.md.cns` (CBS, before the `ci` merge) |
+| **A+** | the same, a segment counts when it is changed in **either** file | both |
+| **D** | per evolved sample: changed `.md.cns` segments plus changed `.md.bintest.cns` bins outside them, minus what the parent carries the same way; union over evolved samples | `.md.cns`, `.md.bintest.cns`, bins |
+| **D2** | D with the parent test made relative (evolved minus parent must pass the rule) | same |
+
+### 4.2 Counts
+
+| Option | Pilot rows | single-bin | evolved | of which one clone only | parent | Test-set rows | evolved | Truth chr I (pilot / test) |
+|---|---:|---:|---:|---:|---:|---:|---:|---|
+| W | 221 | 147 | 124 | 75 | 43 | 58 | 27 | 5 pieces / 7 pieces |
+| B | 12 | 7 | 8 | 7 | 2 | 7 | 7 | 5 / 7 pieces |
+| C | 228 | 154 | 131 | 79 | 44 | 60 | 29 | 6 / 7 pieces |
+| A | 4 | 0 | 2 | 2 | 2 | 1 | 1 | **1 row / 1 row** |
+| A0 | 5 | 0 | 3 | 3 | 2 | 2 | 2 | 1 row / 2 pieces |
+| **A+** | **5** | 0 | **3** | 3 | 2 | **1** | **1** | **1 row / 1 row** |
+| D | 30 | 22 | 30 | 4 | 0 | 9 | 9 | 1 row / 2 pieces |
+| D2 | 46 | 40 | 26 | 3 | 20 | 14 | 9 | 1 row / 2 pieces |
+
+("parent" for W and C includes the 3 windows only the parent carries.)
+
+What a user would see:
+
+- **A+ on the pilot**, all 5 rows: I:0-230,218 whole chromosome (CBR110 1.28, others 1.00 to 1.02);
+  IX:389,900-439,888 right end (CBR110 1.28); XIII:0-54,966 left end (CBR110 1.27); and two strain-background
+  rows, the rDNA XII:449,240-494,164 (5.5 to 7.2 in all four) and the XII right end (1.5 to 1.8 in all four).
+  **On the test set**, one row: I:0-230,218, CBR110 1.27, parent 1.00. Same counts under the symmetric
+  ±0.3 rule.
+- **A** loses the XIII left end (swallowed by the `ci` merge, §2.1); **A0** cuts the test set's chr I in two
+  (the +0.20 middle, §3.2). A+ keeps what each gets right.
+- **D** adds single bins to A+. Of its 30 pilot rows only 4 are changed in one clone (I, IX, XIII and the
+  bin XIV:194,834-199,830, CBR110 0.57); the other 26 are bins at fold 1.4 to 1.8 shared by two or three
+  clones, 15 of them within 20 kb of a chromosome end: the evolved libraries' profile of §2.6. On the test set
+  its 7 extra bins are the same positions (IV:0, VII:0, XV:0, XV:595 kb, ...). D also carries one bin that
+  looks real and that no segment can hold: Doxorubicin16-R2b III:306,568-316,620, fold 0.09 in that clone
+  only (2 bins, genes PAU3 ADH7 RDS1 AAD3), counted as two clones only because CBR110 is at 1.40 there.
+- **D2** is worse than D: at the strain's deletions the parent's depth is near zero too, so the difference
+  is noise and the deletions come back (YCF1, AUS1, PDR18 ... as "parent" rows).
+- **B** keeps 12 windows but still cuts the truth into 5 to 7 pieces: filtering windows does not repair them.
+- **C** answers the direction question of §2.5: it removes the 6 mixed windows (pilot) at the cost of 7 more
+  rows, and changes nothing else.
+
+### 4.3 One cut-off rule or two
+
+Builder |log2| >= 0.3 vs index -0.4 / +0.3 vs CNVKit's tumour default -0.25 / +0.2 (section 2 of each output):
+
+| Option | index | symmetric ±0.3 | tumour | 
+|---|---:|---:|---:|
+| A+ pilot / test | 5 / 1 | 5 / 1 | 7 / 1 |
+| D pilot / test | 30 / 9 | 31 / 9 | 27 / 6 |
+
+On segments the index and the symmetric rule give the same rows; the builder's extra loss band (-0.4 to
+-0.3) only matters for single bins (the 54 weak-loss windows of W). The tumour rule adds the weak +0.2
+segments of §2.1 (VI, the II ends) and the NODRUG XII arm made by the `ci` merge. **One rule is enough**;
+the index rule is the one the page already colours with.
+
+## 5. Recommendation (assistant's, NOT decided by the user)
+
+1. **A copy-number row of the P.3 table = option A+**: per sample, the CNVKit segments changed by the index
+   rule in `.md.germline.call.cns` or in `.md.cns`; over samples, overlapping or touching changed segments
+   of the same direction joined; each sample's fold change over the row from its bins. Pilot: 5 rows,
+   3 evolved, 2 strain background; test set: 1 row, the truth. Both files are already published; the
+   builder reads the germline file today and would read `.md.cns` too.
+2. **Show strain background like the SNV table does**: rows the parent carries stay in the table and a
+   *Differ between samples* style filter hides them, rather than a rule that removes them (the SNV table
+   keeps the shared strain background since 2026-11-10).
+3. **Single-bin changes (bintest) as an optional second tier, not as rows by default.** They are the only
+   route to a gene-sized deletion (§3.3, the Doxorubicin III case), but on this data most of them are the
+   evolved libraries' shared profile. Candidate shape: a "short changes" list, off by default, each bin
+   flagged with how many clones carry it. Needs a decision on what a user is meant to do with it.
+4. **One cut-off rule, the index rule** (< -0.4 loss, > 0.3 gain), for the table, the page's colours and
+   the builder's windows.
+5. **Keep the windows only for what they are good at**, the bin-level heatmap / CSV. If they stay as a CSV,
+   option C (no mixed-direction windows) is a cheap correction; as table rows they are not usable (209 of
+   221 inside flat segments).
+6. **Fix the two docs** that describe `--filter ci` as a reset (§1.4), and correct "adjacent" in
+   `cn_sv_gene_annotation.md` §3.1, in the commit that accepts this note.
+
+Open, not measured here: why the evolved libraries share a depth profile (library and run metadata); why
+CBS splits the test set's chr I but not the pilot's; whether the chr I gain's fold change of 1.27 to 1.28
+(below the 1.5 of 2 → 3 copies) says something about the clone. None changes the recommendation.

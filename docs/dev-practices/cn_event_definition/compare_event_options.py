@@ -243,7 +243,7 @@ def main():
                      ("D2", lambda c: option_D(c, relative=True))):
         out[name] = summarise(ctx, name, fn(ctx), truth)
 
-    print("\n## 2. Options A, A0, D and D2 under three cut-off rules")
+    print("\n## 2. Options A, A0, A+, D and D2 under three cut-off rules")
     print("option\trows\tsingle\tevolved\tparent\tparent_only\tnone\tmixed\tevolved_one\tevolved_end\ttruth")
     for rule in RULES:
         c2 = Ctx(a.outdir, a.parent, rule)
