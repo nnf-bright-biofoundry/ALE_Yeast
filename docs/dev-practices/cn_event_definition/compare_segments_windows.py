@@ -89,6 +89,20 @@ def main():
                 pr(f"{s}\t{r.chromosome}\t{r.start}\t{r.end}\t{r.probes}\t{r.log2:+.3f}\t{2 ** r.log2:.3f}"
                    f"\t{r.cn}\t{call.cn.iat[i] if len(call) == len(germ) else 'NA'}")
 
+    pr("\nWhat the ci filter merged (germline segments made of more than one .md.cns segment;"
+       " level = +1 if ci_lo > 0, -1 if ci_hi < 0, else 0):")
+    for s in samples:
+        md, germ = segs[s]["md.cns"], segs[s]["md.germline.call.cns"]
+        lev = md.apply(lambda r: 1 if r.ci_lo > 0 else (-1 if r.ci_hi < 0 else 0), axis=1)
+        pr(f"  {s}: .md.cns segments by level: +1 {(lev == 1).sum()}, 0 {(lev == 0).sum()},"
+           f" -1 {(lev == -1).sum()}")
+        for _, g in germ.iterrows():
+            parts = md[(md.chromosome == g.chromosome) & (md.start >= g.start) & (md.end <= g.end)]
+            if len(parts) > 1:
+                desc = "; ".join(f"{p.start}-{p.end} {p.probes} bins {p.log2:+.3f} (ci {p.ci_lo:+.3f}..{p.ci_hi:+.3f})"
+                                 for _, p in parts.iterrows())
+                pr(f"    {g.chromosome}:{g.start}-{g.end} -> log2 {g.log2:+.3f} cn {g.cn} from: {desc}")
+
     # ---------------------------------------------------------------- 2. the cohort windows
     pr("\n## B. Cohort windows (cn_cohort_collapsed.csv)")
     l2 = [f"{s}_log2" for s in samples]

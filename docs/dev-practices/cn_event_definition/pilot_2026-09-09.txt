@@ -21,6 +21,17 @@ Carmaphycin-R9-2	XII	449240	494164	9	+2.589	6.017	13	13
 Carmaphycin-R9-2	XII	1063202	1078177	3	+0.772	1.707	4	4
 NODRUG-GM2	XII	449240	1078177	126	+0.212	1.159	3	3
 
+What the ci filter merged (germline segments made of more than one .md.cns segment; level = +1 if ci_lo > 0, -1 if ci_hi < 0, else 0):
+  CBR110-15-R3a: .md.cns segments by level: +1 12, 0 6, -1 4
+    XII:449240-1078177 -> log2 +0.172 cn 2 from: 449240-469206 4 bins +4.805 (ci +4.731..+4.857); 469206-1078177 122 bins +0.020 (ci +0.001..+0.034)
+    XIII:0-924431 -> log2 +0.040 cn 2 from: 0-54966 11 bins +0.348 (ci +0.323..+0.410); 54966-924431 174 bins +0.020 (ci +0.007..+0.031)
+  Carmaphycin-R9-2: .md.cns segments by level: +1 9, 0 7, -1 4
+    XII:449240-494164 -> log2 +2.589 cn 13 from: 449240-469206 4 bins +5.038 (ci +4.937..+5.129); 469206-494164 5 bins +0.630 (ci +0.543..+0.809)
+  Doxorubicin16-R2b: .md.cns segments by level: +1 5, 0 6, -1 7
+    XII:449240-1078177 -> log2 +0.189 cn 2 from: 449240-469206 4 bins +4.944 (ci +4.861..+5.012); 469206-1078177 122 bins +0.034 (ci +0.016..+0.050)
+  NODRUG-GM2: .md.cns segments by level: +1 7, 0 4, -1 7
+    XII:449240-1078177 -> log2 +0.212 cn 3 from: 449240-469206 4 bins +5.725 (ci +5.517..+5.817); 469206-1078177 122 bins +0.032 (ci +0.019..+0.041)
+
 ## B. Cohort windows (cn_cohort_collapsed.csv)
 windows: 221
   single-bin: 147
