@@ -210,7 +210,7 @@ on-site rendering of a multi-gene deletion or amplification; the supplementary t
 ## 5. Recommendation
 
 For the user to decide; nothing is built. **Read §6 with it:** since this was written the user has taken item 1,
-put a question mark on item 2 (a cohort copy-number VCF is preferred over an overlap in the report code) and
+kept the CSV matrices for copy number, with the gene-name source of item 2 still to be chosen (§6.3), and
 dropped the arm label of item 3's sources.
 
 1. **Structural variants: option A, with two rules for reading `ANN`.** One snpEff task on the merged cohort SV
@@ -280,38 +280,29 @@ Re-measure with a script before quoting them anywhere else.
   route has the same empty file, every bin named `-`), and nothing in the report reads it: the index script, the
   templates and `tower.yml` do not mention it.
 
-### 6.3 Open: how copy-number rows get their genes
+### 6.3 Decided: copy number stays in the CSV matrices
 
-The user put a question mark on §5 item 2 (the GFF3 overlap inside the report code) on 2026-11-17: **copy
-number should stay in VCF at cohort level, as SV does, so that later analysis can use it.**
+**Decision (user, 2026-11-17): the CSV matrices stay the copy-number record; the windows are not converted to a
+cohort VCF.** A cohort VCF of copy-number *events*, derived from the matrix, can follow once an event is defined.
 
-Where things stand today (read from the code and the pilot output):
+The check behind it, run once on the pilot (*ad hoc*, code not kept): the 167 changed windows written as `<DUP>` /
+`<DEL>` records with each sample's fold change, then snpEff 5.1 (`R64-1-1.105`). 168 records, all with `ANN`, 6 s,
+23 KB to 574 KB.
 
-- SV: the cohort record is a VCF (`sv_cohort_merged_union*.vcf.gz`, one genotype column per sample) and
-  `BUILD_SV_MATRIX` derives the CSV from it. Of the pilot's 53 PASS records, 31 carry TIDDIT's per-sample fields
-  and 22 Manta's.
-- Copy number: no cohort VCF. The cohort view is two CSV matrices of windows built from CNVKit's `.cnr` files.
-  The only copy-number VCFs are per sample (CNVKit's exported calls). Sending those through snpEff is a line this
-  fork added (`workflows/sarek/main.nf`, the `vcf_cnvkit` mix); upstream sarek 3.5.1 exports the VCF and does not
-  annotate it.
+- **snpEff's effects on windows are artefacts**: 125 `transcript_ablation`, 39 `gene_fusion`, 27
+  `frameshift_variant`, all from bin edges or from a log2 dip read as a deletion. Only the gene names are usable.
+- **The names differ from the GFF3 overlap of §3.1 in 42 of 168 records**: transposable-element genes
+  (`EXON_X_472760_474082` for `YJR027W`), tRNAs, one pseudogene.
+- **Windows are measurements, not calls**, and their value is fold change, which has no standard VCF field
+  (CNVKit's own VCF writes `CN=3` for a fold change of 1.16).
+- **Not a problem:** a window gained in one sample and lost in another is 1 of the 167; two records at the same
+  position, both annotated.
 
-Routes considered (all are an interval overlap underneath):
-
-| Route | What it gives | Cost or catch |
-|---|---|---|
-| **A cohort copy-number VCF written from the window matrix, then snpEff** (the user's direction) | Same shape as SV: cohort VCF, snpEff, table. The VCF and the table agree row for row. No GFF3 input for the report step | New: one record per changed window with each sample's fold change in its column. snpEff 5.1 parses only `<DEL>`, `<DUP>`, `<INV>` and breakends (§4.1), so no generic `<CNV>` allele, and a window gained in one sample and lost in another needs two records or two alleles. Gene names come from snpEff's database, where the GenBank route has no transcript model for tRNA and ncRNA genes ([`genbank_noncoding_models.md`](genbank_noncoding_models.md)); whether those genes are then named is not measured |
-| A cohort VCF by merging the per-sample CNVKit call VCFs | Reuses existing files | The records are CNVKit's segments, not the windows of the index; boundaries differ between samples |
-| GFF3 overlap in the report code (§5 item 2) | Names, count, cut-at-edge flag; same names as the GFF3 | No VCF; `GENERATE_INDEX` needs the GFF3 as an input |
-| `bedtools intersect` as its own task | The same overlap with a standard tool | A new process for a few lines of logic; still no VCF |
-| CNVKit `--annotate` | Names inside `.cnr` / `.cns`, fills `genemetrics.tsv` | Changes CNVKit's files in every run; per bin and per sample (§3.2) |
-| VEP with the GFF3 | Share of each transcript covered | A second annotator to maintain |
-
-**Proposed next step, not run:** prototype the first route as a measurement, like §2: write the changed windows
-of an existing matrix as a VCF, run snpEff 5.1 on it, and compare the genes per window with the GFF3 overlap of
-§3.1, on the pilot (pre-built database) and on the contract-test output (GenBank route). That answers whether
-the flanking-gene rule is enough, what happens to tRNA and ncRNA genes, and how large the records get.
+Left for the P.3 design: (1) define the copy-number event (joined windows or segments, a size or amplitude floor;
+the hard case is samples changing over the same region with different boundaries); (2) choose the gene-name source,
+GFF3 overlap or snpEff on an event VCF, after the same check on the GenBank route.
 
 ### 6.4 Still not measured or checked
 
-snpEff on the GenBank-route database for SV records; snpEff newer than 5.1; how ALEdb's own page renders a
+snpEff on the GenBank-route database for SV records and for copy-number events; snpEff newer than 5.1; how ALEdb's own page renders a
 multi-gene deletion; whether the fork's CNVKit annotation line is listed in `SAREK_MODIFICATIONS.md`.
