@@ -1,0 +1,27 @@
+outdir: /home/azureuser/Docs/ALE_nextflow/output_ottilie_pilot_2026-09-09
+bins: 2414; samples: CBR110-15-R3a, Carmaphycin-R9-2, Doxorubicin16-R2b, NODRUG-GM2
+
+## 1. Bin noise inside flat germline segments (|segment log2| < 0.3)
+sample	bins	sd	robust_sd	P(bin > +0.3 | true 0)	P(bin < -0.4 | true 0)
+CBR110-15-R3a	2358	0.340	0.171	0.087	0.021
+Carmaphycin-R9-2	2402	0.232	0.113	0.040	0.013
+Doxorubicin16-R2b	2414	0.338	0.127	0.038	0.017
+NODRUG-GM2	2414	0.301	0.054	0.019	0.012
+
+## 2. Runs of same-cn bins, rule index (loss < -0.4, gain > 0.3)
+sample	bins_cn!=2	runs	single_bin_runs	runs_>=3_bins	longest
+CBR110-15-R3a	286	220	175	10	10
+Carmaphycin-R9-2	140	116	95	2	4
+Doxorubicin16-R2b	131	113	97	2	3
+NODRUG-GM2	75	68	61	0	2
+truth CBR110-15-R3a I: 46 bins, cn per bin = 4343333333333222232322222222222343344323333324
+  runs on I: 13; lengths [1, 1, 1, 10, 1, 1, 1, 1, 2, 2, 1, 5, 1]; bins in a cn 3 run: 22
+
+## 2. Runs of same-cn bins, rule cnvkit_tumour (loss < -0.25, gain > 0.2)
+sample	bins_cn!=2	runs	single_bin_runs	runs_>=3_bins	longest
+CBR110-15-R3a	576	412	315	28	10
+Carmaphycin-R9-2	262	216	179	8	4
+Doxorubicin16-R2b	302	267	237	5	3
+NODRUG-GM2	99	80	65	3	4
+truth CBR110-15-R3a I: 46 bins, cn per bin = 4343333333333222332333222223223343344323333334
+  runs on I: 14; lengths [1, 1, 1, 10, 2, 3, 1, 2, 1, 2, 2, 1, 6, 1]; bins in a cn 3 run: 28

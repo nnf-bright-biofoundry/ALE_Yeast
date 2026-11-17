@@ -1,0 +1,21 @@
+outdir: /home/azureuser/Docs/ALE_nextflow/.nf-test/tests/4c5e2458aba5e344c25492a77f1adbf6/output
+bins: 788; samples: CBR110-15-R3a, NODRUG-GM2
+
+## 1. Bin noise inside flat germline segments (|segment log2| < 0.3)
+sample	bins	sd	robust_sd	P(bin > +0.3 | true 0)	P(bin < -0.4 | true 0)
+CBR110-15-R3a	742	0.315	0.147	0.069	0.019
+NODRUG-GM2	788	0.234	0.060	0.014	0.014
+
+## 2. Runs of same-cn bins, rule index (loss < -0.4, gain > 0.3)
+sample	bins_cn!=2	runs	single_bin_runs	runs_>=3_bins	longest
+CBR110-15-R3a	91	68	55	6	5
+NODRUG-GM2	22	20	18	0	2
+truth CBR110-15-R3a I: 46 bins, cn per bin = 4343333233332222332222322222222343334332333224
+  runs on I: 14; lengths [1, 1, 1, 4, 4, 2, 1, 1, 1, 3, 1, 2, 3, 1]; bins in a cn 3 run: 21
+
+## 2. Runs of same-cn bins, rule cnvkit_tumour (loss < -0.25, gain > 0.2)
+sample	bins_cn!=2	runs	single_bin_runs	runs_>=3_bins	longest
+CBR110-15-R3a	169	121	98	10	10
+NODRUG-GM2	30	27	24	0	2
+truth CBR110-15-R3a I: 46 bins, cn per bin = 4343333333333222332333322222223343334333333334
+  runs on I: 12; lengths [1, 1, 1, 10, 2, 4, 2, 1, 3, 1, 8, 1]; bins in a cn 3 run: 30

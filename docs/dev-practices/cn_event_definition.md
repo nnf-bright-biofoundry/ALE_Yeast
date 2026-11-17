@@ -458,6 +458,36 @@ On segments the index and the symmetric rule give the same rows; the builder's e
 segments of §2.1 (VI, the II ends) and the NODRUG XII arm made by the `ci` merge. **One rule is enough**;
 the index rule is the one the page already colours with.
 
+## 6. Runs of adjacent bins with the same copy number (asked 2026-11-17)
+
+The user's alternative: join only touching bins that have the same integer copy number. Measured by
+[`cn_event_definition/bin_cn_runs.py`](cn_event_definition/bin_cn_runs.py), outputs
+[`bin_cn_runs_pilot_2026-09-09.txt`](cn_event_definition/bin_cn_runs_pilot_2026-09-09.txt) and
+[`bin_cn_runs_test_contract_2026-11-16.txt`](cn_event_definition/bin_cn_runs_test_contract_2026-11-16.txt).
+Each bin gets a copy number from its own log2 (index rule; above the gain cut-off `ceil(2 * 2^log2)`, as
+CNVKit does), per sample.
+
+**Bin noise** inside each sample's flat segments: robust SD (1.4826 × MAD) 0.05 to 0.17 on the pilot, 0.06
+and 0.15 on the test set; plain SD 0.23 to 0.34 (heavy tails). With no true change, 2 to 9 % of a sample's
+bins still read as a gain (> +0.3), 1 to 2 % as a loss: tens to a couple of hundred bins per genome.
+
+**The truth chr I gain** (true level about +0.35, fold 1.27) in CBR110, whose robust SD is 0.17 (pilot):
+per-bin copy numbers along the chromosome read `4343333333333222232322222222222343344323333324` on
+the pilot. Because the true level lies just above the 0.3 cut-off and within one SD of it, about a third
+of the bins fall to 2 and some rise to 4. Same-cn runs on chr I: **13 on the pilot, 14 on the test set**
+(longest 10 and 4 bins); with CNVKit's tumour cut-offs 14 and 12.
+
+**Genome-wide**, per sample (pilot, index rule): 68 to 220 runs, 61 to 175 of them a single bin, at most
+10 runs of 3 or more bins.
+
+So the rule is too strict for this coverage, in the sense the question suspected: it cuts a real event
+into pieces at every noisy bin and still produces many single-bin runs from noise. The reason is that it
+decides bin by bin, where one bin's SD (about 0.15) is half the size of a one-copy change of this clone
+(0.35). Segmentation decides on the mean of many bins, whose error shrinks with their number (for 46 bins
+about 0.17 / √46 ≈ 0.025, *inferred*), which is why CBS returns chr I as one segment. A same-cn rule
+would work on the **segments** (option A+ already joins touching changed segments of the same direction),
+not on bins.
+
 ## 5. Recommendation (assistant's, NOT decided by the user)
 
 1. **A copy-number row of the P.3 table = option A+**: per sample, the CNVKit segments changed by the index
