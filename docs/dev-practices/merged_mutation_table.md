@@ -1,0 +1,109 @@
+# The mutation report's merged table: SNV / InDel, SV and copy-number rows in one table
+
+**Status: design agreed 2026-11-17, nothing built.** This page holds what the merged table of `index.html` must do,
+as decided with the user, and what is still open. Update it whenever a need is added or a decision changes; the
+template contract ([`docs/igvreports/templates/README.md`](../igvreports/templates/README.md)) describes what is
+built, this page what is wanted. The research behind the gene columns is
+[`cn_sv_gene_annotation.md`](cn_sv_gene_annotation.md).
+
+Today the index has an SNV / InDel table (every PASS site, ALEdb-style columns, a row detail on click) and separate
+sections for structural variants, changed copy-number windows and whole chromosomes. The merged table puts SV and
+copy-number rows next to the SNV / InDel rows, with filters, so that one table answers "what changed in this
+cohort", and its CSV export is ready for in-depth analysis.
+
+## 1. Columns
+
+**Class + Type** (decided 2026-11-17). Class says what kind of evidence a row is, Type what the event is:
+
+| Class | Called by (shown on hover) | Type values |
+|---|---|---|
+| `SNV/InDel` | GATK HaplotypeCaller, joint calling | `SNP`, `INS`, `DEL`, `SUB` (from REF and ALT lengths, as today) |
+| `SV` | Manta + TIDDIT, merged by SVDB | `DEL`, `DUP`, `INV`, `BND`, `INS` |
+| `CNV` | CNVKit | `gain`, `loss`, `mixed` (one sample gains, another loses over the same region) |
+
+Class comes before Type in the row. Type stays plain: a deletion is `DEL` in either class. The CSV export carries
+both as columns (`class`, `type`).
+
+**Gene cell** (decided 2026-11-16 to 2026-11-17):
+
+- The data always holds the full list of genes a row affects; how much of it the cell shows is a display rule only,
+  so changing it is a template edit and needs no pipeline run.
+- **SV rows:** up to 15 hit genes the cell shows the effect and the names; above 15 it shows the gene range, the count
+  and a Show control for the full list (breseq's limit and layout). The range uses breseq's brackets for a gene the
+  event starts or ends inside: `[geneA]–geneN` = starts inside geneA, covers the rest whole. "Hit" excludes snpEff's
+  upstream, downstream and intergenic entries, and names are collected over all `ANN` entries, not the first one
+  (research note §5 item 1). On the pilot (GenBank-route database, research note §6.5) every PASS deletion (at most 12 genes), breakend (2) and
+  sequence-resolved event (1) falls under the limit; the whole-Mito duplication (46) and the large XV inversions (105 to 425) above it.
+- **CNV rows:** a plain range (`geneA–geneN`) and the count, **no brackets**: their edges are bin edges, not
+  breakpoints (144 of the pilot's 167 changed windows cut a gene at a bin edge, research note §3.1). Large rows show
+  coordinates, size, share of the contig and the count, names behind the same Show control; the threshold for
+  "large" waits for the copy-number event definition (§4).
+- **Whole-chromosome rows:** no gene annotation at all; every gene of the contig is affected.
+
+**Sources of the gene names:** SV rows from a snpEff task on the merged cohort SV VCF (decided 2026-11-17); CNV rows
+from the overlap with the run's GFF3 (on the GenBank route snpEff and the overlap name the same genes, research note
+§6.5). Every gene feature of the user's GenBank counts. A gene is named by `/gene`, else by its locus tag, in every
+output (the `/gene_synonym` fix of 2026-11-17, [`genbank_reference_input.md`](genbank_reference_input.md) §4b).
+
+**Sample cells** (decided 2026-11-17): one column per sample, holding the class's own value.
+
+| Class | Cell | Source |
+|---|---|---|
+| `SNV/InDel` | allele fraction (VAF) | as today; GT, AD, DP in the row detail |
+| `SV` | the caller(s) that found it in the sample: `Manta+TIDDIT`, `Manta`, `TIDDIT`, `–` | as `sv_cohort_matrix_union_pass.csv` |
+| `CNV` | fold change, 2 decimals (log2 in the CSV) | the cohort CN table |
+
+Cells are shaded by value per class (VAF and fold change by value, SV present / absent). The CSV export writes one
+value column per sample; the `class` column says what the value is.
+
+## 2. Row detail (click a row)
+
+The SNV / InDel detail is the pattern: a summary line, then a per-sample table with IGV links. First version for the
+two new classes (decided 2026-11-17):
+
+**SV:** summary line with FILTER, both ends (`chrA:pos → chrB:pos` for a breakend), size, breakpoint precision as
+"± N bp" (Manta `CIPOS`, TIDDIT's breakpoint windows) and the number of caller records SVDB merged into the row; the
+full gene list, each gene marked whole or cut, with snpEff's effect per gene, or the nearest gene on each side when
+none is hit; per sample: caller(s), genotype, read support (Manta paired and split reads; TIDDIT discordant and split
+pairs, local coverage), per-sample filter, IGV links to that sample's Manta / TIDDIT page at both ends. The
+per-sample caller records are already in the merged VCF's INFO (SVDB copies them); TIDDIT's fields were looked at,
+Manta's are not checked yet.
+
+**CNV:** summary line with region, size, share of the contig, number of bins; the gene count and full list; per
+sample: fold change, log2 and the bin-by-bin values inside the region (from `cn_cohort_full.csv`; they show a region
+whose bins go both ways, like the pilot's XV:705,835-715,846); an IGV link to the sample's CNVKit page at the region.
+
+**Later:** the sample's CNVKit segment value over a CNV row and whether that segment is changed (after §4); a link to
+CNVKit's scatter plot (check first that the page can reach it); read counts in more depth.
+
+## 3. Sections
+
+The whole-chromosome section stays separate (decided 2026-11-17). The separate SV and changed-window sections stay
+until the user has reviewed the merged table; before they are dropped, check what they show that the merged table
+does not (per-caller support, the union / PASS choice) and move it into the row detail first. The cohort CSVs in
+`mutation_reports/data/` stay either way.
+
+## 4. Open
+
+- **What a copy-number event is.** The user's first choice was the rows of `cn_cohort_collapsed.csv` (221 on the
+  pilot), shown as fold change. A look at them showed the cohort builder merges touching bins by position only,
+  whatever their direction, and that most rows lie where CNVKit's own segmentation sees no change (an *ad hoc* look,
+  to be re-measured by the research task). Its own research
+  task, started 2026-11-17: options are events from CNVKit's segments, the regions with an "inside a changed
+  segment" flag, or the regions merged by direction only. CNV rows join the table after it.
+- **"Present in a sample"** per class, for the filter "only mutations in selected samples" (with the table controls):
+  SNV non-reference genotype with reads; SV any caller; CNV beyond the fold-change threshold. To confirm there.
+- **Brackets and breakpoint uncertainty:** bracket a gene only when the breakpoint, uncertainty included, lies inside
+  it? Decide when building.
+- **Page size:** measure when building; the SNV / InDel rows are the part of today's page that grows.
+
+## 5. Build order
+
+1. Done 2026-11-17: the `/gene_synonym` fix of the GenBank builder.
+2. Pipeline: the snpEff task on the merged cohort SV VCF, and the run's GFF3 as an input of `GENERATE_INDEX`
+   (contract test).
+3. The merged table with SNV / InDel and SV rows, Class + Type, gene cell, sample cells, the SV row detail; the
+   template contract gains the rule "full list in the data, limit in the view".
+4. CNV rows and their detail, after the copy-number event is defined.
+5. Table controls (sort, sample column chooser, only mutations in selected samples), then the CSV export of the merged
+   table.

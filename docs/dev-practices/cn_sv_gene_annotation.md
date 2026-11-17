@@ -109,6 +109,12 @@ not breakpoints: 144 of 167 rows cut a gene, so "partial overlap" at window leve
 that a gene is half duplicated. And as soon as windows are joined into events, the gene list is unreadable (a
 median of 42, up to 350): a row needs a count and a few names, with the full list elsewhere.
 
+**Correction (2026-11-17): the 49 runs are not adjacent windows.** No two rows of `cn_cohort_collapsed.csv` touch
+(the cohort builder already merges touching bins), so a run here joins changed windows that FOLLOW each other on a
+contig across gaps of normal copy number (median gap about 35 kb on the pilot; *ad hoc* count, no committed script). They are not a usable event; the
+gene counts of the right-hand column describe those bridged spans. The copy-number event is now its own research
+task ([`merged_mutation_table.md`](merged_mutation_table.md) §4).
+
 **Since 2026-11-18 the report's rows are changed regions, not windows** ([`cn_event_definition.md` §5](cn_event_definition.md)).
 The same script on the pilot's `cn_changed_regions.csv` (5 regions; output
 `results_pilot_2026-09-09/cn_gene_overlap_regions.txt`, its first line names the input md5; read its "changed
@@ -277,6 +283,8 @@ Re-measure with a script before quoting them anywhere else.
 
 ### 6.2 Leaning, not final
 
+(The gene cell below was decided on 2026-11-17: [`merged_mutation_table.md`](merged_mutation_table.md) §1.)
+
 - **Gene cell: the gene list first, with a breseq-style expand.** breseq's HTML (source, `output.cpp`) prints
   the gene column as a range, first gene to last gene, with brackets round a gene the event starts or ends in,
   and the description as the list of names: in full below 15 genes, as "N genes" with a Show button from 15 on.
@@ -399,6 +407,9 @@ on the name as well as the id.
    the limit, and the whole-Mito duplication (46) and the large inversions (105 to 425) above it.
 4. **Copy-number event, a starting definition to test:** a run of adjacent changed windows on one contig, changed in
    the same direction in at least one sample, one row per run, each sample's cell its median fold change over the
-   run's windows; no floor beyond the index's own thresholds until the rows are seen on the pilot (49 runs, §3.1). The
+   run's windows; no floor beyond the index's own thresholds until the rows are seen on the pilot. The
    hard case, samples with different boundaries over one region, becomes one row whose cells show it.
+   **Withdrawn the same day:** the collapsed rows already join adjacent bins, and the 49 of §3.1 bridge gaps (see the
+   correction there). The event is its own research task; the table's design is in
+   [`merged_mutation_table.md`](merged_mutation_table.md), which records the decisions taken since.
 5. **`genemetrics.tsv`:** leave it and say in `mutation_annotation.md` that it is empty by design (§6.2).
