@@ -382,7 +382,9 @@ route shows these names today. The contract-test output of 2026-11-12 carries `R
 `YDR210W-C` and `YDR210W-D` in the per-sample HaplotypeCaller VCFs, and `YDR210W-D` in a soft-filtered row of
 `snv_indel_sites.csv`. The pre-built route is not affected (Ensembl's database carries its own names). The fix belongs
 in the builder: give snpEff an explicit name in the copy it builds from (the locus tag, as the GFF3 does), so both
-outputs agree; a pipeline change with a contract test, roadmap row in `PLAN_next_checklist.md` §P.
+outputs agree. **Fixed 2026-11-17** by removing every `/gene_synonym` from snpEff's copy:
+[`genbank_reference_input.md`](genbank_reference_input.md) §4b. After the fix the 168 copy-number records agree
+on the name as well as the id.
 
 **Recommendation after §6.5 (assistant, not decided):**
 

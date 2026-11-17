@@ -13,7 +13,9 @@ name everywhere (the LOCUS name; docs/dev-practices/genbank_reference_input.md �
                           inserted when the file has none, filled in place when the line is empty
                           (Prokka). snpEff names contigs from VERSION, then the
                           /chromosome qualifier, then LOCUS (measured, §3.2); VERSION wins, so the cache
-                          name equals LOCUS in every variant. The user's file is never touched.
+                          name equals LOCUS in every variant. Every /gene_synonym is removed, so a
+                          gene without /gene is named by its locus tag, as in the GFF3, not by a
+                          synonym (drop_gene_synonyms). The user's file is never touched.
   <db>/snpEff.config      the per-genome config: the .genome line plus one codonTable line per contig
                           whose /transl_table is not 1 (§4). snpEff ignores /transl_table and keeps no
                           genetic code in a built database; this line, read at annotation time, is the
@@ -229,6 +231,35 @@ def rewrite_versions(text):
     return "\n".join(out) + "\n", versions
 
 
+SYNONYM = " " * 21 + "/gene_synonym="
+
+
+def drop_gene_synonyms(text):
+    """Return (text without any /gene_synonym qualifier, number removed), for snpEff's copy only.
+
+    snpEff 5.1 names a gene from /gene, then /gene_synonym, then the gene id (locus_tag, then db_xref)
+    (Feature.getGeneName). For a gene without /gene it would print the synonym, which can be a retired
+    locus tag or the standard name of ANOTHER gene (NCBI's S288C file: YDR341C carries the synonym RRS1,
+    the name of YOR294W), and two synonyms come out as one escaped string. Without the qualifier snpEff
+    falls through to the locus tag, the name the GFF3 gives the same gene. A value can span lines: the
+    continuation lines (21 blanks, no slash) are dropped up to the one that closes the quote.
+    """
+    out, n, skipping = [], 0, False
+    for raw in text.splitlines():
+        if skipping:
+            if raw.startswith(" " * 21) and not raw.startswith(" " * 21 + "/"):
+                skipping = not raw.rstrip().endswith('"')
+                continue
+            skipping = False
+        if raw.startswith(SYNONYM):
+            n += 1
+            value = raw[len(SYNONYM):].rstrip()
+            skipping = value.startswith('"') and (len(value) == 1 or not value.endswith('"'))
+            continue
+        out.append(raw)
+    return "\n".join(out) + "\n", n
+
+
 # ----------------------------------------------------------------------------------------------
 # Pass 2: BioPython, for sequences and features.
 # ----------------------------------------------------------------------------------------------
@@ -333,6 +364,7 @@ def main():
     with open_text(args.genbank) as fh:
         text = fh.read()
     rewritten, versions = rewrite_versions(text)
+    rewritten, _ = drop_gene_synonyms(rewritten)
     records = list(SeqIO.parse(io.StringIO(text), "genbank"))
 
     if not records:

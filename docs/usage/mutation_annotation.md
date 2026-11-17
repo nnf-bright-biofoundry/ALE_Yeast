@@ -26,7 +26,9 @@ your GenBank file ──► snpEff database ──► ANN field of every VCF rec
 
 1. **The gene models are the ones in your GenBank file**, nothing else. The run builds the snpEff database
    from the file's `CDS` features (`/gene`, `/locus_tag`, `/product`, `/translation`, `/transl_table`) and
-   publishes the file, the database and the build log under `<outdir>/reference/<db>/`. On the pre-built
+   publishes the file, the database and the build log under `<outdir>/reference/<db>/`. A gene is named by
+   its `/gene` symbol, else by its `/locus_tag`, never by a `/gene_synonym` (since 2026-11-17; before, snpEff
+   printed the synonym, which can be another gene's symbol). On the pre-built
    route (`--fasta` + `--snpeff_cache`) the gene models are whatever that cache was built from.
    What the file must contain: [`prepare_reference.md`](prepare_reference.md).
 2. **snpEff annotates each variant against every gene near it** and writes all of them into the record's

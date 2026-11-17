@@ -1,0 +1,108 @@
+LOCUS       yMOCK_syn               3000 bp    DNA     linear   CON 17-NOV-2026
+DEFINITION  Saccharomyces cerevisiae mock chromosome with synonym-only gene names.
+ACCESSION   yMOCK_syn
+VERSION     yMOCK_syn
+KEYWORDS    .
+SOURCE      Saccharomyces cerevisiae S288C
+  ORGANISM  Saccharomyces cerevisiae S288C
+FEATURES             Location/Qualifiers
+     source          1..3000
+                     /organism="Saccharomyces cerevisiae S288C"
+                     /mol_type="genomic DNA"
+     gene            101..400
+                     /locus_tag="YSYN001W"
+                     /gene_synonym="SYN1"
+     mRNA            101..400
+                     /locus_tag="YSYN001W"
+                     /gene_synonym="SYN1"
+                     /product="uncharacterized protein"
+     CDS             101..400
+                     /locus_tag="YSYN001W"
+                     /gene_synonym="SYN1"
+                     /codon_start=1
+                     /product="uncharacterized protein"
+                     /translation="MGPPRSAVRLVRSSPGGLPHLYLAGASRRHHMNDGRLPIRRRVV
+                     VKSFESKPVSSLGSHHEAPLNVRRTRVESFARAVLLLQSNDTNACRCIKLREPNM"
+     gene            1001..1300
+                     /gene="SYN1"
+                     /locus_tag="YSYN002W"
+     mRNA            1001..1300
+                     /gene="SYN1"
+                     /locus_tag="YSYN002W"
+                     /product="uncharacterized protein"
+     CDS             1001..1300
+                     /gene="SYN1"
+                     /locus_tag="YSYN002W"
+                     /codon_start=1
+                     /product="uncharacterized protein"
+                     /translation="MFMVRIDFKHGQHRTNSIKTCAVATSRINLWNKYHRLGAPYIPI
+                     VDSLSHYVASLIPQISIIQSYTSHSSTIQSAPIFGNSDRLLQKTYRITHMCLMKS"
+     gene            complement(1601..1900)
+                     /locus_tag="YSYN003C"
+                     /gene_synonym="YSYN003C-A; YSYN003C-B; YSYN003C-C; YSYN003
+                     C-D; YSYN003C-E"
+     mRNA            complement(1601..1900)
+                     /locus_tag="YSYN003C"
+                     /gene_synonym="YSYN003C-A; YSYN003C-B; YSYN003C-C; YSYN003
+                     C-D; YSYN003C-E"
+                     /product="uncharacterized protein"
+     CDS             complement(1601..1900)
+                     /locus_tag="YSYN003C"
+                     /gene_synonym="YSYN003C-A; YSYN003C-B; YSYN003C-C; YSYN003
+                     C-D; YSYN003C-E"
+                     /codon_start=1
+                     /product="uncharacterized protein"
+                     /translation="MNMQSTSIPSSSTGERPFGMLSTASPKFLVGYRGFTTFLVSVRG
+                     RPGYFVSQNPSIIMRHIVVVGRIWSIRDKPYFKHGLVNVPRSGAADHLEKYGTAW"
+ORIGIN
+        1 tttccactct ccagcgatgg acatgtcgaa tcgcaaatcc tctgcaatct ctggctatga
+       61 ggttcgcgcg cgtcggtatt gtataaatac aatattgaac atgggccccc cacgatcagc
+      121 agttcggctt gtgaggtctt cgccgggtgg tctcccgcat ttataccttg ctggcgcctc
+      181 aaggcgccac catatgaacg atggaaggct tccgatccgt cgtcgcgtcg tagttaaaag
+      241 ctttgagtcc aagccggtga gcagtttagg cagccaccat gaggcacctc taaacgtgcg
+      301 gagaacaaga gtcgaaagtt ttgccagggc cgtcttgctt cttcaatcca acgatactaa
+      361 cgcatgccga tgcatcaagc tgcgcgagcc caacatgtaa gaatctgtac catgcgcagg
+      421 agtttcccac agacggactc ctgccccgtc agtggattcc gacctggccc ggggcaacga
+      481 ccagaaccaa cggtgatgat tggtcaagtg ggtctaagat cagagggttt ccaataattt
+      541 accaccgcgg cttcatgtct cagtgcagcg gggatcctta gttcgtcact cactcaggct
+      601 tgactgagat cgcgatgtat tgaggaccac tcaccacccc tgtgcaatcg gtcttgacac
+      661 tgaacgatga cgacgctcag agacgatact tggggctttg gcccctatgg gactcttagt
+      721 tcagggcggc actcagtcgg ctaccattag ggcgctaaga gggctgcctc aaggcggttg
+      781 acgctcccta atagttcttt tgtaatctct ccgcaacact ttacctgttt gatccagatg
+      841 aattttgctt ccatgggcca ggtcggcacg aagtcctagc cattcataaa ccctgggtat
+      901 ggcaccccgg gtcctgtcca aagggtctac ttccaaagtg tccatgggtc gctgaacaat
+      961 ttcgtagata atgttccgcc tcgctgcaaa tatcctagtc atgtttatgg tacgtattga
+     1021 ttttaagcac ggccaacatc gcaccaactc tatcaagaca tgtgcggtgg caacaagccg
+     1081 aattaatctc tggaataagt atcaccgctt aggggcaccc tatattccta ttgttgactc
+     1141 attatcacac tatgtagctt ctcttattcc tcaaatttct attatccaat cttatacgtc
+     1201 ccacagctct acaatccaat ctgctcccat cttcggtaat tccgatcgac tgctacagaa
+     1261 gacttatagg attacgcaca tgtgtctcat gaagtcttaa ccggcatagt cgaaggtatc
+     1321 gaactgtata taccgagtta tgagctgcaa gtaatgtcgc cagcgagaaa cgtatatgag
+     1381 gtttgcctca gtcaattatt aatgtaattc ggctcgtatc agttacgtcc aagttatgtg
+     1441 ttagttccct gccacaggcc ctatcattga gggcattaag agagtgtcgc ccaagtcgca
+     1501 gtgaagtccc tctacgaaat aattcttcta cacatcgtgg taatcactgt ctttataata
+     1561 ggaccttcaa ttggatccct gttatgagaa cggatggcgg ttaccacgcc gtaccatact
+     1621 tttcaaggtg atccgcggca ccgcttcttg ggacattgac taatccgtgt ttgaagtatg
+     1681 gcttatccct aatagaccag attcgaccaa cgacgactat atgcctcata attatcgagg
+     1741 gattttggct tacaaagtat cccggtctgc cccgcacgct aactagaaat gtagtgaaac
+     1801 ctctgtaacc gactaaaaac ttcggactgg ctgttgatag catcccaaat ggtcgttcac
+     1861 cggtgcttga cgacgggata ctcgtactct gcatattcat taggcccttg gtccaggcaa
+     1921 gagcgctccc aaaggggcta atggggcacg gactatcagc agagcacgag aagacatacc
+     1981 gagcgttacg cgcccccaat ctcggctctg ccttgggtaa accgggttga accagaacct
+     2041 gcctcctatc caatagcgct tggctgtcgc ccacatcttg accacctcac gttcttcgta
+     2101 cacaaaccgc atattcatgt tctttcgccc cgcatcggga ccgcaccgtc gtcgcaccgg
+     2161 ttcctcgtcg cataaccatg tgggataatc tgctgagaca ctcttaggtc tttaaccata
+     2221 ataggtaccg gacatgccgc acgtacgcgg taacattcag ttttgagata atctcaaaag
+     2281 tcagacgcta ttgtcgactt ccggttttcc gtgccagtga aaagccgaaa tatgacgcgg
+     2341 caaccacaag ggtcactact gccaatttca ccttccaacg tactatgtca accaccacag
+     2401 aatctctagc ggtcggactg cgaaatgata cgacaacccg atccagatgg ctgttgacgc
+     2461 actaagtaca gagttggtta caagctatat gggcaccggt gtgcagtgat acgattagca
+     2521 ctacgtaagg actcaaccgt attactgggt ctcgctttat ctgtatcgag agtccaccaa
+     2581 aaatgatttt tagcggcaac aaaacgtaag tggtcagttg ggccaatgtg ttttgctaag
+     2641 gagtatataa gaacatttaa ttaagttaac gcaccgcagc gcggtatgta agagatgcga
+     2701 gctgctgcag atataaagcc ggtggttaag cacatgatcg agtacccggt tcacttaatc
+     2761 ctgaagtttt ggacaaaaca ctgccgggac ccacggacca agaggcggta acaaaacgcg
+     2821 tgcttcgata tggttcattg gatggtgaga ggttttactg ctatgatcat cattacgcac
+     2881 caacttcgca gcgagagttt aatactgacg ccacgctgcg agaaggccgt gataccggtg
+     2941 cgacggtcct gccttaagta ggagatagct cagccttggc tccccgtccg gacgcactac
+//

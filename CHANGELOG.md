@@ -27,6 +27,20 @@
   transporter genes (SNQ2, YCF1, PDR15, YOR1, AUS1, PDR5, PDR10) among them; they stay in the *All bins CSV*.
   Decision and evidence: `docs/dev-practices/cn_event_definition.md` §5 (§5.8 for what was dropped).
 
+### Fixed
+
+- **GenBank route: a gene without a `/gene` symbol was named by its `/gene_synonym` (2026-11-17).** snpEff
+  takes a gene's name from `/gene`, then from `/gene_synonym`, then from the locus tag, so on the `--genbank`
+  route a gene with a synonym and no symbol showed the synonym in the SNV / InDel table, the annotated VCFs
+  and the report pages, while the report's gene track named it by its locus tag. A synonym can be a retired
+  locus tag or another gene's symbol: in NCBI's S288C file `YDR341C` came out as `RRS1`, the name of
+  `YOR294W` (32 genes of that file, 10 of the test GenBank). The reference builder now leaves every
+  `/gene_synonym` out of the copy snpEff builds from, so a gene is named by `/gene`, else by its locus tag,
+  in every output; the user's file is unchanged. The pre-built route is not affected. Found while comparing
+  snpEff with the gene track for the report's cohort rows; mechanism, fix and test in
+  `docs/dev-practices/genbank_reference_input.md` §4b (new fixture `mock_gene_synonym.gb`, one case each in
+  `tests/genbank_reference.nf.test` and `tests/snpeff_build.nf.test`).
+
 ## v1.2.0 (2026-11-16): the reference genome as one GenBank file
 
 The reference is given as one GenBank file (`--genbank`): the run derives the FASTA, the snpEff database,

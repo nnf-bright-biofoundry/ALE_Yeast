@@ -289,7 +289,7 @@ non-obvious rules, each learned by running it — full detail in the same doc:
   derives FASTA, snpEff database (`snpeff_db` = the file's basename unless set), the report's GFF3 and a contig
   manifest from the one file before alignment (`GENBANK_REFERENCE` + `SNPEFF_BUILD`, both in a QC-only run),
   publishes `reference/<db>/` always, and errors when `--genbank` is given with `fasta`/`snpeff_cache`/`report_gff3`
-  or when neither route is given. Contig names = LOCUS, everywhere. **Since 2026-11-11 the three ottilie test
+  or when neither route is given. Contig names = LOCUS, everywhere. Gene names = `/gene`, else the locus tag, everywhere: the builder leaves `/gene_synonym` out of snpEff's copy, which snpEff would otherwise print as the name (since 2026-11-17; `YDR341C` came out as `RRS1`, another gene's symbol; `genbank_reference_input.md` §4b). **Since 2026-11-11 the three ottilie test
   profiles (`ottilie_test`, `_ci`, `_az`) and the contract test take this route** (`genbank` = the 5-contig
   test GenBank, database `S288C_R64_test`; `conf/test/ottilie_common.config` names no `snpeff_db` any more);
   `ottilie_pilot_az` and `bin/test_ottilie_azure_batch.sh` stay on the pre-built files. **Since 2026-11-11 the

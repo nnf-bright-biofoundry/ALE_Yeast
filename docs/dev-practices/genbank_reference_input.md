@@ -281,6 +281,50 @@ pipeline's own module and config, plus a committed 25 KB Mito-only cache with an
 latter the negative control (`stop_lost p.Ter56Trpext*?`), so the mechanism is tested on a fresh clone and
 the shipped artefact on the dev machine.
 
+## 4b. Gotcha 3: a gene without `/gene` is named by its synonym (found and fixed 2026-11-17)
+
+**How it was found.** Not by a test: by the research for the mutation report's cohort rows
+([`cn_sv_gene_annotation.md`](cn_sv_gene_annotation.md) §6.5). The pilot's changed copy-number windows were
+annotated with snpEff on the database this route builds from the full-genome S288C GenBank, and the genes snpEff
+named were compared with the genes the builder's GFF3 overlaps. The gene ids agreed in 168 of 168 records, the
+gene names in only 160: 18 genes carried a different name in the two outputs. All 18 had a `/gene_synonym` and no
+`/gene`.
+
+**The mechanism (snpEff 5.1 source, `genBank/Feature.java`, `getGeneName`).** snpEff names a gene from `/gene`,
+then from `/gene_synonym`, then from the gene id (`/locus_tag`, then `/db_xref`). The builder's GFF3 names it from
+`/gene`, then from the locus tag. So a gene with a synonym and no symbol gets two names, and the snpEff one is
+whatever the curator listed as a synonym. Counted on the files (`cn_sv_gene_annotation/count_synonym_named_genes.py`):
+32 of the 6,477 genes of NCBI's S288C file, 10 of the 2,116 of the test GenBank. What snpEff printed for them:
+
+| Locus tag | snpEff's name before the fix | The synonym is |
+|---|---|---|
+| `YKR104W` | `NFT1` | a gene name |
+| `YAR061W` | `YAR062W` | a retired locus tag, which reads as another gene |
+| `YLR157W-E` | `YLR157W-B%3B_YLR157W-C` | two synonyms, escaped into one string |
+| `YDR341C` | `RRS1` | **the standard name of another gene**, `YOR294W`: two loci under one name |
+
+It reached every output that shows a snpEff gene name on this route: the SNV / InDel table, the per-sample
+annotated VCFs, the report pages (the contract-test output of 2026-11-12 carried `RRS1` for `YDR341C`, `YAR062W`,
+`YDR210W-C` and `YDR210W-D`). The pre-built route is not affected: its database names genes from Ensembl's GTF.
+
+**The fix.** The extract task removes every `/gene_synonym` qualifier, continuation lines included, from the copy
+snpEff builds from (`drop_gene_synonyms` in `bin/genbank_to_reference.py`); the user's file is not touched. snpEff
+then falls through to the locus tag, the GFF3's name, so both outputs name a gene the same way. Removing the
+qualifier was preferred to writing a `/gene` from the locus tag: no name is invented, and `getGeneName` is the only
+reader of the qualifier in snpEff's GenBank parser. On the full-genome file it removes 6,109 qualifiers (15 of them
+two lines long) and nothing else; every check still passes and the 168 copy-number records then agree on the name
+too (§6.5 of the note).
+
+**Test.** `tests/fixtures/genbank/mock_gene_synonym.gb` mirrors the `RRS1` case: `YSYN001W` with the synonym
+`SYN1` and no `/gene`, `YSYN002W` with `/gene="SYN1"`, and `YSYN003C` with two synonyms in a value that wraps onto
+a continuation line. `genbank_reference.nf.test` asserts snpEff's copy carries no synonym and nothing else is
+lost; `snpeff_build.nf.test` reads the built `snpEffectPredictor.bin` and asserts the three genes are stored as
+`YSYN001W`, `SYN1`, `YSYN003C`. With the builder before the fix the same build stores `SYN1`, `SYN1` and the
+joined synonym string.
+
+**Left as it is.** A gene with neither `/gene` nor `/locus_tag` is still named two ways: by its `/db_xref` in
+snpEff, by its `/protein_id` or a running number in the GFF3 (a plasmid-editor export, [`prepare_reference.md`](../usage/prepare_reference.md)).
+
 ## 5. The build, end to end
 
 ### 5.1 Flow
@@ -484,7 +528,7 @@ order for the index tables is a deferred item (§8).
   (`deploy/azure/seqera-sp/RUNBOOK.md`, 2026-11-12).
 - **The file shapes users bring (2026-11-12).** Four small mock files (`tests/fixtures/README.md` → `genbank/`),
   each a case of `tests/genbank_reference.nf.test` (12 cases), two of them also built by snpEff in
-  `tests/snpeff_build.nf.test` (7 cases): the head of two NCBI nuclear records in one file, the same as a lab
+  `tests/snpeff_build.nf.test` (7 cases; 13 and 8 since the synonym case of 2026-11-17, §4b): the head of two NCBI nuclear records in one file, the same as a lab
   draft, a Prokka-style bacterial draft with a plasmid, and two plasmid-editor exports (SnapGene and Benchling
   layouts). The first two are cut from NCBI's file; the last two are written by hand after the tools' layouts,
   not produced by them. Measured on them, by running the extract script and `snpEff build` + `snpEff ann`
