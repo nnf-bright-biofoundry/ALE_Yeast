@@ -6,7 +6,7 @@ outdir, writes a plain-text report to stdout. Nothing here is used by the pipeli
 
 Usage:
     python compare_segments_windows.py --outdir <outdir> [--truth <pilot_truth_set.csv>]
-        [--region XV:705835-715846 ...]
+        [--region XV:705835-715846 ...] [--parent NODRUG-GM2]
 
 Inputs read from <outdir>:
     variant_calling/cnvkit/<sample>/<sample>.md.cns, .md.call.cns, .md.germline.call.cns, .md.bintest.cns
@@ -46,6 +46,7 @@ def main():
     ap.add_argument("--outdir", required=True)
     ap.add_argument("--truth")
     ap.add_argument("--region", action="append", default=[])
+    ap.add_argument("--parent", help="parent (unevolved) sample: count windows shared with it")
     a = ap.parse_args()
     out = Path(a.outdir)
     data = out / "mutation_reports/data"
@@ -203,10 +204,53 @@ def main():
             for _, g in bt.iterrows():
                 pr(f"  {s} bintest: {g.start}-{g.end} residual log2 {g.log2:+.3f} p {g.p_bintest:.2g}")
 
-    # ---------------------------------------------------------------- 6. windows table
+    # ---------------------------------------------------------------- 6. shared with the parent
+    if a.parent:
+        pr(f"\n## G. Windows by who carries them (parent = {a.parent}, index rule on the window mean)")
+        evolved = [s for s in samples if s != a.parent]
+
+        def sign(v):
+            return 1 if v > INDEX_GAIN else (-1 if v < INDEX_LOSS else 0)
+
+        cats = {}
+        for _, r in coll.iterrows():
+            sg = {s: sign(r[f"{s}_log2"]) for s in samples}
+            ev = [sg[s] for s in evolved]
+            if all(v == 0 for v in sg.values()):
+                c = "no sample changed"
+            elif sg[a.parent] != 0 and all(v == sg[a.parent] for v in ev):
+                c = "parent and every evolved sample, same direction"
+            elif sg[a.parent] != 0:
+                c = "parent and some evolved samples"
+            elif all(v != 0 and v == ev[0] for v in ev):
+                c = "every evolved sample, not the parent"
+            elif sum(v != 0 for v in ev) == 1:
+                c = "one evolved sample only, not the parent"
+            else:
+                c = "two or more evolved samples (not all, or mixed direction), not the parent"
+            cats[c] = cats.get(c, 0) + 1
+            coll.loc[_, "carried_by"] = c
+        for c, n in sorted(cats.items(), key=lambda x: -x[1]):
+            pr(f"  {c}: {n}")
+        # bin-level similarity between samples, all bins of cn_cohort_full.csv
+        pr("\n  Pearson correlation of bin log2 between samples (all bins):")
+        corr = full[l2].corr()
+        corr.index = corr.columns = samples
+        pr("  " + corr.round(3).to_string().replace("\n", "\n  "))
+        pr("  Spearman (rank) correlation, robust to the few extreme bins:")
+        corr = full[l2].corr(method="spearman")
+        corr.index = corr.columns = samples
+        pr("  " + corr.round(3).to_string().replace("\n", "\n  "))
+        # parent-relative: evolved minus parent per window
+        rel = coll[[f"{s}_log2" for s in evolved]].sub(coll[f"{a.parent}_log2"], axis=0)
+        relc = rel.apply(lambda row: any(index_changed(v) for v in row), axis=1)
+        pr(f"  windows where some evolved sample minus the parent passes the index rule: {relc.sum()}")
+        pr(f"    of these, inside a changed segment: {(relc & coll.in_changed_seg).sum()}")
+
+    # ---------------------------------------------------------------- 7. windows table
     pr("\n## F. All windows")
     cols = ["chromosome", "start", "end", "n_bins", "mixed_dir", "index_changed", "in_changed_seg",
-            "has_bintest"] + l2
+            "has_bintest"] + (["carried_by"] if a.parent else []) + l2
     pr(coll[cols].to_csv(sep="\t", index=False, float_format="%.3f"))
 
 
