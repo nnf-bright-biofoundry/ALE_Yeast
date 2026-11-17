@@ -1,0 +1,314 @@
+outdir: /home/azureuser/Docs/ALE_nextflow/output_ottilie_pilot_2026-09-09
+samples (4): CBR110-15-R3a, Carmaphycin-R9-2, Doxorubicin16-R2b, NODRUG-GM2
+bins in cn_cohort_full.csv: 2414
+bin width: median 5004 bp, min 4979, max 5026
+
+## A. Segments per sample
+sample	md.cns	call	germline	bintest	same_bounds	centre_shift	md|l2|>=0.3	germ|l2|>=0.3	germ_index	germ_cn!=2	call_cn!=2
+CBR110-15-R3a	22	20	20	52	True	-0.0303	4	2	2	5	4
+Carmaphycin-R9-2	20	19	19	97	True	+0.0004	3	2	2	2	2
+Doxorubicin16-R2b	18	17	17	71	True	+0.0021	1	0	0	0	0
+NODRUG-GM2	18	17	17	171	True	+0.0014	1	0	0	1	1
+
+Germline segments that are not flat (|log2| >= 0.3 or cn != 2):
+sample	chrom	start	end	bins	log2	fold_change	cn	call_cn
+CBR110-15-R3a	I	0	230218	46	+0.358	1.282	3	3
+CBR110-15-R3a	II	0	59866	12	+0.293	1.225	3	3
+CBR110-15-R3a	II	763295	813184	10	+0.244	1.184	3	3
+CBR110-15-R3a	IX	389900	439888	10	+0.353	1.277	3	3
+CBR110-15-R3a	VI	0	270161	54	+0.214	1.160	3	2
+Carmaphycin-R9-2	XII	449240	494164	9	+2.589	6.017	13	13
+Carmaphycin-R9-2	XII	1063202	1078177	3	+0.772	1.707	4	4
+NODRUG-GM2	XII	449240	1078177	126	+0.212	1.159	3	3
+
+## B. Cohort windows (cn_cohort_collapsed.csv)
+windows: 221
+  single-bin: 147
+  bins per window: median 1, max 13
+  changed by the index rule in some sample (window mean): 167
+  max |log2| over samples < 0.4: 102; > 1.0: 15
+  windows with a bin >= +0.3 and a bin <= -0.3 in one sample: 6
+  gaps between consecutive windows: n 205, median 30038 bp, quartiles 14980 / 64952 bp
+
+## C. Windows vs the germline segments (.md.germline.call.cns)
+windows inside segments with |log2| < 0.3 in every sample: 209 of 221
+windows overlapping a segment with |log2| >= 0.3 in some sample: 12
+  CBR110-15-R3a: 10
+  Carmaphycin-R9-2: 2
+  Doxorubicin16-R2b: 0
+  NODRUG-GM2: 0
+windows holding a bintest bin of some sample: 81
+  of these, inside flat segments in every sample: 78
+
+Cross-table: in a changed segment x index-changed window
+index_changed   False  True 
+in_changed_seg              
+False              52    157
+True                2     10
+
+Cross-table: in a changed segment x single-bin window
+n_bins          False  True 
+in_changed_seg              
+False              69    140
+True                5      7
+
+## D. Truth CNVs
+
+CBR110-15-R3a I: Whole Chromosome Duplication
+  germline segment 0-230218 bins 46 log2 +0.358 fold 1.282 cn 3
+  md.cns segment   0-230218 bins 46 log2 +0.358 ci +0.331..+0.387
+  bins on I: 46; sample bins >= 0.3: 28; median bin log2 +0.349
+  windows on I: 7, covering 31 of 46 bins; index-changed in CBR110-15-R3a: 5
+    0-65061 bins 13 CBR110-15-R3a log2 +0.494
+    70066-75071 bins 1 CBR110-15-R3a log2 +0.099
+    85080-90085 bins 1 CBR110-15-R3a log2 +0.406
+    95090-100094 bins 1 CBR110-15-R3a log2 +0.340
+    140132-145137 bins 1 CBR110-15-R3a log2 -0.007
+    155146-220208 bins 13 CBR110-15-R3a log2 +0.454
+    225213-230218 bins 1 CBR110-15-R3a log2 +0.781
+  other sample Carmaphycin-R9-2: segment log2 +0.028
+  other sample Doxorubicin16-R2b: segment log2 +0.018
+  other sample NODRUG-GM2: segment log2 -0.002
+
+## E. Region XV:705835-715846
+bins:
+chromosome  start    end  CBR110-15-R3a_log2  Carmaphycin-R9-2_log2  Doxorubicin16-R2b_log2  NODRUG-GM2_log2
+        XV 700829 705835              0.2800                 0.2134                  0.1787          -0.0358
+        XV 705835 710840              0.3744                 0.3159                  0.3458           0.1081
+        XV 710840 715846             -0.2658                -0.3005                 -0.2228          -0.0333
+window(s):
+chromosome  start    end  n_bins  CBR110-15-R3a_log2  Carmaphycin-R9-2_log2  Doxorubicin16-R2b_log2  NODRUG-GM2_log2
+        XV 705835 715846       2              0.0543                 0.0077                  0.0615           0.0374
+  CBR110-15-R3a md.cns: 0-1091291 bins 218 log2 +0.0049
+  CBR110-15-R3a md.germline.call.cns: 0-1091291 bins 218 log2 +0.0049
+  Carmaphycin-R9-2 md.cns: 0-1091291 bins 218 log2 -0.0310
+  Carmaphycin-R9-2 md.germline.call.cns: 0-1091291 bins 218 log2 -0.0310
+  Doxorubicin16-R2b md.cns: 0-1091291 bins 218 log2 -0.0425
+  Doxorubicin16-R2b md.germline.call.cns: 0-1091291 bins 218 log2 -0.0425
+  NODRUG-GM2 md.cns: 0-1091291 bins 218 log2 -0.0251
+  NODRUG-GM2 md.germline.call.cns: 0-1091291 bins 218 log2 -0.0251
+
+## F. All windows
+chromosome	start	end	n_bins	mixed_dir	index_changed	in_changed_seg	has_bintest	CBR110-15-R3a_log2	Carmaphycin-R9-2_log2	Doxorubicin16-R2b_log2	NODRUG-GM2_log2
+X	0	10010	2	False	True	False	False	0.329	0.279	0.073	0.090
+X	15015	20020	1	False	True	False	False	0.389	0.184	0.130	0.112
+X	45045	50050	1	False	True	False	False	0.328	0.148	0.190	-0.051
+X	110110	115115	1	False	True	False	False	0.312	0.151	0.196	0.008
+X	245246	250252	1	False	False	False	False	-0.327	-0.206	-0.225	-0.009
+X	265267	270272	1	False	True	False	False	-0.549	-0.367	-0.455	-0.051
+X	285287	300302	3	False	True	False	False	-0.427	-0.248	-0.211	-0.031
+X	360362	365367	1	False	True	False	False	-0.495	-0.238	-0.128	-0.006
+X	390393	395398	1	False	True	False	False	-0.405	-0.237	-0.210	-0.074
+X	470473	485488	3	False	True	False	True	0.634	0.590	0.615	0.346
+X	525529	530534	1	False	True	False	True	0.663	0.596	0.460	0.826
+X	655660	660665	1	False	True	False	False	0.402	0.321	0.261	0.016
+X	675680	680685	1	False	True	False	False	0.313	0.193	0.292	-0.018
+X	710715	720725	2	False	True	False	False	0.527	0.222	0.340	0.078
+X	735740	745751	2	False	True	False	False	0.519	0.301	-0.031	0.059
+I	0	65061	13	False	True	True	False	0.494	0.074	0.042	-0.017
+I	70066	75071	1	False	False	True	False	0.099	-0.316	-0.296	-0.061
+I	85080	90085	1	False	True	True	False	0.406	0.179	0.131	-0.050
+I	95090	100094	1	False	True	True	False	0.340	0.056	0.068	-0.013
+I	140132	145137	1	False	False	True	False	-0.007	-0.263	-0.301	-0.005
+I	155146	220208	13	True	True	True	True	0.454	0.096	0.144	0.017
+I	225213	230218	1	False	True	True	False	0.781	0.262	0.021	0.105
+V	0	15048	3	False	True	False	False	0.413	0.280	0.048	0.048
+V	20065	35114	3	True	False	False	True	0.123	-0.103	-0.097	-0.217
+V	115374	120391	1	False	True	False	True	2.118	1.858	1.887	2.035
+V	190619	195635	1	False	True	False	False	-0.624	-0.333	-0.238	-0.162
+V	220717	225733	1	False	True	False	False	-0.503	-0.324	-0.344	-0.027
+V	361173	366189	1	False	False	False	False	-0.347	-0.198	-0.127	0.067
+V	441434	451466	2	False	True	False	True	0.546	0.499	0.534	0.221
+V	471531	476548	1	False	True	False	True	-0.452	-0.341	-0.172	-0.242
+V	491596	496613	1	False	True	False	True	0.432	0.492	0.480	0.189
+V	531727	536743	1	False	True	False	False	0.378	0.140	0.296	-0.040
+V	556808	561825	1	False	True	False	False	0.345	0.077	0.030	-0.025
+V	566841	576874	2	False	True	False	True	0.505	0.474	0.208	0.262
+II	0	9977	2	False	True	False	True	0.503	0.460	0.154	0.101
+II	19955	24944	1	False	True	False	False	0.421	0.113	0.156	0.027
+II	29933	34922	1	False	True	False	True	0.412	0.157	0.294	-0.216
+II	164632	169621	1	False	False	False	False	-0.326	-0.245	-0.296	-0.119
+II	219509	224498	1	False	True	False	False	0.427	0.317	0.348	0.073
+II	259420	264409	1	False	True	False	False	0.423	0.313	0.427	0.125
+II	299331	304320	1	False	False	False	False	-0.307	-0.281	-0.224	-0.086
+II	329264	334253	1	False	True	False	False	-0.429	-0.329	-0.471	-0.020
+II	369175	374164	1	False	False	False	False	-0.297	-0.320	-0.347	0.000
+II	394119	399108	1	False	False	False	False	-0.269	-0.344	-0.129	-0.002
+II	414075	419064	1	False	False	False	False	-0.313	-0.204	-0.166	-0.057
+II	548774	553763	1	False	False	False	False	-0.337	-0.200	-0.156	0.006
+II	588685	593674	1	False	False	False	False	-0.306	-0.202	-0.219	-0.017
+II	803206	813184	2	False	True	False	False	0.456	0.239	-0.048	0.051
+III	0	10051	2	False	True	False	True	0.925	0.577	0.287	0.110
+III	15077	20102	1	False	True	False	False	0.395	0.070	0.029	0.041
+III	60308	65334	1	False	True	False	False	0.394	0.211	0.144	-0.028
+III	85437	95488	2	False	True	False	True	-0.126	-0.217	-0.242	-0.535
+III	130668	140720	2	False	True	False	True	-0.696	-0.673	-0.618	-0.546
+III	145745	150771	1	False	True	False	True	-0.325	-0.477	-0.308	-0.725
+III	241234	246259	1	False	True	False	False	0.371	0.190	0.214	-0.061
+III	266362	276414	2	False	True	False	False	0.462	0.164	0.260	0.082
+III	286465	301542	3	False	False	False	True	0.274	0.063	-0.095	0.100
+III	306568	316620	2	False	True	False	True	0.484	0.287	-3.509	0.026
+IV	0	15018	3	False	True	False	True	0.545	0.318	0.054	0.134
+IV	65082	70088	1	False	True	False	False	0.316	0.194	0.115	-0.046
+IV	280353	285360	1	False	False	False	False	-0.308	-0.204	-0.280	0.076
+IV	305385	310391	1	False	False	False	False	-0.306	-0.194	-0.242	0.063
+IV	345435	350442	1	False	False	False	False	-0.357	-0.283	-0.181	0.050
+IV	380480	385486	1	False	True	False	False	0.261	0.152	0.322	0.092
+IV	465587	470593	1	False	True	False	True	-3.513	-3.477	-3.768	-3.468
+IV	505638	520656	3	False	False	False	False	0.177	0.029	0.067	-0.035
+IV	645814	650821	1	False	True	False	True	0.732	0.646	0.737	0.314
+IV	720909	730922	2	False	True	False	True	-1.277	-1.207	-1.317	-0.947
+IV	831048	836054	1	False	False	False	False	-0.370	-0.328	-0.306	-0.050
+IV	871099	886118	3	False	True	False	True	0.503	0.403	0.447	0.110
+IV	891124	896130	1	False	False	False	False	-0.310	-0.304	-0.277	-0.106
+IV	916156	921162	1	False	True	False	False	-0.421	-0.383	-0.319	-0.025
+IV	981238	991250	2	False	True	False	True	0.645	0.527	0.570	0.170
+IV	1096383	1101389	1	False	True	False	True	0.784	0.659	0.713	0.362
+IV	1206522	1211528	1	False	True	False	True	0.803	0.707	0.708	0.441
+IV	1236560	1246572	2	False	False	False	False	-0.293	-0.283	-0.302	-0.002
+IV	1276610	1286623	2	False	True	False	True	-1.112	-0.960	-1.113	-0.853
+IV	1301642	1306648	1	False	False	False	False	-0.346	-0.188	-0.345	-0.036
+IV	1511907	1531933	4	False	True	False	True	0.632	0.438	0.425	0.305
+IX	4998	14996	2	False	True	False	False	0.382	0.189	0.109	0.010
+IX	39989	44988	1	False	True	False	False	-0.249	-0.404	-0.438	-0.066
+IX	134965	139964	1	False	True	False	False	-0.409	-0.278	-0.293	-0.111
+IX	144963	149961	1	False	False	False	False	-0.304	-0.235	-0.207	0.036
+IX	174955	179954	1	False	False	False	False	-0.317	-0.175	-0.200	-0.070
+IX	224942	229941	1	False	False	False	False	-0.368	-0.168	-0.198	-0.031
+IX	324917	334914	2	False	True	False	True	-0.746	-0.796	-0.822	-0.827
+IX	389900	394899	1	False	True	True	False	0.469	0.272	0.411	0.006
+IX	399898	404896	1	False	True	True	False	0.358	0.041	0.178	0.081
+IX	424891	439888	3	False	True	True	False	0.530	0.272	0.040	0.036
+VI	0	10005	2	False	True	False	True	0.360	0.307	-0.104	0.152
+VI	30017	35020	1	False	True	False	False	0.390	0.114	0.148	-0.048
+VI	45026	50029	1	False	True	False	False	0.460	0.162	0.224	-0.068
+VI	80047	85050	1	False	True	False	True	0.697	0.546	0.502	0.414
+VI	140083	145086	1	False	True	False	False	0.459	0.289	0.352	-0.100
+VI	160095	165098	1	False	True	False	False	0.344	0.158	0.144	0.028
+VI	190113	200119	2	False	True	False	False	0.381	0.137	0.121	-0.060
+VI	210125	215128	1	False	True	False	False	0.314	0.151	0.133	-0.080
+VI	225134	230137	1	False	False	False	False	-0.298	-0.379	-0.264	-0.051
+VI	235140	240143	1	False	True	False	False	0.535	0.062	0.198	0.028
+VI	250149	270161	4	False	True	False	False	0.425	0.166	-0.046	0.047
+VII	0	10008	2	False	True	False	True	0.674	0.362	0.087	0.035
+VII	35030	40034	1	False	True	False	False	0.327	0.130	0.127	0.023
+VII	75064	80068	1	False	True	False	False	0.409	0.251	0.324	-0.157
+VII	480413	485418	1	False	False	False	False	-0.211	-0.344	-0.166	0.006
+VII	490422	495426	1	False	True	False	False	0.385	0.184	0.315	0.043
+VII	535461	545470	2	False	True	False	True	0.603	0.502	0.426	0.312
+VII	560482	575495	3	False	True	False	True	0.573	0.406	0.431	0.105
+VII	710612	715616	1	False	True	False	False	0.307	0.212	0.245	0.010
+VII	750646	755651	1	False	False	False	False	-0.330	-0.279	-0.358	-0.017
+VII	810698	825711	3	False	True	False	True	0.445	0.349	0.350	0.077
+VII	860741	865745	1	False	True	False	False	0.227	0.252	0.371	0.011
+VII	1050905	1060914	2	False	True	False	True	-0.951	-1.163	-1.102	-0.882
+VII	1075927	1090940	3	False	True	False	True	0.431	0.345	0.096	0.163
+VIII	0	9958	2	False	True	False	True	0.403	0.356	-0.330	0.105
+VIII	24895	34853	2	False	True	False	True	-0.808	-1.014	-1.003	-0.945
+VIII	44812	49791	1	False	True	False	False	0.381	0.174	0.161	-0.027
+VIII	154353	159332	1	False	False	False	False	-0.400	-0.180	-0.197	0.016
+VIII	209123	219082	2	False	True	False	True	0.888	1.164	0.859	1.694
+VIII	278831	283811	1	False	True	False	False	-0.408	-0.113	-0.256	-0.053
+VIII	288790	293769	1	False	True	False	False	-0.494	-0.330	-0.333	-0.135
+VIII	318665	323644	1	False	False	False	False	-0.332	-0.152	-0.198	-0.067
+VIII	522809	537747	3	False	True	False	False	0.390	0.170	0.184	0.097
+VIII	542726	547705	1	False	True	False	True	0.440	0.527	0.495	0.298
+VIII	552684	562643	2	False	True	False	True	0.694	0.547	0.171	0.350
+XI	0	15040	3	False	True	False	False	0.535	0.292	0.102	0.118
+XI	30081	35095	1	False	True	False	False	0.356	0.150	0.152	0.029
+XI	65177	70191	1	False	False	False	False	-0.324	-0.356	-0.288	-0.172
+XI	195532	200546	1	False	False	False	False	-0.322	-0.125	-0.241	0.061
+XI	230628	235641	1	False	True	False	False	-0.635	-0.387	-0.408	0.028
+XI	300819	305832	1	False	True	False	False	0.194	0.259	0.302	0.031
+XI	320873	325887	1	False	True	False	False	-0.448	-0.293	-0.245	-0.013
+XI	516406	521420	1	False	False	False	False	-0.395	-0.272	-0.334	-0.052
+XI	611665	616679	1	False	True	False	False	-0.369	-0.458	-0.342	0.076
+XI	646761	666816	4	True	True	False	True	-0.243	-0.291	-0.549	-0.470
+XII	0	14974	3	False	True	False	True	0.592	0.606	0.186	0.362
+XII	39932	54907	3	True	True	False	True	-0.685	-0.851	-0.834	-0.702
+XII	114805	124789	2	False	True	False	True	-1.385	-1.251	-1.346	-1.054
+XII	139763	144755	1	False	True	False	False	-0.405	-0.220	-0.263	0.024
+XII	214637	219628	1	False	True	False	True	0.496	0.473	0.489	0.095
+XII	229611	234603	1	False	False	False	False	-0.356	-0.225	-0.134	0.026
+XII	279527	284518	1	False	False	False	False	-0.315	-0.229	-0.233	-0.006
+XII	369375	374367	1	False	False	False	False	-0.349	-0.294	-0.306	0.057
+XII	419291	424282	1	False	False	False	False	-0.322	-0.180	-0.192	0.018
+XII	449240	494164	9	False	True	True	True	2.468	2.589	2.591	2.841
+XII	593995	598987	1	False	True	False	True	0.842	0.737	0.821	0.400
+XII	648902	658885	2	False	True	False	True	0.578	0.539	0.572	0.318
+XII	668869	673860	1	False	True	False	True	-0.460	-0.328	-0.408	0.054
+XII	728767	733759	1	False	True	False	True	-0.815	-0.721	-0.756	-0.494
+XII	803641	808632	1	False	True	False	True	-0.501	-0.327	-0.363	0.034
+XII	943404	948396	1	False	True	False	True	0.319	0.258	0.265	-0.125
+XII	978345	983337	1	False	True	False	False	0.435	0.387	0.322	0.078
+XII	1008295	1013286	1	False	False	False	True	-0.253	-0.218	-0.329	-0.097
+XII	1058210	1078177	4	False	True	True	True	0.707	0.604	0.476	0.469
+XIII	0	14990	3	False	True	False	True	0.587	0.366	0.126	0.227
+XIII	19987	24984	1	False	True	False	False	0.323	0.050	0.122	0.020
+XIII	29981	39975	2	False	True	False	False	0.347	0.072	0.140	0.070
+XIII	44972	54966	2	False	True	False	False	0.351	0.105	0.221	-0.007
+XIII	184886	189883	1	False	True	False	True	0.867	0.781	0.849	0.464
+XIII	194880	204873	2	False	True	False	True	0.557	0.477	0.503	0.293
+XIII	319803	324800	1	False	True	False	False	0.330	0.181	0.193	-0.017
+XIII	359778	364775	1	False	True	False	False	0.360	0.343	0.370	0.159
+XIII	374769	379766	1	False	True	False	True	0.738	0.647	0.656	0.375
+XIII	414744	419741	1	False	False	False	False	-0.308	-0.241	-0.273	-0.032
+XIII	429735	434732	1	False	False	False	False	-0.322	-0.277	-0.342	-0.020
+XIII	804504	809501	1	False	True	False	False	0.345	0.253	0.252	0.055
+XIII	834486	839483	1	False	True	False	False	0.495	0.349	0.265	-0.008
+XIII	904443	914437	2	False	True	False	False	0.333	0.092	0.097	0.062
+XIII	919434	924431	1	False	True	False	False	0.621	0.393	0.092	0.004
+XIV	0	9991	2	False	True	False	True	0.357	0.399	0.114	0.282
+XIV	19983	34970	3	False	True	False	False	0.364	0.200	0.163	0.024
+XIV	94919	104910	2	False	True	False	True	0.433	0.412	0.418	0.212
+XIV	129889	134885	1	False	True	False	False	-0.483	-0.320	-0.395	0.009
+XIV	194834	199830	1	False	True	False	True	-0.814	-0.364	-0.316	-0.153
+XIV	219813	224808	1	False	False	False	False	-0.400	-0.238	-0.247	0.021
+XIV	289753	294749	1	False	False	False	False	-0.320	-0.210	-0.288	0.031
+XIV	389668	394664	1	False	False	False	False	-0.384	-0.242	-0.217	0.033
+XIV	439626	444621	1	False	False	False	False	-0.309	-0.232	-0.136	-0.056
+XIV	519558	524553	1	False	True	False	True	0.560	0.534	0.647	0.184
+XIV	559524	564519	1	False	True	False	False	0.314	0.179	0.320	-0.102
+XIV	649447	654443	1	False	False	False	False	-0.359	-0.228	-0.261	-0.055
+XIV	704400	709396	1	False	True	False	False	0.329	0.273	0.236	0.053
+XIV	724383	734375	2	False	True	False	False	0.390	0.173	0.149	-0.019
+XIV	764349	769345	1	False	True	False	True	-2.320	-2.450	-2.685	-2.276
+XIV	774341	784333	2	False	True	False	True	0.685	0.431	0.036	0.027
+XV	0	30035	6	False	True	False	True	0.545	0.294	0.127	0.077
+XV	35041	40047	1	False	True	False	False	0.591	0.245	0.270	-0.014
+XV	45053	50059	1	False	True	False	True	0.226	0.036	-0.007	0.341
+XV	55065	60071	1	False	True	False	False	0.360	0.084	0.190	-0.025
+XV	75088	80094	1	False	True	False	False	0.311	0.220	0.118	-0.032
+XV	90106	95112	1	False	False	False	False	-0.139	-0.142	-0.346	-0.051
+XV	115136	125148	2	False	True	False	True	0.583	0.502	0.543	0.358
+XV	155183	160189	1	False	True	False	True	0.213	0.279	0.207	0.589
+XV	190225	195230	1	False	True	False	True	-0.853	-0.941	-0.797	-1.001
+XV	345408	355420	2	False	True	False	True	-1.251	-1.169	-1.410	-0.977
+XV	460544	465550	1	False	False	False	False	-0.203	-0.171	-0.346	-0.003
+XV	475562	480568	1	False	False	False	False	-0.259	-0.315	-0.240	-0.054
+XV	505598	510604	1	False	False	False	False	-0.301	-0.270	-0.318	-0.099
+XV	595704	600710	1	False	True	False	True	0.752	0.608	0.706	0.260
+XV	610722	625740	3	True	True	False	True	-0.766	-0.740	-0.843	-0.792
+XV	670793	675799	1	False	False	False	False	-0.314	-0.372	-0.367	-0.063
+XV	705835	715846	2	True	False	False	False	0.054	0.008	0.061	0.037
+XV	780923	785929	1	False	True	False	False	-0.401	-0.323	-0.408	0.026
+XV	931101	936107	1	False	True	False	True	-2.766	-2.695	-3.091	-2.738
+XV	961137	966142	1	False	True	False	False	0.272	0.207	0.323	0.049
+XV	971148	976154	1	False	True	False	True	0.540	0.495	0.534	0.105
+XV	986166	991172	1	False	True	False	False	-0.587	-0.282	-0.456	-0.054
+XV	1021208	1026214	1	False	True	False	False	0.362	0.239	0.266	-0.055
+XV	1061255	1071267	2	False	True	False	False	0.345	0.117	0.164	-0.006
+XV	1081279	1091291	2	False	True	False	True	0.856	0.764	0.713	0.594
+XVI	0	9979	2	False	True	False	True	0.483	0.474	0.345	0.246
+XVI	54888	64867	2	False	True	False	True	0.733	0.550	0.576	0.251
+XVI	134725	139714	1	False	False	False	False	-0.348	-0.165	-0.231	-0.048
+XVI	304379	309368	1	False	False	False	False	-0.315	-0.290	-0.342	0.022
+XVI	394195	399185	1	False	False	False	False	-0.349	-0.219	-0.275	0.015
+XVI	444094	454073	2	False	True	False	True	-1.285	-1.189	-1.351	-1.030
+XVI	733503	738493	1	False	False	False	False	-0.368	-0.135	-0.209	0.089
+XVI	803361	808351	1	False	True	False	False	0.423	0.385	0.484	0.129
+XVI	843279	858249	3	False	True	False	True	0.672	0.560	0.600	0.316
+XVI	903157	908147	1	False	True	False	False	0.313	0.130	0.193	-0.009
+XVI	928106	933096	1	False	True	False	False	0.449	0.159	0.153	-0.046
+XVI	938086	948066	2	False	True	False	True	0.653	0.671	0.306	0.471
+
