@@ -50,8 +50,9 @@ clean move is to **rename the repo**, keeping the two in sync, rather than to di
 > **Repo transferred to `nnf-bright-biofoundry/ALE_Yeast` on 2026-10-23**; `manifest.name`, `homePage`, the
 > MultiQC header links and summary-section key (`nnf-bright-biofoundry-ALE_Yeast-summary`), the launch-form
 > image URLs and the Launchpad entry followed the same day, and the `versions.yml` line moved once more to
-> `nnf-bright-biofoundry/ALE_Yeast: v1.0.0`. GitHub redirects the old URL, so older clones and the two
-> `worktree-*` branches keep working, but set `git remote set-url origin` to the new handle. Every output
+> `nnf-bright-biofoundry/ALE_Yeast: v1.0.0`. GitHub redirects the old URL, so older clones and the remote
+> branch `worktree-sarek-compare` keep working (`worktree-seqera-cloud`, already fully in `main`, was deleted
+> 2026-11-17), but set `git remote set-url origin` to the new handle. Every output
 > produced before that date (all baselines listed below) carries `Aletechdev/ALE_Yeast` in `versions.yml`
 > and `multiqc_data/` — a known, expected difference.
 >

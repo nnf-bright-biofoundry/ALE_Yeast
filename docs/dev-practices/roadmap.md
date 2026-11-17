@@ -881,10 +881,9 @@ launch form renders. Mark advanced/Tier-2 params `"hidden": true` (already done 
   the entry, new id) must refuse to run under CI. Runner toolchain: `tw` 0.38.0 pinned, Nextflow 25.10.4
   + Java 17 (the drift check runs `nextflow config`), Python + PyYAML. Verify first that the Docker Hub
   secrets survived the 2026-10-23 repo transfer (checked via `gh` 2026-10-26: present).
-- **[post-1.0.0] Cherry-pick `worktree-seqera-cloud` into `main`** once the Seqera cloud run is
-  validated. Not a strict/clean merge — cherry-pick the cloud-specific changes as needed. The branch
-  lives on `nnf-bright-biofoundry/ALE_Yeast`; don't merge before cloud validation (avoids pulling unvalidated
-  cloud-path changes into `main`). Carried over from an earlier, now-removed release-planning doc.
+- **[post-1.0.0] Cherry-pick `worktree-seqera-cloud` into `main`: RESOLVED 2026-11-17.** The branch
+  had no commit outside `main` (`git rev-list --count main..origin/worktree-seqera-cloud` = 0), so there
+  was nothing to bring over; it was deleted from `nnf-bright-biofoundry/ALE_Yeast` the same day.
 
 ---
 
