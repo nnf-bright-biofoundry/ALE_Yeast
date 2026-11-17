@@ -1,4 +1,5 @@
 outdir: /home/azureuser/Docs/ALE_nextflow/output_ottilie_pilot_2026-09-09
+md5 over the 22 input files (.cnr/.cns per sample, both cohort CSVs, sorted): 07dfa65ab6533972b2b9bb4b434e26b3
 samples (4): CBR110-15-R3a, Carmaphycin-R9-2, Doxorubicin16-R2b, NODRUG-GM2
 bins in cn_cohort_full.csv: 2414
 bin width: median 5004 bp, min 4979, max 5026
@@ -69,6 +70,7 @@ CBR110-15-R3a I: Whole Chromosome Duplication
   germline segment 0-230218 bins 46 log2 +0.358 fold 1.282 cn 3
   md.cns segment   0-230218 bins 46 log2 +0.358 ci +0.331..+0.387
   bins on I: 46; sample bins >= 0.3: 28; median bin log2 +0.349
+  CBR110-15-R3a median bin log2 per 50 kb: 0k +0.46, 50k +0.30, 100k +0.13, 150k +0.49, 200k +0.44
   windows on I: 7, covering 31 of 46 bins; index-changed in CBR110-15-R3a: 5
     0-65061 bins 13 CBR110-15-R3a log2 +0.494
     70066-75071 bins 1 CBR110-15-R3a log2 +0.099

@@ -17,6 +17,7 @@ Thresholds (log2):
     INDEX_LOSS, INDEX_GAIN     docs/igvreports/generate_index.py CN_THRESHOLDS (< -0.4 loss, > 0.3 gain)
 """
 import argparse
+import hashlib
 import statistics
 import sys
 from pathlib import Path
@@ -56,6 +57,12 @@ def main():
     pr = print
 
     pr(f"outdir: {out}")
+    h = hashlib.md5()
+    inputs = sorted((out / "variant_calling/cnvkit").glob("*/*.cn[rs]")) + [data / "cn_cohort_full.csv",
+                                                                             data / "cn_cohort_collapsed.csv"]
+    for f in inputs:
+        h.update(f.read_bytes())
+    pr(f"md5 over the {len(inputs)} input files (.cnr/.cns per sample, both cohort CSVs, sorted): {h.hexdigest()}")
     pr(f"samples ({len(samples)}): {', '.join(samples)}")
     pr(f"bins in cn_cohort_full.csv: {len(full)}")
     widths = (full.end - full.start)
@@ -186,6 +193,12 @@ def main():
             col = f"{s}_log2"
             pr(f"  bins on {chrom}: {len(cb)}; sample bins >= 0.3: {(cb[col] >= BUILDER).sum()};"
                f" median bin log2 {cb[col].median():+.3f}")
+            prof = []
+            for st in range(0, int(cb.end.max()), 50000):
+                sub = cb[(cb.start >= st) & (cb.start < st + 50000)]
+                if len(sub):
+                    prof.append(f"{st // 1000}k {sub[col].median():+.2f}")
+            pr(f"  {s} median bin log2 per 50 kb: " + ", ".join(prof))
             cw = coll[coll.chromosome == chrom]
             covered = cw.n_bins.sum()
             pr(f"  windows on {chrom}: {len(cw)}, covering {covered} of {len(cb)} bins;"

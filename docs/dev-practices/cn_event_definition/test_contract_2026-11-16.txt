@@ -1,0 +1,145 @@
+outdir: /home/azureuser/Docs/ALE_nextflow/.nf-test/tests/4c5e2458aba5e344c25492a77f1adbf6/output
+md5 over the 12 input files (.cnr/.cns per sample, both cohort CSVs, sorted): 202859e7b90acac411c469365a57d91c
+samples (2): CBR110-15-R3a, NODRUG-GM2
+bins in cn_cohort_full.csv: 788
+bin width: median 5006 bp, min 5004, max 5007
+
+## A. Segments per sample
+sample	md.cns	call	germline	bintest	same_bounds	centre_shift	md|l2|>=0.3	germ|l2|>=0.3	germ_index	germ_cn!=2	call_cn!=2
+CBR110-15-R3a	6	4	4	27	True	+0.0054	2	1	1	1	1
+NODRUG-GM2	4	4	4	28	True	+0.0070	0	0	0	0	0
+
+Germline segments that are not flat (|log2| >= 0.3 or cn != 2):
+sample	chrom	start	end	bins	log2	fold_change	cn	call_cn
+CBR110-15-R3a	I	0	230218	46	+0.348	1.273	3	3
+
+What the ci filter merged (germline segments made of more than one .md.cns segment; level = +1 if ci_lo > 0, -1 if ci_hi < 0, else 0):
+  CBR110-15-R3a: .md.cns segments by level: +1 4, 0 0, -1 2
+    I:0-230218 -> log2 +0.348 cn 3 from: 0-45042 9 bins +0.507 (ci +0.445..+0.554); 45042-155146 22 bins +0.204 (ci +0.180..+0.220); 155146-230218 15 bins +0.465 (ci +0.449..+0.491)
+  NODRUG-GM2: .md.cns segments by level: +1 0, 0 2, -1 2
+
+## B. Cohort windows (cn_cohort_collapsed.csv)
+windows: 58
+  single-bin: 32
+  bins per window: median 1, max 8
+  changed by the index rule in some sample (window mean): 41
+  max |log2| over samples < 0.4: 25; > 1.0: 6
+  windows with a bin >= +0.3 and a bin <= -0.3 in one sample: 2
+  gaps between consecutive windows: n 54, median 42552 bp, quartiles 20024 / 86344 bp
+
+## C. Windows vs the germline segments (.md.germline.call.cns)
+windows inside segments with |log2| < 0.3 in every sample: 51 of 58
+windows overlapping a segment with |log2| >= 0.3 in some sample: 7
+  CBR110-15-R3a: 7
+  NODRUG-GM2: 0
+windows holding a bintest bin of some sample: 23
+  of these, inside flat segments in every sample: 22
+
+Cross-table: in a changed segment x index-changed window
+index_changed   False  True 
+in_changed_seg              
+False              17     34
+True                0      7
+
+Cross-table: in a changed segment x single-bin window
+n_bins          False  True 
+in_changed_seg              
+False              21     30
+True                5      2
+
+## D. Truth CNVs
+
+CBR110-15-R3a I: Whole Chromosome Duplication
+  germline segment 0-230218 bins 46 log2 +0.348 fold 1.273 cn 3
+  md.cns segment   0-45042 bins 9 log2 +0.507 ci +0.445..+0.554
+  md.cns segment   45042-155146 bins 22 log2 +0.204 ci +0.180..+0.220
+  md.cns segment   155146-230218 bins 15 log2 +0.465 ci +0.449..+0.491
+  bins on I: 46; sample bins >= 0.3: 26; median bin log2 +0.335
+  CBR110-15-R3a median bin log2 per 50 kb: 0k +0.44, 50k +0.27, 100k +0.13, 150k +0.44, 200k +0.47
+  windows on I: 7, covering 26 of 46 bins; index-changed in CBR110-15-R3a: 7
+    0-35033 bins 7 CBR110-15-R3a log2 +0.535
+    40037-60056 bins 4 CBR110-15-R3a log2 +0.380
+    80075-90085 bins 2 CBR110-15-R3a log2 +0.343
+    110104-115109 bins 1 CBR110-15-R3a log2 +0.467
+    155146-195184 bins 8 CBR110-15-R3a log2 +0.500
+    200189-215203 bins 3 CBR110-15-R3a log2 +0.477
+    225213-230218 bins 1 CBR110-15-R3a log2 +0.719
+  other sample NODRUG-GM2: segment log2 +0.006
+
+## G. Windows by who carries them (parent = NODRUG-GM2, index rule on the window mean)
+  every evolved sample, not the parent: 27
+  no sample changed: 17
+  parent and every evolved sample, same direction: 14
+
+  Pearson correlation of bin log2 between samples (all bins):
+                 CBR110-15-R3a  NODRUG-GM2
+  CBR110-15-R3a          1.000       0.799
+  NODRUG-GM2             0.799       1.000
+  Spearman (rank) correlation, robust to the few extreme bins:
+                 CBR110-15-R3a  NODRUG-GM2
+  CBR110-15-R3a          1.000       0.254
+  NODRUG-GM2             0.254       1.000
+  windows where some evolved sample minus the parent passes the index rule: 32
+    of these, inside a changed segment: 7
+
+## F. All windows
+chromosome	start	end	n_bins	mixed_dir	index_changed	in_changed_seg	has_bintest	carried_by	CBR110-15-R3a_log2	NODRUG-GM2_log2
+I	0	35033	7	False	True	True	False	every evolved sample, not the parent	0.535	0.006
+I	40037	60056	4	False	True	True	False	every evolved sample, not the parent	0.380	-0.012
+I	80075	90085	2	False	True	True	False	every evolved sample, not the parent	0.343	0.018
+I	110104	115109	1	False	True	True	False	every evolved sample, not the parent	0.467	0.044
+I	155146	195184	8	False	True	True	True	every evolved sample, not the parent	0.500	0.053
+I	200189	215203	3	False	True	True	False	every evolved sample, not the parent	0.477	-0.024
+I	225213	230218	1	False	True	True	False	every evolved sample, not the parent	0.719	0.147
+IV	0	15018	3	False	True	False	True	every evolved sample, not the parent	0.505	0.136
+IV	280353	285360	1	False	False	False	False	no sample changed	-0.338	0.071
+IV	345435	350442	1	False	False	False	False	no sample changed	-0.354	0.129
+IV	375473	380480	1	False	False	False	False	no sample changed	-0.318	-0.007
+IV	385486	390492	1	False	False	False	False	no sample changed	-0.310	0.061
+IV	465587	470593	1	False	True	False	True	parent and every evolved sample, same direction	-4.008	-3.718
+IV	510644	520656	2	False	True	False	False	every evolved sample, not the parent	0.334	-0.048
+IV	645814	650821	1	False	True	False	True	every evolved sample, not the parent	0.671	0.210
+IV	720909	730922	2	False	True	False	True	parent and every evolved sample, same direction	-1.363	-0.991
+IV	831048	836054	1	False	False	False	False	no sample changed	-0.383	-0.047
+IV	871099	886118	3	False	True	False	True	every evolved sample, not the parent	0.480	0.104
+IV	891124	896130	1	False	False	False	False	no sample changed	-0.384	-0.190
+IV	916156	921162	1	False	True	False	False	every evolved sample, not the parent	-0.445	-0.020
+IV	981238	991250	2	False	True	False	True	every evolved sample, not the parent	0.691	0.161
+IV	1096383	1101389	1	False	True	False	True	parent and every evolved sample, same direction	0.678	0.388
+IV	1206522	1211528	1	False	True	False	True	parent and every evolved sample, same direction	0.676	0.518
+IV	1241566	1246572	1	False	False	False	False	no sample changed	-0.399	0.138
+IV	1276610	1286623	2	False	True	False	True	parent and every evolved sample, same direction	-1.149	-0.909
+IV	1301642	1306648	1	False	False	False	False	no sample changed	-0.324	-0.034
+IV	1486876	1491882	1	False	False	False	False	no sample changed	-0.316	0.002
+IV	1511907	1531933	4	False	True	False	True	parent and every evolved sample, same direction	0.693	0.330
+VII	0	10008	2	False	True	False	True	every evolved sample, not the parent	0.636	0.064
+VII	75064	80068	1	False	True	False	False	every evolved sample, not the parent	0.390	-0.199
+VII	110094	115099	1	False	True	False	False	every evolved sample, not the parent	0.317	-0.004
+VII	165142	170146	1	False	False	False	False	no sample changed	-0.368	-0.036
+VII	205176	210181	1	False	False	False	False	no sample changed	-0.328	-0.025
+VII	300258	305263	1	False	False	False	False	no sample changed	-0.361	0.037
+VII	390336	395340	1	False	True	False	False	every evolved sample, not the parent	0.321	0.014
+VII	535461	545470	2	False	True	False	True	parent and every evolved sample, same direction	0.586	0.302
+VII	560482	575495	3	False	True	False	False	every evolved sample, not the parent	0.468	0.098
+VII	750646	755651	1	False	False	False	False	no sample changed	-0.365	0.002
+VII	810698	820707	2	False	True	False	False	every evolved sample, not the parent	0.444	0.008
+VII	850733	855737	1	False	False	False	False	no sample changed	-0.366	0.052
+VII	1050905	1060914	2	False	True	False	True	parent and every evolved sample, same direction	-0.992	-0.916
+VII	1075927	1090940	3	False	True	False	True	every evolved sample, not the parent	0.499	0.216
+XV	0	30035	6	False	True	False	True	every evolved sample, not the parent	0.512	0.057
+XV	35041	45053	2	False	True	False	False	every evolved sample, not the parent	0.445	0.054
+XV	115136	125148	2	False	True	False	True	parent and every evolved sample, same direction	0.582	0.382
+XV	190225	195230	1	False	True	False	True	parent and every evolved sample, same direction	-0.941	-1.026
+XV	345408	355420	2	False	True	False	True	parent and every evolved sample, same direction	-1.261	-1.022
+XV	505598	510604	1	False	False	False	False	no sample changed	-0.353	-0.103
+XV	595704	600710	1	False	True	False	True	every evolved sample, not the parent	0.720	0.281
+XV	610722	625740	3	True	True	False	True	parent and every evolved sample, same direction	-0.791	-0.850
+XV	670793	675799	1	False	False	False	False	no sample changed	-0.360	-0.045
+XV	705835	715846	2	True	False	False	False	no sample changed	-0.018	0.034
+XV	780923	785929	1	False	True	False	False	every evolved sample, not the parent	-0.462	0.033
+XV	931101	936107	1	False	True	False	True	parent and every evolved sample, same direction	-2.798	-2.818
+XV	971148	976154	1	False	True	False	False	every evolved sample, not the parent	0.537	0.130
+XV	1021208	1026214	1	False	True	False	False	every evolved sample, not the parent	0.312	-0.019
+XV	1061255	1071267	2	False	True	False	False	every evolved sample, not the parent	0.317	-0.015
+XV	1081279	1091291	2	False	True	False	True	parent and every evolved sample, same direction	0.924	0.624
+
