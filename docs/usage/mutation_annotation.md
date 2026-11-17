@@ -12,7 +12,8 @@ are annotated by the same database, per sample and per caller, and that is where
 |---|---|
 | `<outdir>/annotation/{manta,tiddit,cnvkit}/<sample>/*_snpEff.ann.vcf.gz` | yes, the `ANN` field (a breakend joining two genes reads `gene_fusion`, a whole-chromosome gain lists every gene on it) |
 | The per-sample pages `mutation_reports/samples/<sample>_{manta,tiddit,cnvkit}_report.html` | yes, columns GENE, EFFECTS, IMPACT |
-| The cohort tables of `index.html` and their CSVs (`sv_cohort_matrix_*.csv`, `cn_*.csv`), the merged cohort SV VCF | **no gene column**: position, type and per-sample support or fold change only |
+| The merged cohort SV VCFs `mutation_reports/data/sv_cohort_merged_{union,union_pass}.vcf.gz` | yes, the `ANN` field, since 2026-11-17, when the run annotates with snpEff (the same database and arguments as the per-sample VCFs) |
+| The cohort tables of `index.html` and their CSVs (`sv_cohort_matrix_*.csv`, `cn_*.csv`) | **no gene column** yet: position, type and per-sample support or fold change only (the merged table that adds one is designed in `docs/dev-practices/merged_mutation_table.md`) |
 
 So to ask which genes a cohort-table SV or copy-number region touches, open the sample's page for that caller,
 or use the gene-model command of §2 on its coordinates.

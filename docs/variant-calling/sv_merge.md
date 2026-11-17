@@ -47,7 +47,7 @@ Published outputs (under `<outdir>/mutation_reports/data/`):
 
 | File | Producer | Content |
 |------|----------|---------|
-| `sv_cohort_merged_{union,union_pass}.vcf.gz` (+ `.tbi`) | `SVDB_MERGE_CALLERS` | **the SV cohort deliverable** — one record per event, one genotype column per sample, cross-caller provenance in INFO. Filenames are load-bearing: `generate_index.py` probes them for the download buttons |
+| `sv_cohort_merged_{union,union_pass}.vcf.gz` (+ `.tbi`) | `SVDB_MERGE_CALLERS`, then (when the run annotates) `SNPEFF_SV_COHORT` + `BGZIPTABIX_SV_COHORT`: since 2026-11-17 the published copy carries snpEff's `ANN`, same name; `BUILD_SV_MATRIX` reads the SVDB output | **the SV cohort deliverable** — one record per event, one genotype column per sample, cross-caller provenance in INFO. Filenames are load-bearing: `generate_index.py` probes them for the download buttons |
 | `sv_cohort_matrix_{union,union_pass}.csv` | `BUILD_SV_MATRIX` | the matrix (below) |
 | `sv_merge_inputs/<sample>.tiddit.vcf`, `sv_merge_inputs/<patient>.manta.vcf` | `COLLAPSE_SV_PAIRS` | the exact (union) merge inputs — re-merge by hand from these |
 | `sv_merge_inputs/sv_tiddit_cohort_{union,union_pass}.vcf.gz` | `SVDB_MERGE_TIDDIT` | TIDDIT across samples (the L1 layer) |

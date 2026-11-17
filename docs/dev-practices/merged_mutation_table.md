@@ -95,15 +95,17 @@ does not (per-caller support, the union / PASS choice) and move it into the row 
   SNV non-reference genotype with reads; SV any caller; CNV beyond the fold-change threshold. To confirm there.
 - **Brackets and breakpoint uncertainty:** bracket a gene only when the breakpoint, uncertainty included, lies inside
   it? Decide when building.
+- **A Methods sentence on the changed-window rows** (bin-level, small fold changes near 1 are often noise): reviewed
+  once the copy-number event is settled, not before (user, 2026-11-17).
 - **Page size:** measure when building; the SNV / InDel rows are the part of today's page that grows.
 
 ## 5. Build order
 
 1. Done 2026-11-17: the `/gene_synonym` fix of the GenBank builder.
-2. Pipeline: the snpEff task on the merged cohort SV VCF, and the run's GFF3 as an input of `GENERATE_INDEX`
-   (contract test).
-3. The merged table with SNV / InDel and SV rows, Class + Type, gene cell, sample cells, the SV row detail; the
-   template contract gains the rule "full list in the data, limit in the view".
+2. Done 2026-11-17: the snpEff task on the merged cohort SV VCFs (the published copies carry `ANN`, same names).
+3. The merged table with SNV / InDel and SV rows, Class + Type, gene cell, sample cells, the SV row detail, and the
+   run's GFF3 as an input of `GENERATE_INDEX` (for the whole / cut brackets, with its first use); the template
+   contract gains the rule "full list in the data, limit in the view".
 4. CNV rows and their detail, after the copy-number event is defined.
 5. Table controls (sort, sample column chooser, only mutations in selected samples), then the CSV export of the merged
    table.

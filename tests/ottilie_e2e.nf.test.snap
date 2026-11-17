@@ -1,7 +1,7 @@
 {
     "ottilie 2-sample: full ALE workflow + mutation report": {
         "content": [
-            157,
+            161,
             {
                 "BCFTOOLS_FILTER": {
                     "bcftools": 1.21
@@ -1296,7 +1296,17 @@
                 "samples/NODRUG-GM2_manta_report.html": "02e1b4c3327cf60c74fd0457d7a72eac",
                 "samples/NODRUG-GM2_tiddit_report.html": "3eefea510965d2f9b309dd369712bb13"
             },
-            "26684adf74b02e52116f36af97005b6d"
+            "26684adf74b02e52116f36af97005b6d",
+            {
+                "union": [
+                    107,
+                    106
+                ],
+                "union_pass": [
+                    45,
+                    44
+                ]
+            }
         ],
         "meta": {
             "nf-test": "0.9.3",

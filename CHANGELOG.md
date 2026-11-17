@@ -27,6 +27,15 @@
   transporter genes (SNQ2, YCF1, PDR15, YOR1, AUS1, PDR5, PDR10) among them; they stay in the *All bins CSV*.
   Decision and evidence: `docs/dev-practices/cn_event_definition.md` §5 (§5.8 for what was dropped).
 
+- **The merged cohort SV VCFs carry gene annotation (2026-11-17).** `mutation_reports/data/sv_cohort_merged_{union,union_pass}.vcf.gz`
+  now go through snpEff with the run's database and the per-sample arguments (`-nodownload -canon -v`) when the run
+  annotates, and the annotated copy is published under the same name; without snpEff they are published as before.
+  Two tasks per run (`SNPEFF_SV_COHORT`, `BGZIPTABIX_SV_COHORT`, one per view, so four). The SV matrix CSVs are
+  unchanged: they are built from the SVDB output. Annotating after the merge gives the same genes as the per-sample
+  files (`docs/dev-practices/cn_sv_gene_annotation.md` §2 item 7); the first consumer is the merged table of the
+  mutation report (`docs/dev-practices/merged_mutation_table.md`). The contract test pins the number of records and
+  of records with `ANN` per view.
+
 ### Fixed
 
 - **GenBank route: a gene without a `/gene` symbol was named by its `/gene_synonym` (2026-11-17).** snpEff

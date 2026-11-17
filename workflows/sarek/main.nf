@@ -1068,7 +1068,10 @@ workflow SAREK {
                 // The contig manifest of the --genbank route ([] on the pre-built route): its type column
                 // tells the index which contigs are multi-copy (mitochondrion, plasmid) and are therefore
                 // graded against the cohort median instead of 1. No manifest = no such contig.
-                contig_manifest
+                contig_manifest,
+                // The run's snpEff database, for the gene annotation of the merged cohort SV VCFs
+                snpeff_db ?: '',
+                snpeff_cache
             )
         }
 

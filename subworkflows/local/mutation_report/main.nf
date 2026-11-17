@@ -32,6 +32,8 @@ include { SVDB_MERGE as SVDB_MERGE_MANTA   } from '../../../modules/nf-core/svdb
 include { SVDB_MERGE as SVDB_MERGE_TIDDIT  } from '../../../modules/nf-core/svdb/merge/main'
 include { SVDB_MERGE as SVDB_MERGE_CALLERS } from '../../../modules/nf-core/svdb/merge/main'
 include { BUILD_SV_MATRIX    } from '../../../modules/local/build_sv_matrix/main'
+include { SNPEFF_SNPEFF as SNPEFF_SV_COHORT          } from '../../../modules/nf-core/snpeff/snpeff/main'
+include { TABIX_BGZIPTABIX as BGZIPTABIX_SV_COHORT } from '../../../modules/nf-core/tabix/bgziptabix/main'
 
 workflow MUTATION_REPORT {
     take:
@@ -53,6 +55,9 @@ workflow MUTATION_REPORT {
     contig_manifest     // channel: value path(contig_manifest.csv) on the --genbank route (GENBANK_REFERENCE),
                         //          [] on the pre-built route: there is no manifest, so the index grades every
                         //          contig, Mito included, against 1 (no name-list fallback; user decision 2026-11-09)
+    snpeff_db           // string:  the run's snpEff database name, or '' / null when snpEff does not run
+    snpeff_cache        // channel: [ meta, cache ] the run's snpEff cache (the one the per-sample VCFs were
+                        //          annotated with), or Channel.empty() when snpEff does not run
 
     main:
     versions = Channel.empty()
@@ -66,6 +71,8 @@ workflow MUTATION_REPORT {
     def has_manta           = tool_list.contains('manta')
     def has_tiddit          = tool_list.contains('tiddit')
     def has_haplotypecaller = tool_list.contains('haplotypecaller')
+    // The same test conf/modules/annotate.config and mutation_report.config apply, plus a database name
+    def has_snpeff          = (tool_list.contains('snpeff') || tool_list.contains('merge')) && snpeff_db
 
     if (!has_haplotypecaller) {
         log.warn "MUTATION_REPORT: haplotypecaller not in params.tools — " +
@@ -343,12 +350,26 @@ workflow MUTATION_REPORT {
         BUILD_SV_MATRIX(SVDB_MERGE_CALLERS.out.vcf, ch_matrix_samples, ch_fai)
         versions = versions.mix(BUILD_SV_MATRIX.out.versions)
 
+        // Gene annotation of the two cohort VCFs: snpEff with the run's database, the same image and
+        // arguments as the per-sample VCFs (annotating after the merge gives the same genes as before it,
+        // docs/dev-practices/cn_sv_gene_annotation.md §2 item 7). The annotated copy is the one published,
+        // under the same name; the matrix keeps reading the SVDB output, which ANN would not change.
+        // Without snpEff the SVDB output is published as before (conf/modules/mutation_report.config).
+        if (has_snpeff) {
+            SNPEFF_SV_COHORT(SVDB_MERGE_CALLERS.out.vcf, snpeff_db, snpeff_cache.first())
+            BGZIPTABIX_SV_COHORT(SNPEFF_SV_COHORT.out.vcf)
+            versions = versions.mix(SNPEFF_SV_COHORT.out.versions).mix(BGZIPTABIX_SV_COHORT.out.versions)
+            ch_sv_cohort_vcf = BGZIPTABIX_SV_COHORT.out.gz_tbi.flatMap { meta, vcf, tbi -> [ vcf, tbi ] }
+        } else {
+            ch_sv_cohort_vcf = SVDB_MERGE_CALLERS.out.vcf.map { meta, vcf -> vcf }
+                .mix(SVDB_MERGE_CALLERS.out.tbi.map { meta, tbi -> tbi })
+        }
+
         // Dashboard data: the two matrix CSVs + the two cohort VCFs (named
         // sv_cohort_merged_<mode>.vcf.gz — generate_index.py probes those names for the
         // "VCF" download buttons beside the ensemble SV table).
         ch_sv_data = BUILD_SV_MATRIX.out.csv
-            .mix(SVDB_MERGE_CALLERS.out.vcf.map { meta, vcf -> vcf })
-            .mix(SVDB_MERGE_CALLERS.out.tbi.map { meta, tbi -> tbi })
+            .mix(ch_sv_cohort_vcf)
             .collect()
     } else {
         ch_sv_data = Channel.empty()
