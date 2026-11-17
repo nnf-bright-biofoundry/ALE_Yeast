@@ -15,6 +15,9 @@ Options built (a "row" is one line of the would-be table; every sample gets the 
     A    union over samples of changed segments, .md.germline.call.cns (after CNVKit's ci merge)
     A0   the same from .md.cns (CBS segments, before the ci merge)
     A+   the union of A and A0 (changed segments from either file)
+    A+cn A+, but segments are joined only when they have the same integer copy number (from the segment's
+         log2: 0 below -1.1, 1 below the loss cut-off, else ceil(2 * 2^log2) above the gain cut-off, as
+         CNVKit does), not merely the same direction
     D    per evolved sample: changed .md.cns segments plus changed .md.bintest.cns bins outside them,
          minus what the parent carries in the same direction; union over evolved samples
     D2   D, but an event is kept only when the evolved sample's mean minus the parent's mean over it
@@ -23,6 +26,7 @@ Options built (a "row" is one line of the would-be table; every sample gets the 
 """
 import argparse
 import hashlib
+import math
 import sys
 from pathlib import Path
 
@@ -80,9 +84,17 @@ def union(intervals):
     return out
 
 
-def segment_events(ctx, s, key):
+def seg_cn(ctx, v):
+    if v < -1.1:
+        return 0
+    if v < ctx.loss:
+        return 1
+    return max(3, math.ceil(2 * 2 ** v))
+
+
+def segment_events(ctx, s, key, by_cn=False):
     df = ctx.seg[s][key]
-    return [(r.chromosome, r.start, r.end, ctx.direction(r.log2), f"{s}:seg")
+    return [(r.chromosome, r.start, r.end, seg_cn(ctx, r.log2) if by_cn else ctx.direction(r.log2), f"{s}:seg")
             for _, r in df.iterrows() if ctx.direction(r.log2) != 0]
 
 
@@ -126,13 +138,25 @@ def option_C(ctx):
     return rows
 
 
-def option_A(ctx, key):
+def option_A(ctx, key, by_cn=False):
     keys = key if isinstance(key, tuple) else (key,)
     ev = []
     for s in ctx.samples:
         for k in keys:
-            ev += segment_events(ctx, s, k)
+            ev += segment_events(ctx, s, k, by_cn)
     return [dict(ctx.row(c, a, b, ",".join(sorted(src))), dir=d) for c, a, b, d, src in union(ev)]
+
+
+def a_plus_inputs(ctx):
+    """The changed segments A+ starts from, per sample and file."""
+    print("sample\tfile\tchromosome\tstart\tend\tbins\tlog2\tfold_change\tdirection\tcn")
+    for s in ctx.samples:
+        for k in ("md.cns", "md.germline.call.cns"):
+            for _, r in ctx.seg[s][k].iterrows():
+                d = ctx.direction(r.log2)
+                if d:
+                    print(f"{s}\t{k}\t{r.chromosome}\t{r.start}\t{r.end}\t{r.probes}\t{r.log2:+.3f}"
+                          f"\t{2 ** r.log2:.2f}\t{'gain' if d > 0 else 'loss'}\t{seg_cn(ctx, r.log2)}")
 
 
 def option_D(ctx, relative=False):
@@ -239,7 +263,9 @@ def main():
     for name, fn in (("W", option_W), ("B", option_B), ("C", option_C),
                      ("A", lambda c: option_A(c, "md.germline.call.cns")),
                      ("A0", lambda c: option_A(c, "md.cns")),
-                     ("A+", lambda c: option_A(c, ("md.germline.call.cns", "md.cns"))), ("D", option_D),
+                     ("A+", lambda c: option_A(c, ("md.germline.call.cns", "md.cns"))),
+                     ("A+cn", lambda c: option_A(c, ("md.germline.call.cns", "md.cns"), by_cn=True)),
+                     ("D", option_D),
                      ("D2", lambda c: option_D(c, relative=True))):
         out[name] = summarise(ctx, name, fn(ctx), truth)
 
@@ -265,14 +291,20 @@ def main():
     def gene_names(r):
         return " ".join(g[3] for g in genes if g[0] == r.chromosome and g[1] < r.end and g[2] > r.start)
 
-    for name in ("A", "A0", "A+", "D", "D2"):
+    print("\n## 4. The changed segments A+ and A+cn start from (index rule)")
+    a_plus_inputs(ctx)
+
+    for name in ("A", "A0", "A+", "A+cn", "D", "D2"):
         print(f"\n## 3. Rows of option {name} (fold change per sample = 2^mean bin log2)")
         df = out[name]
-        print("chromosome\tstart\tend\tbins\tclass\tsource\t" + "\t".join(ctx.samples) + "\tgenes")
+        key = "cn" if name == "A+cn" else "direction"
+        print(f"chromosome\tstart\tend\tbins\t{key}\tclass\tsource\t" + "\t".join(ctx.samples) + "\tgenes")
         for _, r in df.iterrows():
             fc = "\t".join(f"{2 ** r[s]:.2f}" for s in ctx.samples)
             g = gene_names(r) if r.n_bins <= 4 else f"({r.n_bins} bins)"
-            print(f"{r.chromosome}\t{r.start}\t{r.end}\t{r.n_bins}\t{r['class']}\t{r.source}\t{fc}\t{g}")
+            dv = r.get("dir", "")
+            dv = "" if pd.isna(dv) else (int(dv) if key == "cn" else ("gain" if dv > 0 else "loss"))
+            print(f"{r.chromosome}\t{r.start}\t{r.end}\t{r.n_bins}\t{dv}\t{r['class']}\t{r.source}\t{fc}\t{g}")
 
 
 if __name__ == "__main__":

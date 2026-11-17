@@ -13,6 +13,7 @@ C	228	154	131	41	3	53	0	79	37	6 rows, largest 13/46 bins
 A	4	0	2	2	0	0	0	2	2	1 rows, largest 46/46 bins
 A0	5	0	3	2	0	0	0	3	3	1 rows, largest 46/46 bins
 A+	5	0	3	2	0	0	0	3	3	1 rows, largest 46/46 bins
+A+cn	10	0	3	7	0	0	0	3	3	1 rows, largest 46/46 bins
 D	30	22	30	0	0	0	0	4	15	1 rows, largest 46/46 bins
 D2	46	40	26	20	0	0	0	3	13	1 rows, largest 46/46 bins
 
@@ -34,107 +35,136 @@ A+[cnvkit_tumour (-0.25, 0.2)]	7	0	6	0	1	0	0	6	6	1 rows, largest 46/46 bins
 D[cnvkit_tumour (-0.25, 0.2)]	27	19	26	1	0	0	0	6	14	1 rows, largest 46/46 bins
 D2[cnvkit_tumour (-0.25, 0.2)]	61	49	25	36	0	0	0	6	14	1 rows, largest 46/46 bins
 
+## 4. The changed segments A+ and A+cn start from (index rule)
+sample	file	chromosome	start	end	bins	log2	fold_change	direction	cn
+CBR110-15-R3a	md.cns	I	0	230218	46	+0.358	1.28	gain	3
+CBR110-15-R3a	md.cns	IX	389900	439888	10	+0.353	1.28	gain	3
+CBR110-15-R3a	md.cns	XII	449240	469206	4	+4.805	27.95	gain	56
+CBR110-15-R3a	md.cns	XIII	0	54966	11	+0.348	1.27	gain	3
+CBR110-15-R3a	md.germline.call.cns	I	0	230218	46	+0.358	1.28	gain	3
+CBR110-15-R3a	md.germline.call.cns	IX	389900	439888	10	+0.353	1.28	gain	3
+Carmaphycin-R9-2	md.cns	XII	449240	469206	4	+5.038	32.86	gain	66
+Carmaphycin-R9-2	md.cns	XII	469206	494164	5	+0.630	1.55	gain	4
+Carmaphycin-R9-2	md.cns	XII	1063202	1078177	3	+0.772	1.71	gain	4
+Carmaphycin-R9-2	md.germline.call.cns	XII	449240	494164	9	+2.589	6.02	gain	13
+Carmaphycin-R9-2	md.germline.call.cns	XII	1063202	1078177	3	+0.772	1.71	gain	4
+Doxorubicin16-R2b	md.cns	XII	449240	469206	4	+4.944	30.78	gain	62
+NODRUG-GM2	md.cns	XII	449240	469206	4	+5.725	52.90	gain	106
+
 ## 3. Rows of option A (fold change per sample = 2^mean bin log2)
-chromosome	start	end	bins	class	source	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2	genes
-I	0	230218	46	evolved	CBR110-15-R3a:seg	1.28	1.02	1.01	1.00	(46 bins)
-IX	389900	439888	10	evolved	CBR110-15-R3a:seg	1.28	1.09	1.08	1.03	(10 bins)
-XII	449240	494164	9	parent	Carmaphycin-R9-2:seg	5.53	6.02	6.02	7.17	(9 bins)
-XII	1063202	1078177	3	parent	Carmaphycin-R9-2:seg	1.78	1.71	1.54	1.53	PAU4    BSC3 YRF1-4   YRF1-5 
+chromosome	start	end	bins	direction	class	source	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2	genes
+I	0	230218	46	gain	evolved	CBR110-15-R3a:seg	1.28	1.02	1.01	1.00	(46 bins)
+IX	389900	439888	10	gain	evolved	CBR110-15-R3a:seg	1.28	1.09	1.08	1.03	(10 bins)
+XII	449240	494164	9	gain	parent	Carmaphycin-R9-2:seg	5.53	6.02	6.02	7.17	(9 bins)
+XII	1063202	1078177	3	gain	parent	Carmaphycin-R9-2:seg	1.78	1.71	1.54	1.53	PAU4    BSC3 YRF1-4   YRF1-5 
 
 ## 3. Rows of option A0 (fold change per sample = 2^mean bin log2)
-chromosome	start	end	bins	class	source	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2	genes
-I	0	230218	46	evolved	CBR110-15-R3a:seg	1.28	1.02	1.01	1.00	(46 bins)
-IX	389900	439888	10	evolved	CBR110-15-R3a:seg	1.28	1.09	1.08	1.03	(10 bins)
-XII	449240	494164	9	parent	CBR110-15-R3a:seg,Carmaphycin-R9-2:seg,Doxorubicin16-R2b:seg,NODRUG-GM2:seg	5.53	6.02	6.02	7.17	(9 bins)
-XII	1063202	1078177	3	parent	Carmaphycin-R9-2:seg	1.78	1.71	1.54	1.53	PAU4    BSC3 YRF1-4   YRF1-5 
-XIII	0	54966	11	evolved	CBR110-15-R3a:seg	1.27	1.08	1.07	1.06	(11 bins)
+chromosome	start	end	bins	direction	class	source	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2	genes
+I	0	230218	46	gain	evolved	CBR110-15-R3a:seg	1.28	1.02	1.01	1.00	(46 bins)
+IX	389900	439888	10	gain	evolved	CBR110-15-R3a:seg	1.28	1.09	1.08	1.03	(10 bins)
+XII	449240	494164	9	gain	parent	CBR110-15-R3a:seg,Carmaphycin-R9-2:seg,Doxorubicin16-R2b:seg,NODRUG-GM2:seg	5.53	6.02	6.02	7.17	(9 bins)
+XII	1063202	1078177	3	gain	parent	Carmaphycin-R9-2:seg	1.78	1.71	1.54	1.53	PAU4    BSC3 YRF1-4   YRF1-5 
+XIII	0	54966	11	gain	evolved	CBR110-15-R3a:seg	1.27	1.08	1.07	1.06	(11 bins)
 
 ## 3. Rows of option A+ (fold change per sample = 2^mean bin log2)
-chromosome	start	end	bins	class	source	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2	genes
-I	0	230218	46	evolved	CBR110-15-R3a:seg	1.28	1.02	1.01	1.00	(46 bins)
-IX	389900	439888	10	evolved	CBR110-15-R3a:seg	1.28	1.09	1.08	1.03	(10 bins)
-XII	449240	494164	9	parent	CBR110-15-R3a:seg,Carmaphycin-R9-2:seg,Doxorubicin16-R2b:seg,NODRUG-GM2:seg	5.53	6.02	6.02	7.17	(9 bins)
-XII	1063202	1078177	3	parent	Carmaphycin-R9-2:seg	1.78	1.71	1.54	1.53	PAU4    BSC3 YRF1-4   YRF1-5 
-XIII	0	54966	11	evolved	CBR110-15-R3a:seg	1.27	1.08	1.07	1.06	(11 bins)
+chromosome	start	end	bins	direction	class	source	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2	genes
+I	0	230218	46	gain	evolved	CBR110-15-R3a:seg	1.28	1.02	1.01	1.00	(46 bins)
+IX	389900	439888	10	gain	evolved	CBR110-15-R3a:seg	1.28	1.09	1.08	1.03	(10 bins)
+XII	449240	494164	9	gain	parent	CBR110-15-R3a:seg,Carmaphycin-R9-2:seg,Doxorubicin16-R2b:seg,NODRUG-GM2:seg	5.53	6.02	6.02	7.17	(9 bins)
+XII	1063202	1078177	3	gain	parent	Carmaphycin-R9-2:seg	1.78	1.71	1.54	1.53	PAU4    BSC3 YRF1-4   YRF1-5 
+XIII	0	54966	11	gain	evolved	CBR110-15-R3a:seg	1.27	1.08	1.07	1.06	(11 bins)
+
+## 3. Rows of option A+cn (fold change per sample = 2^mean bin log2)
+chromosome	start	end	bins	cn	class	source	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2	genes
+I	0	230218	46	3	evolved	CBR110-15-R3a:seg	1.28	1.02	1.01	1.00	(46 bins)
+IX	389900	439888	10	3	evolved	CBR110-15-R3a:seg	1.28	1.09	1.08	1.03	(10 bins)
+XII	449240	494164	9	13	parent	Carmaphycin-R9-2:seg	5.53	6.02	6.02	7.17	(9 bins)
+XII	449240	469206	4	56	parent	CBR110-15-R3a:seg	27.95	32.86	30.78	52.90	  TAR1    
+XII	449240	469206	4	62	parent	Doxorubicin16-R2b:seg	27.95	32.86	30.78	52.90	  TAR1    
+XII	449240	469206	4	66	parent	Carmaphycin-R9-2:seg	27.95	32.86	30.78	52.90	  TAR1    
+XII	449240	469206	4	106	parent	NODRUG-GM2:seg	27.95	32.86	30.78	52.90	  TAR1    
+XII	469206	494164	5	4	parent	Carmaphycin-R9-2:seg	1.51	1.55	1.63	1.45	(5 bins)
+XII	1063202	1078177	3	4	parent	Carmaphycin-R9-2:seg	1.78	1.71	1.54	1.53	PAU4    BSC3 YRF1-4   YRF1-5 
+XIII	0	54966	11	3	evolved	CBR110-15-R3a:seg	1.27	1.08	1.07	1.06	(11 bins)
 
 ## 3. Rows of option D (fold change per sample = 2^mean bin log2)
-chromosome	start	end	bins	class	source	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2	genes
-I	0	230218	46	evolved	CBR110-15-R3a:seg,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.28	1.02	1.01	1.00	(46 bins)
-V	441434	451466	2	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.46	1.41	1.45	1.17	   RTR1
-V	491596	496613	1	evolved	Carmaphycin-R9-2:bin	1.35	1.41	1.39	1.14	 BUR6
-II	4988	9977	1	evolved	Carmaphycin-R9-2:bin	1.58	1.43	1.13	1.05	  PAU9   MIX23
-III	0	5025	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	2.43	1.81	1.31	1.16	
-III	135694	140720	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	0.66	0.63	0.69	0.77	ADP1 PGK1  POL4
-III	306568	316620	2	evolved	Doxorubicin16-R2b:bin	1.40	1.22	0.09	1.02	 PAU3 ADH7 RDS1 AAD3 
-IV	0	5006	1	evolved	Carmaphycin-R9-2:bin	1.60	1.38	1.00	1.07	COS7 
-IV	876105	886118	2	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.46	1.37	1.42	1.12	GCD6
-IX	389900	439888	10	evolved	CBR110-15-R3a:seg	1.28	1.09	1.08	1.03	(10 bins)
-VII	0	5004	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.81	1.40	1.13	1.05	COS12
-VII	565487	570491	1	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.60	1.41	1.47	1.08	
-VII	815702	820707	1	evolved	Carmaphycin-R9-2:bin	1.54	1.43	1.39	1.10	
-VIII	0	4979	1	evolved	Doxorubicin16-R2b:bin	1.31	1.34	0.61	1.19	  
-VIII	542726	547705	1	evolved	Carmaphycin-R9-2:bin	1.36	1.44	1.41	1.23	
-XI	646761	651775	1	evolved	CBR110-15-R3a:bin	1.60	1.33	1.32	0.93	FLO10
-XI	661802	666816	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.72	1.50	1.15	1.04	GEX2
-XII	9983	14974	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.60	1.40	1.07	1.14	 PAU18 AYT1
-XII	214637	219628	1	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.41	1.39	1.40	1.07	
-XII	648902	653894	1	evolved	Carmaphycin-R9-2:bin	1.54	1.46	1.58	1.17	HAP1
-XII	668869	673860	1	evolved	Doxorubicin16-R2b:bin	0.73	0.80	0.75	1.04	YPT6 TMA7 RED1 RPS28B 
-XIII	0	54966	11	evolved	CBR110-15-R3a:seg	1.27	1.08	1.07	1.06	(11 bins)
-XIV	194834	199830	1	evolved	CBR110-15-R3a:bin	0.57	0.78	0.80	0.90	ATG2 ZWF1 NAR1
-XIV	519558	524553	1	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.47	1.45	1.57	1.14	
-XIV	779337	784333	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.94	1.59	1.10	1.07	COS10  PAU6 
-XV	0	5005	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.81	1.51	1.06	1.06	  AAD15 
-XV	595704	600710	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.68	1.52	1.63	1.20	
-XV	971148	976154	1	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.45	1.41	1.45	1.08	
-XVI	54888	64867	2	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.66	1.46	1.49	1.19	THI21 
-XVI	843279	853259	2	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.58	1.47	1.47	1.22	CUR1
+chromosome	start	end	bins	direction	class	source	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2	genes
+I	0	230218	46	gain	evolved	CBR110-15-R3a:seg,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.28	1.02	1.01	1.00	(46 bins)
+V	441434	451466	2	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.46	1.41	1.45	1.17	   RTR1
+V	491596	496613	1	gain	evolved	Carmaphycin-R9-2:bin	1.35	1.41	1.39	1.14	 BUR6
+II	4988	9977	1	gain	evolved	Carmaphycin-R9-2:bin	1.58	1.43	1.13	1.05	  PAU9   MIX23
+III	0	5025	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	2.43	1.81	1.31	1.16	
+III	135694	140720	1	loss	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	0.66	0.63	0.69	0.77	ADP1 PGK1  POL4
+III	306568	316620	2	loss	evolved	Doxorubicin16-R2b:bin	1.40	1.22	0.09	1.02	 PAU3 ADH7 RDS1 AAD3 
+IV	0	5006	1	gain	evolved	Carmaphycin-R9-2:bin	1.60	1.38	1.00	1.07	COS7 
+IV	876105	886118	2	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.46	1.37	1.42	1.12	GCD6
+IX	389900	439888	10	gain	evolved	CBR110-15-R3a:seg	1.28	1.09	1.08	1.03	(10 bins)
+VII	0	5004	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.81	1.40	1.13	1.05	COS12
+VII	565487	570491	1	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.60	1.41	1.47	1.08	
+VII	815702	820707	1	gain	evolved	Carmaphycin-R9-2:bin	1.54	1.43	1.39	1.10	
+VIII	0	4979	1	loss	evolved	Doxorubicin16-R2b:bin	1.31	1.34	0.61	1.19	  
+VIII	542726	547705	1	gain	evolved	Carmaphycin-R9-2:bin	1.36	1.44	1.41	1.23	
+XI	646761	651775	1	gain	evolved	CBR110-15-R3a:bin	1.60	1.33	1.32	0.93	FLO10
+XI	661802	666816	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.72	1.50	1.15	1.04	GEX2
+XII	9983	14974	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.60	1.40	1.07	1.14	 PAU18 AYT1
+XII	214637	219628	1	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.41	1.39	1.40	1.07	
+XII	648902	653894	1	gain	evolved	Carmaphycin-R9-2:bin	1.54	1.46	1.58	1.17	HAP1
+XII	668869	673860	1	loss	evolved	Doxorubicin16-R2b:bin	0.73	0.80	0.75	1.04	YPT6 TMA7 RED1 RPS28B 
+XIII	0	54966	11	gain	evolved	CBR110-15-R3a:seg	1.27	1.08	1.07	1.06	(11 bins)
+XIV	194834	199830	1	loss	evolved	CBR110-15-R3a:bin	0.57	0.78	0.80	0.90	ATG2 ZWF1 NAR1
+XIV	519558	524553	1	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.47	1.45	1.57	1.14	
+XIV	779337	784333	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.94	1.59	1.10	1.07	COS10  PAU6 
+XV	0	5005	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.81	1.51	1.06	1.06	  AAD15 
+XV	595704	600710	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.68	1.52	1.63	1.20	
+XV	971148	976154	1	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.45	1.41	1.45	1.08	
+XVI	54888	64867	2	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.66	1.46	1.49	1.19	THI21 
+XVI	843279	853259	2	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.58	1.47	1.47	1.22	CUR1
 
 ## 3. Rows of option D2 (fold change per sample = 2^mean bin log2)
-chromosome	start	end	bins	class	source	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2	genes
-X	475478	480483	1	parent	CBR110-15-R3a:bin,Doxorubicin16-R2b:bin	1.67	1.58	1.61	1.31	
-I	0	230218	46	evolved	CBR110-15-R3a:seg,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.28	1.02	1.01	1.00	(46 bins)
-V	446450	451466	1	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.59	1.44	1.59	1.11	 RTR1
-V	491596	496613	1	evolved	Carmaphycin-R9-2:bin	1.35	1.41	1.39	1.14	 BUR6
-II	4988	9977	1	evolved	Carmaphycin-R9-2:bin	1.58	1.43	1.13	1.05	  PAU9   MIX23
-III	0	5025	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	2.43	1.81	1.31	1.16	
-III	306568	316620	2	evolved	Doxorubicin16-R2b:bin	1.40	1.22	0.09	1.02	 PAU3 ADH7 RDS1 AAD3 
-IV	0	5006	1	evolved	Carmaphycin-R9-2:bin	1.60	1.38	1.00	1.07	COS7 
-IV	645814	650821	1	parent	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.66	1.57	1.67	1.24	
-IV	720909	725915	1	parent	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	0.27	0.29	0.25	0.41	 YCF1
-IV	876105	886118	2	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.46	1.37	1.42	1.12	GCD6
-IV	986244	991250	1	parent	CBR110-15-R3a:bin,Doxorubicin16-R2b:bin	1.75	1.61	1.67	1.32	
-IV	1096383	1101389	1	parent	CBR110-15-R3a:bin,Doxorubicin16-R2b:bin	1.72	1.58	1.64	1.28	
-IV	1206522	1211528	1	parent	CBR110-15-R3a:bin	1.75	1.63	1.63	1.36	
-IV	1521920	1526926	1	parent	CBR110-15-R3a:bin	1.69	1.45	1.30	1.28	PAU10   YRF1-1
-IX	389900	439888	10	evolved	CBR110-15-R3a:seg	1.28	1.09	1.08	1.03	(10 bins)
-VII	0	5004	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.81	1.40	1.13	1.05	COS12
-VII	535461	540465	1	parent	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.84	1.66	1.70	1.34	
-VII	565487	570491	1	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.60	1.41	1.47	1.08	
-VII	815702	820707	1	evolved	Carmaphycin-R9-2:bin	1.54	1.43	1.39	1.10	
-VII	1050905	1055909	1	parent	Carmaphycin-R9-2:bin	0.36	0.30	0.33	0.41	PXR1 YOR1
-VIII	0	4979	1	evolved	Doxorubicin16-R2b:bin	1.31	1.34	0.61	1.19	  
-XI	646761	651775	1	evolved	CBR110-15-R3a:bin	1.60	1.33	1.32	0.93	FLO10
-XI	651775	656788	1	parent	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	0.15	0.20	0.14	0.27	NFT1
-XI	661802	666816	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.72	1.50	1.15	1.04	GEX2
-XII	9983	14974	1	evolved	CBR110-15-R3a:bin	1.60	1.40	1.07	1.14	 PAU18 AYT1
-XII	114805	119797	1	parent	CBR110-15-R3a:bin,Doxorubicin16-R2b:bin	0.24	0.28	0.23	0.33	BPT1
-XII	214637	219628	1	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.41	1.39	1.40	1.07	
-XII	593995	598987	1	parent	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.79	1.67	1.77	1.32	
-XII	648902	653894	1	evolved	Carmaphycin-R9-2:bin	1.54	1.46	1.58	1.17	HAP1
-XII	668869	673860	1	evolved	Doxorubicin16-R2b:bin	0.73	0.80	0.75	1.04	YPT6 TMA7 RED1 RPS28B 
-XIII	184886	189883	1	parent	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.82	1.72	1.80	1.38	
-XIII	194880	199876	1	parent	Doxorubicin16-R2b:bin	1.60	1.46	1.58	1.23	VPS71
-XIII	374769	379766	1	parent	CBR110-15-R3a:bin	1.67	1.57	1.58	1.30	FAR3
-XIV	194834	199830	1	evolved	CBR110-15-R3a:bin	0.57	0.78	0.80	0.90	ATG2 ZWF1 NAR1
-XIV	519558	524553	1	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.47	1.45	1.57	1.14	
-XIV	764349	769345	1	parent	Doxorubicin16-R2b:bin	0.20	0.18	0.16	0.21	PDR18
-XIV	779337	784333	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.94	1.59	1.10	1.07	COS10  PAU6 
-XV	0	5005	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.81	1.51	1.06	1.06	  AAD15 
-XV	350414	355420	1	parent	CBR110-15-R3a:bin,Doxorubicin16-R2b:bin	0.22	0.25	0.19	0.30	AUS1
-XV	595704	600710	1	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.68	1.52	1.63	1.20	
-XV	971148	976154	1	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.45	1.41	1.45	1.08	
-XV	1081279	1086285	1	parent	CBR110-15-R3a:bin	1.79	1.49	1.53	1.27	ERR1 PAU21  YRF1-8
-XVI	54888	64867	2	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.66	1.46	1.49	1.19	THI21 
-XVI	444094	449083	1	parent	Doxorubicin16-R2b:bin	0.25	0.28	0.24	0.32	GRX5 PDR12
-XVI	848269	858249	2	parent	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.58	1.50	1.53	1.26	KRE6
+chromosome	start	end	bins	direction	class	source	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2	genes
+X	475478	480483	1	gain	parent	CBR110-15-R3a:bin,Doxorubicin16-R2b:bin	1.67	1.58	1.61	1.31	
+I	0	230218	46	gain	evolved	CBR110-15-R3a:seg,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.28	1.02	1.01	1.00	(46 bins)
+V	446450	451466	1	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.59	1.44	1.59	1.11	 RTR1
+V	491596	496613	1	gain	evolved	Carmaphycin-R9-2:bin	1.35	1.41	1.39	1.14	 BUR6
+II	4988	9977	1	gain	evolved	Carmaphycin-R9-2:bin	1.58	1.43	1.13	1.05	  PAU9   MIX23
+III	0	5025	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	2.43	1.81	1.31	1.16	
+III	306568	316620	2	loss	evolved	Doxorubicin16-R2b:bin	1.40	1.22	0.09	1.02	 PAU3 ADH7 RDS1 AAD3 
+IV	0	5006	1	gain	evolved	Carmaphycin-R9-2:bin	1.60	1.38	1.00	1.07	COS7 
+IV	645814	650821	1	gain	parent	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.66	1.57	1.67	1.24	
+IV	720909	725915	1	loss	parent	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	0.27	0.29	0.25	0.41	 YCF1
+IV	876105	886118	2	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.46	1.37	1.42	1.12	GCD6
+IV	986244	991250	1	gain	parent	CBR110-15-R3a:bin,Doxorubicin16-R2b:bin	1.75	1.61	1.67	1.32	
+IV	1096383	1101389	1	gain	parent	CBR110-15-R3a:bin,Doxorubicin16-R2b:bin	1.72	1.58	1.64	1.28	
+IV	1206522	1211528	1	gain	parent	CBR110-15-R3a:bin	1.75	1.63	1.63	1.36	
+IV	1521920	1526926	1	gain	parent	CBR110-15-R3a:bin	1.69	1.45	1.30	1.28	PAU10   YRF1-1
+IX	389900	439888	10	gain	evolved	CBR110-15-R3a:seg	1.28	1.09	1.08	1.03	(10 bins)
+VII	0	5004	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.81	1.40	1.13	1.05	COS12
+VII	535461	540465	1	gain	parent	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.84	1.66	1.70	1.34	
+VII	565487	570491	1	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.60	1.41	1.47	1.08	
+VII	815702	820707	1	gain	evolved	Carmaphycin-R9-2:bin	1.54	1.43	1.39	1.10	
+VII	1050905	1055909	1	loss	parent	Carmaphycin-R9-2:bin	0.36	0.30	0.33	0.41	PXR1 YOR1
+VIII	0	4979	1	loss	evolved	Doxorubicin16-R2b:bin	1.31	1.34	0.61	1.19	  
+XI	646761	651775	1	gain	evolved	CBR110-15-R3a:bin	1.60	1.33	1.32	0.93	FLO10
+XI	651775	656788	1	loss	parent	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	0.15	0.20	0.14	0.27	NFT1
+XI	661802	666816	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.72	1.50	1.15	1.04	GEX2
+XII	9983	14974	1	gain	evolved	CBR110-15-R3a:bin	1.60	1.40	1.07	1.14	 PAU18 AYT1
+XII	114805	119797	1	loss	parent	CBR110-15-R3a:bin,Doxorubicin16-R2b:bin	0.24	0.28	0.23	0.33	BPT1
+XII	214637	219628	1	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.41	1.39	1.40	1.07	
+XII	593995	598987	1	gain	parent	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.79	1.67	1.77	1.32	
+XII	648902	653894	1	gain	evolved	Carmaphycin-R9-2:bin	1.54	1.46	1.58	1.17	HAP1
+XII	668869	673860	1	loss	evolved	Doxorubicin16-R2b:bin	0.73	0.80	0.75	1.04	YPT6 TMA7 RED1 RPS28B 
+XIII	184886	189883	1	gain	parent	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.82	1.72	1.80	1.38	
+XIII	194880	199876	1	gain	parent	Doxorubicin16-R2b:bin	1.60	1.46	1.58	1.23	VPS71
+XIII	374769	379766	1	gain	parent	CBR110-15-R3a:bin	1.67	1.57	1.58	1.30	FAR3
+XIV	194834	199830	1	loss	evolved	CBR110-15-R3a:bin	0.57	0.78	0.80	0.90	ATG2 ZWF1 NAR1
+XIV	519558	524553	1	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.47	1.45	1.57	1.14	
+XIV	764349	769345	1	loss	parent	Doxorubicin16-R2b:bin	0.20	0.18	0.16	0.21	PDR18
+XIV	779337	784333	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.94	1.59	1.10	1.07	COS10  PAU6 
+XV	0	5005	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin	1.81	1.51	1.06	1.06	  AAD15 
+XV	350414	355420	1	loss	parent	CBR110-15-R3a:bin,Doxorubicin16-R2b:bin	0.22	0.25	0.19	0.30	AUS1
+XV	595704	600710	1	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.68	1.52	1.63	1.20	
+XV	971148	976154	1	gain	evolved	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.45	1.41	1.45	1.08	
+XV	1081279	1086285	1	gain	parent	CBR110-15-R3a:bin	1.79	1.49	1.53	1.27	ERR1 PAU21  YRF1-8
+XVI	54888	64867	2	gain	evolved	CBR110-15-R3a:bin,Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.66	1.46	1.49	1.19	THI21 
+XVI	444094	449083	1	loss	parent	Doxorubicin16-R2b:bin	0.25	0.28	0.24	0.32	GRX5 PDR12
+XVI	848269	858249	2	gain	parent	Carmaphycin-R9-2:bin,Doxorubicin16-R2b:bin	1.58	1.50	1.53	1.26	KRE6
