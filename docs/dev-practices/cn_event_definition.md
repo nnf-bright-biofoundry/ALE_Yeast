@@ -405,6 +405,7 @@ changed the same way (strain background, §2.6).
 | **A** | union over samples of changed segments, same direction joined (option a) | `.md.germline.call.cns` |
 | **A0** | the same | `.md.cns` (CBS, before the `ci` merge) |
 | **A+** | the same, a segment counts when it is changed in **either** file | both |
+| **A+cn** | A+, but segments are joined only when their integer copy number is equal (`ceil(2 * 2^log2)` above the gain cut-off, as CNVKit), not merely their direction | both |
 | **D** | per evolved sample: changed `.md.cns` segments plus changed `.md.bintest.cns` bins outside them, minus what the parent carries the same way; union over evolved samples | `.md.cns`, `.md.bintest.cns`, bins |
 | **D2** | D with the parent test made relative (evolved minus parent must pass the rule) | same |
 
@@ -418,6 +419,7 @@ changed the same way (strain background, §2.6).
 | A | 4 | 0 | 2 | 2 | 2 | 1 | 1 | **1 row / 1 row** |
 | A0 | 5 | 0 | 3 | 3 | 2 | 2 | 2 | 1 row / 2 pieces |
 | **A+** | **5** | 0 | **3** | 3 | 2 | **1** | **1** | **1 row / 1 row** |
+| A+cn | 10 | 0 | 3 | 3 | 7 | 1 | 1 | 1 row / 1 row |
 | D | 30 | 22 | 30 | 4 | 0 | 9 | 9 | 1 row / 2 pieces |
 | D2 | 46 | 40 | 26 | 3 | 20 | 14 | 9 | 1 row / 2 pieces |
 
@@ -432,6 +434,13 @@ What a user would see:
   ±0.3 rule.
 - **A** loses the XIII left end (swallowed by the `ci` merge, §2.1); **A0** cuts the test set's chr I in two
   (the +0.20 middle, §3.2). A+ keeps what each gets right.
+- **A+cn** (asked 2026-11-17) gives the same 3 evolved rows on the pilot and the same 1 row on the test set:
+  every changed segment of an evolved clone is a single-copy gain (`cn` 3), so equal copy number and equal
+  direction coincide. It differs only at the rDNA, which it splits into 7 overlapping rows, one per copy
+  number (4, 13, 56, 62, 66, 106): at high copy the integer copy number follows the noise of the fold
+  change (28 vs 33 vs 53), so the four samples' rDNA never agree, and rows from different samples cover
+  the same bins. Strict copy-number matching therefore costs nothing on single-copy events and breaks
+  multi-copy ones; joining by direction and showing each sample's fold change on the row avoids both.
 - **D** adds single bins to A+. Of its 30 pilot rows only 4 are changed in one clone (I, IX, XIII and the
   bin XIV:194,834-199,830, CBR110 0.57); the other 26 are bins at fold 1.4 to 1.8 shared by two or three
   clones, 15 of them within 20 kb of a chromosome end: the evolved libraries' profile of §2.6. On the test set
