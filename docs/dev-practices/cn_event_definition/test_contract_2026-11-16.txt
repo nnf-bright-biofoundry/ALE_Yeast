@@ -71,6 +71,22 @@ CBR110-15-R3a I: Whole Chromosome Duplication
   no sample changed: 17
   parent and every evolved sample, same direction: 14
 
+  Windows the parent carries, with the genes they overlap (GFF3 'gene' features):
+  IV:465587-470593 (-4.01 -3.72) SNQ2
+  IV:720909-730922 (-1.36 -0.99)  YCF1 VPS61 RGP1 HPR1
+  IV:1096383-1101389 (+0.68 +0.39) -
+  IV:1206522-1211528 (+0.68 +0.52) -
+  IV:1276610-1286623 (-1.15 -0.91) RPB7 MRP20 PDR15  TRS120
+  IV:1511907-1531933 (+0.69 +0.33) FDC1 IRC4  PAU10   YRF1-1 
+  VII:535461-545470 (+0.59 +0.30) MSP1 ERV1
+  VII:1050905-1060914 (-0.99 -0.92) PXR1 YOR1 BGL2  ERV29
+  XV:115136-125148 (+0.58 +0.38) WSC3 NDJ1 ITR2
+  XV:190225-195230 (-0.94 -1.03)  DSC2 THP1
+  XV:345408-355420 (-1.26 -1.02) TIR4 TIR2 AUS1
+  XV:610722-625740 (-0.79 -0.85) SMP3 MRPL23 RPB2 ATG40 PDR5 SLP1
+  XV:931101-936107 (-2.80 -2.82) PDR10
+  XV:1081279-1091291 (+0.92 +0.62) ERR1 PAU21  YRF1-8 
+
   Pearson correlation of bin log2 between samples (all bins):
                  CBR110-15-R3a  NODRUG-GM2
   CBR110-15-R3a          1.000       0.799

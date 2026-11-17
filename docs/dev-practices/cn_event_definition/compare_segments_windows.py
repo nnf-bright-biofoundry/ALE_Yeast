@@ -6,7 +6,7 @@ outdir, writes a plain-text report to stdout. Nothing here is used by the pipeli
 
 Usage:
     python compare_segments_windows.py --outdir <outdir> [--truth <pilot_truth_set.csv>]
-        [--region XV:705835-715846 ...] [--parent NODRUG-GM2]
+        [--region XV:705835-715846 ...] [--parent NODRUG-GM2] [--gff3 <S288C_R64.gff3>]
 
 Inputs read from <outdir>:
     variant_calling/cnvkit/<sample>/<sample>.md.cns, .md.call.cns, .md.germline.call.cns, .md.bintest.cns
@@ -48,6 +48,7 @@ def main():
     ap.add_argument("--truth")
     ap.add_argument("--region", action="append", default=[])
     ap.add_argument("--parent", help="parent (unevolved) sample: count windows shared with it")
+    ap.add_argument("--gff3", help="name the genes under the windows the parent carries")
     a = ap.parse_args()
     out = Path(a.outdir)
     data = out / "mutation_reports/data"
@@ -259,6 +260,20 @@ def main():
             coll.loc[_, "carried_by"] = c
         for c, n in sorted(cats.items(), key=lambda x: -x[1]):
             pr(f"  {c}: {n}")
+        if a.gff3:
+            genes = []
+            with open(a.gff3) as fh:
+                for line in fh:
+                    f = line.rstrip("\n").split("\t")
+                    if len(f) == 9 and f[2] == "gene":
+                        name = next((x[5:] for x in f[8].split(";") if x.startswith("Name=")), "")
+                        genes.append((f[0], int(f[3]) - 1, int(f[4]), name))
+            pr("\n  Windows the parent carries, with the genes they overlap (GFF3 'gene' features):")
+            for _, r in coll[coll.carried_by.str.startswith("parent")].iterrows():
+                names = [g[3] for g in genes if g[0] == r.chromosome and g[1] < r.end and g[2] > r.start]
+                vals = " ".join(f"{r[c]:+.2f}" for c in l2)
+                pr(f"  {r.chromosome}:{r.start}-{r.end} ({vals}) {' '.join(names) or '-'}")
+
         # bin-level similarity between samples, all bins of cn_cohort_full.csv
         pr("\n  Pearson correlation of bin log2 between samples (all bins):")
         corr = full[l2].corr()
