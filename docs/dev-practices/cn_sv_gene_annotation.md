@@ -96,7 +96,7 @@ Script: [`cn_sv_gene_annotation/measure_cn_gene_overlap.py`](cn_sv_gene_annotati
 `cn_cohort_collapsed.csv` (221 windows) and the report GFF3. A window is "changed" by the index's own rule (any
 sample with log2 below -0.4 or above 0.3): 167 windows, the number on the index card.
 
-| | Changed windows (167) | Runs of adjacent changed windows (49) |
+| | Changed windows (167) | Runs of consecutive changed windows, gaps allowed (49) |
 |---|---|---|
 | Span | median 5.0 kb, max 65 kb | median 80 kb, max 534 kb |
 | Genes overlapped | median 4, max 48 | median 42, max 350 |
@@ -110,7 +110,9 @@ that a gene is half duplicated. And as soon as windows are joined into events, t
 median of 42, up to 350): a row needs a count and a few names, with the full list elsewhere.
 
 The 167 include many windows that cross the threshold in one sample by a small margin; they are the rows the
-index shows today, not 167 biological events.
+index shows today, not 167 biological events. Decided 2026-11-18: the report's copy-number rows become
+"changed regions" built from CNVKit's segments ([`cn_event_definition.md` §5](cn_event_definition.md)); the
+counts here are per window and are re-measured on regions when those are built.
 
 ### 3.2 CNVKit's own gene naming and `genemetrics`
 

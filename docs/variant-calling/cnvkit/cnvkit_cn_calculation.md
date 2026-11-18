@@ -61,8 +61,9 @@ The two segment sources come from CNVKit being called twice (a sarek design poin
 - **`.md.call.cns`** (sensitive): `cnvkit.py batch`'s internal call — re-centered log2, retains all
   segments, includes `p_ttest` for user-controlled filtering. Best for mixed-population/mosaic ALE
   samples where weak subclonal signals matter.
-- **`.md.germline.call.cns`** (stringent): the separate `CNVKIT_CALL --filter ci` step — CI-filtered
-  (ambiguous segments reset to baseline), matches the exported VCF. Best for clonal samples with strong
+- **`.md.germline.call.cns`** (stringent): the separate `CNVKIT_CALL --filter ci` step, which merges
+  neighbouring segments of the same confidence-interval level (nothing is reset to baseline;
+  [`cn_event_definition.md` §1.4](../../dev-practices/cn_event_definition.md)), matches the exported VCF. Best for clonal samples with strong
   signal.
 
 `cn_call_vs_germline.csv` reports where they disagree so you can pick empirically against a truth set.

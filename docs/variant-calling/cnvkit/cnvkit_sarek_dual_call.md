@@ -29,11 +29,15 @@ No explicit `--ploidy` → defaults to `--ploidy 2`, matching the diploid CN sca
 [`cnvkit_ploidy_behavior.md`](cnvkit_ploidy_behavior.md) for why `--ploidy ${meta.ploidy}` was reverted).
 This gives:
 - **original log2** (no re-centering),
-- **CI filtering** — segments whose confidence interval spans zero are reset to baseline `cn`,
+- **CI merging**: each segment gets a level from its 50 % confidence interval (+1 above 0, -1 below 0,
+  0 across it), and every run of neighbouring segments with the same level is merged into one segment with
+  their weighted mean log2. Nothing is reset to baseline; a long flat segment whose narrow interval sits just
+  above 0 counts as +1 and can absorb a real gain next to it
+  ([`cn_event_definition.md` §1.4, §5.3](../../dev-practices/cn_event_definition.md)),
 - **no `p_ttest`** (not computed by standalone `call`).
 
 **Rationale for `--filter ci` on the germline path:** germline CNVs affect all cells and should be
-high-confidence, so CI-resetting ambiguous segments reduces false positives; skipping re-centering also
+high-confidence, so merging segments the interval cannot tell apart reduces fragmentation; skipping re-centering also
 avoids threshold-boundary flips. The exported VCF is produced from `.germline.call.cns`, so CI-filtered
 input yields cleaner VCFs.
 

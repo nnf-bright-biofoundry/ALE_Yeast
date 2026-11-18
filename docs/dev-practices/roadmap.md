@@ -90,6 +90,16 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
 
 ## CNV — Control-FREEC (Tier 2) / CNVKit
 
+- **[idea, only if bench scientists ask] A "copies" column on the copy-number rows: `ploidy x fold change`**
+  (2026-11-18, `cn_event_definition.md` §5.6). The report shows fold change and log2 because CNVKit's integer
+  `cn` assumes 2 is normal and we do not pass `--ploidy`. The sample sheet's `ploidy` column (already read by
+  HaplotypeCaller, FreeBayes and TIDDIT) would turn a fold change into an estimated copy number, shown as a
+  decimal, never rounded (fold 1.28 at ploidy 2 = 2.6 copies), empty when `ploidy` is not given. Background
+  for the cut-off: a one-copy change is log2((P+1)/P) / log2((P-1)/P), i.e. +1.00 / no copies left at
+  P = 1, +0.58 / -1.00 at 2, +0.42 / -0.58 at 3, +0.32 / -0.42 at 4, +0.22 / -0.26 at 6 (arithmetic), so the
+  fixed index rule (+0.3 / -0.4) catches a one-copy change up to tetraploid; a ploidy-aware cut-off would be a
+  further option. Check first why the test clone's chr I gain reads 1.27 to 1.28 rather than 1.5 (§5.7
+  there).
 - **[low] CNVKit's sex-chromosome heuristic keys on the literal names `X`/`chrX`** (measured 2026-11-02,
   `cnvkit_sex_chromosome_heuristic.md`): under roman names yeast chr X is the "sex chromosome", and a real
   loss of it reads as a male sample in the diagram PDF and the CNVKit VCF export; `.cnr`/`.cns` and the

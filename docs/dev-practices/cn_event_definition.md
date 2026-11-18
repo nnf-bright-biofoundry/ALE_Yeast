@@ -3,8 +3,8 @@
 Research note for the P.3 mutation table (`PLAN_next_checklist.md` §P, *Hand-over for the copy-number event
 session*). Question: which rows should the table show for copy number, given that `bin/cn_cohort_matrix.py`
 merges 5 kb bins by position only, while CNVKit's own segmentation merges by position and level.
-Status: research only, no pipeline code changed. Sections 1 to 5 complete (2026-11-17); the recommendation
-in §5 waits for the user's decision.
+Status: research complete, no pipeline code changed. **Decided 2026-11-18 (§5): a copy-number event is a
+"changed region", option A+, with `.md.cns` alone (A0) as the benchmark.**
 
 Evidence labels as in `testing_best_practices.md` §13: **source** (read in the code, file and line given),
 **measured** (a committed script and its output), **inferred**, **assumed**.
@@ -95,8 +95,8 @@ the same level on the same chromosome** into one row: weighted mean log2, summed
   step-2 check).
 
 `docs/variant-calling/cnvkit/cnvkit_sarek_dual_call.md` and `cnvkit_cn_calculation.md:64-65` say the
-filter "resets ambiguous segments to baseline". The source says it merges them. Correct both when this
-note is accepted.
+filter "resets ambiguous segments to baseline". The source says it merges them. Both corrected
+2026-11-18.
 
 The `ci` filter is CNVKit's own "merge by direction": the cohort analogue of option (c) in §4, at the level
 of one sample's segments instead of bins. Because the interval is a 50 % one (§1.3 step 4) and narrows with
@@ -497,28 +497,99 @@ about 0.17 / √46 ≈ 0.025, *inferred*), which is why CBS returns chr I as one
 would work on the **segments** (option A+ already joins touching changed segments of the same direction),
 not on bins.
 
-## 5. Recommendation (assistant's, NOT decided by the user)
+## 5. Decision (user, 2026-11-18)
 
-1. **A copy-number row of the P.3 table = option A+**: per sample, the CNVKit segments changed by the index
-   rule in `.md.germline.call.cns` or in `.md.cns`; over samples, overlapping or touching changed segments
-   of the same direction joined; each sample's fold change over the row from its bins. Pilot: 5 rows,
-   3 evolved, 2 strain background; test set: 1 row, the truth. Both files are already published; the
-   builder reads the germline file today and would read `.md.cns` too.
-2. **Show strain background like the SNV table does**: rows the parent carries stay in the table and a
-   *Differ between samples* style filter hides them, rather than a rule that removes them (the SNV table
-   keeps the shared strain background since 2026-11-10).
-3. **Single-bin changes (bintest) as an optional second tier, not as rows by default.** They are the only
-   route to a gene-sized deletion (§3.3, the Doxorubicin III case), but on this data most of them are the
-   evolved libraries' shared profile. Candidate shape: a "short changes" list, off by default, each bin
-   flagged with how many clones carry it. Needs a decision on what a user is meant to do with it.
-4. **One cut-off rule, the index rule** (< -0.4 loss, > 0.3 gain), for the table, the page's colours and
-   the builder's windows.
-5. **Keep the windows only for what they are good at**, the bin-level heatmap / CSV. If they stay as a CSV,
-   option C (no mixed-direction windows) is a cheap correction; as table rows they are not usable (209 of
-   221 inside flat segments).
-6. **Fix the two docs** that describe `--filter ci` as a reset (§1.4), and correct "adjacent" in
-   `cn_sv_gene_annotation.md` §3.1, in the commit that accepts this note.
+Decided in the session of 2026-11-18 after the comparisons of §4 and §6. Nothing is built yet: the pipeline
+change is its own commit, validated by the contract test.
 
-Open, not measured here: why the evolved libraries share a depth profile (library and run metadata); why
-CBS splits the test set's chr I but not the pilot's; whether the chr I gain's fold change of 1.27 to 1.28
-(below the 1.5 of 2 → 3 copies) says something about the clone. None changes the recommendation.
+### 5.1 A copy-number event is a "changed region" (option A+)
+
+Per sample, take the CNVKit segments that the index rule calls changed (log2 < -0.4 loss, > +0.3 gain) in
+**either** `.md.cns` (raw CBS segments) **or** `.md.germline.call.cns` (the same segments after
+`call --filter ci`). Over all samples, join segments that overlap or touch **and change in the same
+direction**. A region's ends are those of the furthest-reaching segment in it. Each sample's fold change over
+the region is `2^(mean log2 of its .md.cnr bins in the region)`, so every sample has a value on every row,
+whether or not its own segment was changed there.
+
+Pilot: 5 regions (3 evolved, 2 strain background); test set: 1 region, the truth CNV whole (§4.2).
+
+### 5.2 Benchmark: `.md.cns` alone (A0) is reported next to A+
+
+A0 (the same rule on `.md.cns` only) is kept as the benchmark. The research script prints both
+(`compare_event_options.py`), and when the pipeline builds regions, its pilot and test-set rows are compared
+with A0 and A+ from that script; every row where they differ is listed and explained. Today they differ in
+one place: the test set's chr I, one region under A+, two pieces under A0.
+
+### 5.3 Why both files (measured, `options_*` §3, `pilot_2026-09-09.txt` §A)
+
+| Event | germline only (A) | `.md.cns` only (A0) | both (A+) |
+|---|---|---|---|
+| CBR110 chr I gain, test set | 1 row | **2 pieces** (0-45 kb, 155-230 kb; the +0.20 middle is not called) | 1 row |
+| CBR110 XIII:0-54,966 gain (fold 1.27) | **missing** | found | found |
+| rDNA XII:449,240-494,164 | found, **only through one sample** | found | found |
+| Rows, pilot / test set | 4 / 1 | 5 / 2 | 5 / 1 |
+
+- **XIII is lost by the `ci` merge.** In CBR110's `.md.cns` the 11-bin gain at +0.348 (ci +0.323..+0.410)
+  sits next to a 174-bin segment at +0.020 whose 50 % interval (+0.007..+0.031) is above 0. Both are level
+  +1 to the filter (§1.4), so it merges them into XIII:0-924,431 at +0.040, below the cut-off.
+- **The rDNA survives the germline file only by luck.** Three of the four germline files merge it into the
+  XII arm (one segment over 449-1,078 kb at +0.17 to +0.21); only Carmaphycin-R9-2's keeps it as its own
+  segment (+2.589). Option A finds the rDNA because rows are joined across samples. A cohort in which every
+  sample merges it would show no rDNA row.
+- **The test set's chr I is split by CBS** around a low-reading middle (§3.2) and joined again by the `ci`
+  merge.
+
+Cost of the second file: none in data (the CN-matrix step already receives every `.cns` from the batch step
+and the germline file, `subworkflows/local/mutation_report/main.nf`, *source*) and one sentence in the user
+docs. *Inferred*, not measured: the A0 split would recur for a partial-chromosome event with a low-reading
+stretch inside; neither data set has one.
+
+### 5.4 Why not the CNVKit VCF or an integer copy number
+
+Measured with [`segment_provenance.py`](cn_event_definition/segment_provenance.py), outputs
+`provenance_pilot_2026-09-09.txt` and `provenance_test_contract_2026-11-16.txt`:
+
+- **The segments are built from the bins.** On every sample of both sets, every `.md.cns` segment starts and
+  ends on a `.md.cnr` bin edge, its `probes` equals the bins in its span, its log2 is the weighted mean of
+  those bins (largest difference 0.0000), and every bin lies in a segment. A region's per-sample fold change
+  from the bins is therefore the same quantity CNVKit puts on a segment.
+- **The VCF is the germline file, one record per segment with cn != 2** (pilot 5 / 2 / 0 / 1 records, test
+  set 1 / 0, each matching a segment's end, log2, bins and cn). It is one sample per file, after the `ci`
+  merge, with CNVKit's tumour cut-off (cn 3 from +0.2, so CBR110's chr VI at +0.21 is a record), and with
+  `GT 0/1` and `CN` on a scale where 2 is normal. That scale assumes a diploid genome; we do not pass
+  `--ploidy` and do not always know the strain's ploidy. The report therefore uses log2 and fold change,
+  which assume nothing about ploidy.
+- **Integer copy number as the join rule** (A+cn, §4.2) gives the same evolved rows and splits the rDNA into
+  7 overlapping rows; on bins (§6) it cuts the truth into 13 or 14 pieces.
+
+### 5.5 What the report shows
+
+- **"Changed regions"** replaces the *Changed windows* table. One row per region: chromosome, start, end,
+  length, bins; per sample: fold change, log2, called direction (gain / loss / none), and the 50 % interval
+  from `.md.cns` where one segment covers the region; a "carried by" column (parent too / evolved only /
+  one clone); the genes for short regions; a source column (which sample and file found it).
+- **Strain background stays in the table**, hidden by a *Differ between samples* style filter, as in the SNV
+  table since 2026-11-10.
+- **One cut-off rule**, the index rule, for the regions, the colours and the *Whole chromosomes* table.
+- **Downloads:** the regions CSV replaces the windows CSV (file name chosen when it is built); the *All bins
+  CSV* (`cn_cohort_full.csv`, every `.cnr` bin) stays as it is. The *Whole chromosomes* table (TIDDIT or
+  CNVKit) is unchanged.
+- With the windows gone from the report, the question of §2.5 (bins of opposite direction joined) no longer
+  reaches a user; option C is not needed.
+- To update when it is built: the scripts that read `cn_cohort_collapsed.csv`
+  (`docs/benchmarking/ottilie_xenobiotic_ale/04_validate/validate_all.py`,
+  `cn_sv_gene_annotation/measure_cn_gene_overlap.py`), and `cn_sv_gene_annotation.md`, whose gene counts are
+  per window.
+
+### 5.6 Not now
+
+- **Single-bin changes** (`.md.bintest.cns`, the only route to the Doxorubicin16-R2b III:306-316 kb deletion,
+  §3.3, §4.2 D): a possible optional second tier, not part of the first version.
+- **Copies = ploidy x fold change**, from the sample sheet's `ploidy`: a roadmap row, built only if bench
+  scientists ask for it (`roadmap.md` → CNV).
+
+### 5.7 Open, not measured here
+
+Why the evolved libraries share a depth profile (library and run metadata); why CBS splits the test set's
+chr I but not the pilot's; whether the chr I gain's fold change of 1.27 to 1.28 (below the 1.5 of 2 → 3
+copies) says something about the clone. None changes the decision.
