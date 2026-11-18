@@ -1,0 +1,12 @@
+outdir: /home/azureuser/Docs/ALE_nextflow/.nf-test/tests/4c5e2458aba5e344c25492a77f1adbf6/output
+md5 over the 8 input files (.cnr, .cns, .germline.call.cns, VCF per sample, sorted): 0262e2237b4c309e36d89cc840e88ff7
+
+## 1. .md.cns segments against .md.cnr bins
+sample	bins	segments	on_bin_edges	probes_eq_bins_in_span	max_abs(weighted_mean-log2)	bins_inside_a_segment
+CBR110-15-R3a	788	6	6/6	6/6	0.0000	788/788
+NODRUG-GM2	788	4	4/4	4/4	0.0000	788/788
+
+## 2. CNVKit VCF records against .md.germline.call.cns segments with cn != 2
+sample	germline_segments	cn!=2	vcf_records	records_matching_a_segment	GT values
+CBR110-15-R3a	4	1	1	1/1	0/1
+NODRUG-GM2	4	0	0	0/0	-

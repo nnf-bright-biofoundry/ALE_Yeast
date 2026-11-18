@@ -1,0 +1,16 @@
+outdir: /home/azureuser/Docs/ALE_nextflow/output_ottilie_pilot_2026-09-09
+md5 over the 16 input files (.cnr, .cns, .germline.call.cns, VCF per sample, sorted): 10872ecf3d0967f3fd5fe54d9be2eeec
+
+## 1. .md.cns segments against .md.cnr bins
+sample	bins	segments	on_bin_edges	probes_eq_bins_in_span	max_abs(weighted_mean-log2)	bins_inside_a_segment
+CBR110-15-R3a	2414	22	22/22	22/22	0.0000	2414/2414
+Carmaphycin-R9-2	2414	20	20/20	20/20	0.0000	2414/2414
+Doxorubicin16-R2b	2414	18	18/18	18/18	0.0000	2414/2414
+NODRUG-GM2	2414	18	18/18	18/18	0.0000	2414/2414
+
+## 2. CNVKit VCF records against .md.germline.call.cns segments with cn != 2
+sample	germline_segments	cn!=2	vcf_records	records_matching_a_segment	GT values
+CBR110-15-R3a	20	5	5	5/5	0/1
+Carmaphycin-R9-2	19	2	2	2/2	0/1
+Doxorubicin16-R2b	17	0	0	0/0	-
+NODRUG-GM2	17	1	1	1/1	0/1
