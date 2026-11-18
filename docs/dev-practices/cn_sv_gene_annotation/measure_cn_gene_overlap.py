@@ -1,7 +1,8 @@
 #!/usr/bin/env python
 """Measurement, not pipeline code: how many genes does a changed copy-number window cover?
 
-Usage: measure_cn_gene_overlap.py <cn_cohort_collapsed.csv> <report GFF3>
+Usage: measure_cn_gene_overlap.py <cn_cohort_collapsed.csv | cn_changed_regions.csv> <report GFF3>
+(Written for the windows; on the changed regions, every row passes the rule and only the per-row block applies.)
 A window is "changed" by the index's own rule (generate_index.py, CN_THRESHOLDS): any sample with
 log2 < -0.4 or log2 > 0.3. A "run" joins changed windows of one contig that touch or follow each
 other in the table without an unchanged window between them. Genes = GFF3 column 3 ending in "gene".

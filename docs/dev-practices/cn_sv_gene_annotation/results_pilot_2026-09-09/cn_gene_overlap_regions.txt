@@ -1,0 +1,25 @@
+input: bin/cn_changed_regions.py on output_ottilie_pilot_2026-09-09 (regions CSV md5 d08a51efad74a64bc7d4e3123069604f), data/ottilie/S288C_reference/S288C_R64.gff3
+7127 genes on 17 contigs; 5 windows, 4 samples
+
+changed windows: 5
+  span bp: median 49988, max 230218, zero in 0
+  genes overlapped: median 32, max 126, zero in 0
+  of them fully inside: median 31, max 126, zero in 0
+  of them cut by a window edge: median 1, max 1, zero in 1
+  items where a gene is cut by an edge: 4
+  items with more than 10 genes: 4; more than 50: 1
+
+runs of changed windows: 4
+  span bp: median 142592, max 628937, zero in 0
+  genes overlapped: median 79, max 398, zero in 0
+  of them fully inside: median 78.5, max 398, zero in 0
+  of them cut by a window edge: median 0.5, max 1, zero in 2
+  items where a gene is cut by an edge: 2
+  items with more than 10 genes: 4; more than 50: 2
+
+runs, largest first (contig, start, end, share of contig, genes full + cut):
+  XII	449240	1078177	58%	398 + 0
+  I	0	230218	100%	126 + 0
+  XIII	0	54966	6%	28 + 1
+  IX	389900	439888	11%	31 + 1
+changed windows per contig: {'I': 1, 'IX': 1, 'XII': 2, 'XIII': 1}
