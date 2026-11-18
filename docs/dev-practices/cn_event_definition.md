@@ -600,8 +600,10 @@ Measured with [`segment_provenance.py`](cn_event_definition/segment_provenance.p
 
 ### 5.6 Not now
 
-- **Single-bin changes** (`.md.bintest.cns`, the only route to the Doxorubicin16-R2b III:306-316 kb deletion,
-  §3.3, §4.2 D): a possible optional second tier, not part of the first version.
+- **Short changes** (`.md.bintest.cns`, the only route to the Doxorubicin16-R2b III:306-316 kb deletion,
+  §3.3, §4.2 D): a possible optional second tier, not part of the first version. Not only single bins: the
+  strain's 2-3 bin gene deletions are not regions either, and the bintest file holds a bin in every one of them
+  (§5.8).
 - **Copies = ploidy x fold change**, from the sample sheet's `ploidy`: a roadmap row, built only if bench
   scientists ask for it (`roadmap.md` → CNV).
 
@@ -610,3 +612,58 @@ Measured with [`segment_provenance.py`](cn_event_definition/segment_provenance.p
 Why the evolved libraries share a depth profile (library and run metadata); why CBS splits the test set's
 chr I but not the pilot's; whether the chr I gain's fold change of 1.27 to 1.28 (below the 1.5 of 2 → 3
 copies) says something about the clone. None changes the decision.
+
+### 5.8 What became of the old windows, and what the pilot adds (measured 2026-11-18)
+
+Script [`windows_to_regions.py`](cn_event_definition/windows_to_regions.py), outputs
+`windows_to_regions_test_contract_2026-11-16.txt` and `windows_to_regions_pilot_2026-09-09.txt` (each names the
+md5 of the windows CSV and of the regions CSV it compares). For every changed window of the old table it asks
+whether a region now covers it, and if not, why: the window is one bin (CNVKit never makes a one-bin segment), or
+no sample has a changed segment there in either file. Classes as in §4 (*parent* = the parent and an evolved
+sample changed the same way).
+
+| | Test set: windows | covered by a region | dropped, 1 bin | dropped, no changed segment | dropped, with a bintest bin |
+|---|---|---|---|---|---|
+| evolved | 27 | 7 (all chr I, the truth) | 9 | 11 | 8 of 20 |
+| parent | 14 | **0** | 5 | 9 | **14 of 14** |
+
+| | Pilot: windows | covered by a region | dropped, 1 bin | dropped, no changed segment | dropped, with a bintest bin |
+|---|---|---|---|---|---|
+| evolved | 124 | 12 | 75 | 37 | 33 of 112 |
+| parent | 40 | 2 (the rDNA, the XII right end) | 15 | 23 | 38 of 38 |
+| parent only | 3 | 0 | 2 | 1 | 3 of 3 |
+
+**The 14 windows the test set's parent carries are all gone from the table**, and none is a mutation: both
+samples have them, at the same fold change. They are:
+
+- **The strain's engineered deletions** (ABC16 "Green Monster": ABC transporter genes replaced by a cassette;
+  fold change CBR110 / NODRUG): SNQ2 (IV, 0.06 / 0.08) and PDR10 (XV, 0.14 / 0.14), one bin each; YCF1 (IV), PDR15 (IV), YOR1
+  (VII), AUS1 (XV) and PDR5 (XV), 2-3 bins at 0.39 to 0.58. A 2-3 bin window near 0.5 is a deletion shorter than
+  the window, averaged with the intact part of its bins (*inferred* from the fold changes, not checked against
+  the reads).
+- **One-bin and short gains and losses shared by both samples**: IV:1.10 and 1.21 Mb (1.3 to 1.6), IV:1.51 Mb
+  (4 bins, 1.62 / 1.26), VII:0.54 Mb (MSP1 ERV1), XV:0.12 Mb (ITR2), XV:0.19 Mb (DSC2 THP1), and the XV right
+  end at 1.08 Mb (PAU21, YRF1-8: subtelomeric repeats, 1.90 / 1.54).
+
+So the gene deletions the old table showed as "changed in both samples" are not regions: CNVKit's segmentation
+(CBS, `alpha 1e-6`) does not cut a 5-15 kb dip out of a 1.5 Mb chromosome. The *Differ between samples* filter
+would have hidden them anyway (strain background), but the same blind spot applies to a short deletion that
+arose in an evolved clone: **a change shorter than about 3 bins (15 kb) reaches the report only through the
+All bins CSV.** Every one of the 14, and every one of the 38 parent-carried windows the pilot drops, holds a
+`.md.bintest.cns` bin in at least one sample, so the optional bintest tier of §5.6 is the way to bring them back.
+
+**The pilot has more regions than the test set, as it should:** 5 against 1, from 4 samples on all 17 contigs
+(the test set has 2 samples on I, IV, VII, XV and Mito).
+
+| Region | Fold change CBR110 / Carmaphycin / Doxorubicin / NODRUG | Reading |
+|---|---|---|
+| I:0-230,218 (whole chromosome) | 1.28 / 1.02 / 1.01 / 1.00 | the truth CNV, CBR110's chr I gain, as in the paper |
+| IX:389,900-439,888 (right end) | 1.28 / 1.09 / 1.08 / 1.03 | CBR110 only; **not in the truth set, not checked** |
+| XIII:0-54,966 (left end) | 1.27 / 1.08 / 1.07 / 1.06 | CBR110 only; **not in the truth set, not checked** |
+| XII:449,240-494,164 (rDNA) | 5.53 / 6.02 / 6.02 / 7.17 | every sample: strain background (rDNA copy number against the one-copy reference) |
+| XII:1,063,202-1,078,177 (right end) | 1.78 / 1.71 / 1.54 / 1.53 | every sample: strain background (subtelomere) |
+
+The truth set (`pilot_truth_set.csv`, from the paper) lists one copy-number change for these clones, the chr I
+gain in CBR110; the IX and XIII ends in CBR110 are calls
+of this pipeline that no source confirms yet (*measured* as CNVKit segments, *not verified* against the reads
+or the paper's supplement). *Differ between samples* leaves the three CBR110 rows.

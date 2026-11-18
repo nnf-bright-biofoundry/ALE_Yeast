@@ -1,0 +1,55 @@
+outdir: /home/azureuser/Docs/ALE_nextflow/output_ottilie_pilot_2026-09-09; parent: NODRUG-GM2
+regions CSV md5 d08a51efad74a64bc7d4e3123069604f; windows CSV md5 fdc6e549b09c2375cba5eab14afb2d59
+W	221	147	124	40	3	54	6	75	35	
+
+## 1. Changed windows by class and fate (rows: class; columns: fate)
+class	windows	in region	single_bin	no_changed_segment	other	dropped_with_a_bintest_bin
+evolved	124	12	75	37	0	33
+parent	40	2	15	23	0	38
+parent_only	3	0	2	1	0	3
+
+## 2. Windows carried by the parent (class parent or parent_only), one per line
+chromosome	start	end	bins	class	fate	bintest_in	CBR110-15-R3a fc	Carmaphycin-R9-2 fc	Doxorubicin16-R2b fc	NODRUG-GM2 fc	genes
+X	470473	485488	3	parent	no_changed_segment	4	1.55	1.51	1.53	1.27	MDE1 BNA1 RBH2
+X	525529	530534	1	parent	single_bin	2	1.58	1.51	1.38	1.77	CYC1 UTR1 ISY1 OSM1
+V	115374	120391	1	parent	single_bin	4	4.34	3.62	3.70	4.10	GEA2 URA3  TIM9 PXP1
+III	85437	95488	2	parent_only	no_changed_segment	1	0.92	0.86	0.85	0.69	LEU2 NFS1 DCC1
+III	130668	140720	2	parent	no_changed_segment	4	0.62	0.63	0.65	0.68	RVS161 ADY2 ADP1 PGK1  POL4
+III	145745	150771	1	parent	single_bin	2	0.80	0.72	0.81	0.61	CWH43 SRD1
+IV	465587	470593	1	parent	single_bin	4	0.09	0.09	0.07	0.09	SNQ2
+IV	645814	650821	1	parent	single_bin	4	1.66	1.57	1.67	1.24	
+IV	720909	730922	2	parent	no_changed_segment	4	0.41	0.43	0.40	0.52	 YCF1 VPS61 RGP1 HPR1
+IV	1096383	1101389	1	parent	single_bin	4	1.72	1.58	1.64	1.28	
+IV	1206522	1211528	1	parent	single_bin	4	1.75	1.63	1.63	1.36	
+IV	1276610	1286623	2	parent	no_changed_segment	4	0.46	0.51	0.46	0.55	RPB7 MRP20 PDR15  TRS120
+IV	1511907	1531933	4	parent	no_changed_segment	4	1.55	1.35	1.34	1.24	8 genes
+IX	324917	334914	2	parent	no_changed_segment	4	0.60	0.58	0.57	0.56	 MNT3 PDR11  TIR3 DOT5
+VI	80047	85050	1	parent	single_bin	2	1.62	1.46	1.42	1.33	CAF16 GYP8 STE2 BST1
+VII	535461	545470	2	parent	no_changed_segment	4	1.52	1.42	1.34	1.24	MSP1 ERV1
+VII	1050905	1060914	2	parent	no_changed_segment	4	0.52	0.45	0.47	0.54	PXR1 YOR1 BGL2  ERV29
+VIII	24895	34853	2	parent	no_changed_segment	4	0.57	0.50	0.50	0.52	CBP2  MUP3 VMR1  SBP1
+VIII	209123	219082	2	parent	no_changed_segment	4	1.85	2.24	1.81	3.24	13 genes
+VIII	552684	562643	2	parent	no_changed_segment	3	1.62	1.46	1.13	1.27	7 genes
+XI	646761	666816	4	parent	no_changed_segment	4	0.85	0.82	0.68	0.72	FLO10 NFT1  VBA5 GEX2
+XII	0	14974	3	parent	no_changed_segment	3	1.51	1.52	1.14	1.28	8 genes
+XII	39932	54907	3	parent	no_changed_segment	4	0.62	0.55	0.56	0.61	11 genes
+XII	114805	124789	2	parent	no_changed_segment	4	0.38	0.42	0.39	0.48	BPT1 EMC6 PUF3
+XII	449240	494164	9	parent	in region XII:449240-494164	4	5.53	6.02	6.02	7.17	24 genes
+XII	593995	598987	1	parent	single_bin	2	1.79	1.67	1.77	1.32	
+XII	648902	658885	2	parent	no_changed_segment	1	1.49	1.45	1.49	1.25	HAP1 
+XII	728767	733759	1	parent	single_bin	4	0.57	0.61	0.59	0.71	EXG1 HRI1  MET17
+XII	1058210	1078177	4	parent	in region XII:1063202-1078177	3	1.63	1.52	1.39	1.38	12 genes
+XIII	184886	189883	1	parent	single_bin	4	1.82	1.72	1.80	1.38	
+XIII	374769	379766	1	parent	single_bin	4	1.67	1.57	1.58	1.30	FAR3
+XIV	764349	769345	1	parent	single_bin	4	0.20	0.18	0.16	0.21	PDR18
+XV	45053	50059	1	parent_only	single_bin	1	1.17	1.03	0.99	1.27	DCP1 SPT20 PEX11 PSF3 CTR9
+XV	115136	125148	2	parent	no_changed_segment	3	1.50	1.42	1.46	1.28	WSC3 NDJ1 ITR2
+XV	155183	160189	1	parent_only	single_bin	1	1.16	1.21	1.15	1.50	DUF1 MHF1 ADH1
+XV	190225	195230	1	parent	single_bin	4	0.55	0.52	0.58	0.50	 DSC2 THP1
+XV	345408	355420	2	parent	no_changed_segment	4	0.42	0.44	0.38	0.51	TIR4 TIR2 AUS1
+XV	610722	625740	3	parent	no_changed_segment	4	0.59	0.60	0.56	0.58	SMP3 MRPL23 RPB2 ATG40 PDR5 SLP1
+XV	931101	936107	1	parent	single_bin	4	0.15	0.15	0.12	0.15	PDR10
+XV	1081279	1091291	2	parent	no_changed_segment	4	1.81	1.70	1.64	1.51	ERR1 PAU21  YRF1-8 
+XVI	444094	454073	2	parent	no_changed_segment	4	0.41	0.44	0.39	0.49	GRX5 PDR12 SUR1 LCL1 LGE1
+XVI	843279	858249	3	parent	no_changed_segment	3	1.59	1.47	1.52	1.24	CUR1 KRE6
+XVI	938086	948066	2	parent	no_changed_segment	3	1.57	1.59	1.24	1.39	7 genes

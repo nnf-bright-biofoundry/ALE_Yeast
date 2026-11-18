@@ -1,0 +1,26 @@
+outdir: /home/azureuser/Docs/ALE_nextflow/.nf-test/tests/4c5e2458aba5e344c25492a77f1adbf6/output; parent: NODRUG-GM2
+regions CSV md5 be23fee0c7fc8ca59b9238cc18a103cb; windows CSV md5 61a7db315598ea5b9f88b32b4d55d927
+W	58	32	27	14	0	17	2	27	7	
+
+## 1. Changed windows by class and fate (rows: class; columns: fate)
+class	windows	in region	single_bin	no_changed_segment	other	dropped_with_a_bintest_bin
+evolved	27	7	9	11	0	8
+parent	14	0	5	9	0	14
+parent_only	0	0	0	0	0	0
+
+## 2. Windows carried by the parent (class parent or parent_only), one per line
+chromosome	start	end	bins	class	fate	bintest_in	CBR110-15-R3a fc	NODRUG-GM2 fc	genes
+IV	465587	470593	1	parent	single_bin	2	0.06	0.08	SNQ2
+IV	720909	730922	2	parent	no_changed_segment	2	0.39	0.50	 YCF1 VPS61 RGP1 HPR1
+IV	1096383	1101389	1	parent	single_bin	2	1.60	1.31	
+IV	1206522	1211528	1	parent	single_bin	2	1.60	1.43	
+IV	1276610	1286623	2	parent	no_changed_segment	2	0.45	0.53	RPB7 MRP20 PDR15  TRS120
+IV	1511907	1531933	4	parent	no_changed_segment	2	1.62	1.26	8 genes
+VII	535461	545470	2	parent	no_changed_segment	2	1.50	1.23	MSP1 ERV1
+VII	1050905	1060914	2	parent	no_changed_segment	2	0.50	0.53	PXR1 YOR1 BGL2  ERV29
+XV	115136	125148	2	parent	no_changed_segment	2	1.50	1.30	WSC3 NDJ1 ITR2
+XV	190225	195230	1	parent	single_bin	2	0.52	0.49	 DSC2 THP1
+XV	345408	355420	2	parent	no_changed_segment	2	0.42	0.49	TIR4 TIR2 AUS1
+XV	610722	625740	3	parent	no_changed_segment	2	0.58	0.55	SMP3 MRPL23 RPB2 ATG40 PDR5 SLP1
+XV	931101	936107	1	parent	single_bin	2	0.14	0.14	PDR10
+XV	1081279	1091291	2	parent	no_changed_segment	2	1.90	1.54	ERR1 PAU21  YRF1-8 

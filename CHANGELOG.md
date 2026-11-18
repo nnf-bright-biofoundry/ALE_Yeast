@@ -22,7 +22,10 @@
   `mutation_reports/data/cn_changed_regions.csv` (written by `BUILD_CN_MATRIX`, `bin/cn_changed_regions.py`);
   `cn_cohort_collapsed.csv` (the windows) is no longer written. *All bins CSV* and *Whole chromosomes* are unchanged.
   Measured on the 4-sample pilot: 5 regions (3 in one evolved clone, 2 in every sample) against 221 windows; on the
-  test set 1 region, the truth chr I gain. Decision and evidence: `docs/dev-practices/cn_event_definition.md` §5.
+  test set 1 region, the truth chr I gain. What leaves the table: changes shorter than about 15 kb, which CNVKit does
+  not cut out as segments. On the test set these are the 14 windows both samples carried, the strain's deleted
+  transporter genes (SNQ2, YCF1, PDR15, YOR1, AUS1, PDR5, PDR10) among them; they stay in the *All bins CSV*.
+  Decision and evidence: `docs/dev-practices/cn_event_definition.md` §5 (§5.8 for what was dropped).
 
 ## v1.2.0 (2026-11-16): the reference genome as one GenBank file
 

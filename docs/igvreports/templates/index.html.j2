@@ -637,8 +637,9 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         samples</em> keeps the regions called changed in some samples and not in others, and so hides what every sample
         shares, which is most likely a difference between the strain and the reference rather than a mutation. Both
         segment files are used because each misses an event the other finds (the confidence-interval merge can absorb a
-        short gain into a long neutral neighbour; CBS can split a gain around a low-reading stretch). Single-bin changes are
-        not regions. <em>Only samples with a change</em> narrows both tables to the
+        short gain into a long neutral neighbour; CBS can split a gain around a low-reading stretch). A change shorter than about
+        three bins (15 kb) is usually not cut out as a segment and so is not a region: a single-gene deletion, like the
+        deleted transporter genes of an engineered strain, shows in the <em>All bins CSV</em>, not in this table. <em>Only samples with a change</em> narrows both tables to the
         samples the Whole chromosomes table flags.</p>
       <h4>Missing chromosomes</h4>
       <p>A contig absent from the CNVKit tables was <strong>not evaluated</strong>; absence is not a "no change" call. Two
