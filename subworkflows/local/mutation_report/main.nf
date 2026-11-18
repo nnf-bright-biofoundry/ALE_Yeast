@@ -195,8 +195,8 @@ workflow MUTATION_REPORT {
     // =========================================================================
 
     if (has_cnvkit) {
-        // Collect the three per-sample CN files build_cn_matrix.py reads:
-        //   .md.cnr (batch), .md.call.cns (in batch .cns list), .md.germline.call.cns (call)
+        // Collect the per-sample CN files build_cn_matrix.py and cn_changed_regions.py read:
+        //   .md.cnr (batch), .md.cns + .md.call.cns (in batch .cns list), .md.germline.call.cns (call)
         ch_cn_files = cnvkit_cnr.map { meta, f -> f }
             .mix(cnvkit_cns_batch.flatMap { meta, f -> f instanceof List ? f : [f] })
             .mix(cnvkit_cns_germline.map { meta, f -> f })
@@ -212,6 +212,7 @@ workflow MUTATION_REPORT {
         ch_cn_data = BUILD_CN_COHORT.out.collapsed
             .mix(BUILD_CN_COHORT.out.full)
             .mix(BUILD_CN_MATRIX.out.chr_summary)
+            .mix(BUILD_CN_MATRIX.out.regions)
             .collect()
     } else {
         ch_cn_data = Channel.empty()

@@ -1,5 +1,6 @@
 // Build per-sample CN matrices from CNVKit output
-// Wraps bin/build_cn_matrix.py — produces segment and bin-level matrices
+// Wraps bin/build_cn_matrix.py (segment and bin-level matrices) and bin/cn_changed_regions.py
+// (the report's changed regions, from .md.cns + .md.germline.call.cns + .md.cnr)
 process BUILD_CN_MATRIX {
     tag "$meta.id"
     label 'process_low'
@@ -8,12 +9,13 @@ process BUILD_CN_MATRIX {
     container 'quay.io/biocontainers/pandas:2.2.1'
 
     input:
-    tuple val(meta), path(cnvkit_files, stageAs: 'cnvkit_in/*')  // flat list: .md.cnr, .md.call.cns, .md.germline.call.cns (all samples)
+    tuple val(meta), path(cnvkit_files, stageAs: 'cnvkit_in/*')  // flat list: .md.cnr, batch .cns (.md.cns, .md.call.cns, ...), .md.germline.call.cns (all samples)
     path fai                                                     // reference .fai for chromosome lengths
 
     output:
     tuple val(meta), path("cn_matrices"),               emit: cn_matrices
     path "cn_matrices/cn_chr_summary_germline.csv",     emit: chr_summary
+    path "cn_changed_regions.csv",                      emit: regions
     path "versions.yml",                                emit: versions
 
     when:
@@ -33,11 +35,13 @@ process BUILD_CN_MATRIX {
     done
 
     build_cn_matrix.py --output-dir . --fai ${fai}
+    cn_changed_regions.py --cnvkit-dir variant_calling/cnvkit --fai ${fai} --csv cn_changed_regions.csv
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":
         python: \$(python --version 2>&1 | sed 's/Python //')
         build_cn_matrix: "1.0"
+        cn_changed_regions: "1.0"
     END_VERSIONS
     """
 }

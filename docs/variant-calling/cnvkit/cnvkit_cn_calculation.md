@@ -2,8 +2,9 @@
 
 **Canonical reference** for the multi-sample copy-number matrices built from CNVKit output for ALE
 analysis. Describes what the matrix scripts actually emit; grounded in
-[`bin/build_cn_matrix.py`](../../../bin/build_cn_matrix.py) and
-[`bin/cn_cohort_matrix.py`](../../../bin/cn_cohort_matrix.py).
+[`bin/build_cn_matrix.py`](../../../bin/build_cn_matrix.py),
+[`bin/cn_cohort_matrix.py`](../../../bin/cn_cohort_matrix.py) and
+[`bin/cn_changed_regions.py`](../../../bin/cn_changed_regions.py).
 
 > **History:** earlier revisions of this doc recommended `absolute_cn = ploidy × 2^log2` and an integer
 > `cn − 2 + ploidy`. Both are **gone from the code** — the matrices now emit a single ploidy-agnostic
@@ -68,6 +69,18 @@ The two segment sources come from CNVKit being called twice (a sarek design poin
 
 `cn_call_vs_germline.csv` reports where they disagree so you can pick empirically against a truth set.
 
+### Changed regions (`cn_changed_regions.csv`)
+
+Written by `bin/cn_changed_regions.py` in the same task (`BUILD_CN_MATRIX`), published as
+`mutation_reports/data/cn_changed_regions.csv`. One row per region: the segments of `.md.cns` **or**
+`.md.germline.call.cns` called changed by the report's rule (log2 < -0.4 loss, > +0.3 gain), joined across
+samples when they overlap or touch and change in the same direction. Every sample has a value on every row:
+`{sample}_fold_change` = 2^(mean `.md.cnr` bin log2 over the region), `{sample}_log2`, `{sample}_call`
+(gain / loss / none by the same rule), and `{sample}_ci_lo`/`_ci_hi`, the 50 % interval of the sample's
+`.md.cns` segment when it spans exactly the region. Then `samples_called`, `differs_between_samples` and
+`source` (`sample:cns` / `sample:germline`). Why both segment files and not the CNVKit VCF:
+[`cn_event_definition.md` §5](../../dev-practices/cn_event_definition.md).
+
 ### Bin-level `.cnr` matrix
 
 `.md.cnr` bins are uniform (~5 kb) and identical across samples, so they stack into a samples × bins
@@ -116,7 +129,8 @@ pooled reference is ever wanted, treat it as a new CN scale, re-validated from t
 ## Files
 
 - Scripts: [`bin/build_cn_matrix.py`](../../../bin/build_cn_matrix.py),
-  [`bin/cn_cohort_matrix.py`](../../../bin/cn_cohort_matrix.py)
+  [`bin/cn_cohort_matrix.py`](../../../bin/cn_cohort_matrix.py),
+  [`bin/cn_changed_regions.py`](../../../bin/cn_changed_regions.py)
 - Pipeline config: [`conf/modules/cnvkit.config`](../../../conf/modules/cnvkit.config)
 - Dual call design: [`cnvkit_sarek_dual_call.md`](cnvkit_sarek_dual_call.md)
 - Ploidy & VCF export: [`cnvkit_ploidy_behavior.md`](cnvkit_ploidy_behavior.md)
