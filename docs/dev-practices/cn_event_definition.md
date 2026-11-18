@@ -3,7 +3,7 @@
 Research note for the P.3 mutation table (`PLAN_next_checklist.md` §P, *Hand-over for the copy-number event
 session*). Question: which rows should the table show for copy number, given that `bin/cn_cohort_matrix.py`
 merges 5 kb bins by position only, while CNVKit's own segmentation merges by position and level.
-Status: research complete; builder `bin/cn_changed_regions.py` written and benchmarked (§5.2), not yet wired. **Decided 2026-11-18 (§5): a copy-number event is a
+Status: research complete; built 2026-11-18: `bin/cn_changed_regions.py` (benchmarked, §5.2) runs in `BUILD_CN_MATRIX`, and the report's *Changed regions* table and *Regions CSV* replace the windows. **Decided 2026-11-18 (§5): a copy-number event is a
 "changed region", option A+, with `.md.cns` alone (A0) as the benchmark.**
 
 Evidence labels as in `testing_best_practices.md` §13: **source** (read in the code, file and line given),
@@ -499,9 +499,8 @@ not on bins.
 
 ## 5. Decision (user, 2026-11-18)
 
-Decided in the session of 2026-11-18 after the comparisons of §4 and §6. The builder,
-`bin/cn_changed_regions.py`, exists and is benchmarked (§5.2) but is not yet wired into the pipeline; wiring
-it is its own commit, validated by the contract test.
+Decided in the session of 2026-11-18 after the comparisons of §4 and §6, and built the same day: the builder
+`bin/cn_changed_regions.py` (benchmarked, §5.2) runs in `BUILD_CN_MATRIX`, and the report reads its CSV.
 
 ### 5.1 A copy-number event is a "changed region" (option A+)
 

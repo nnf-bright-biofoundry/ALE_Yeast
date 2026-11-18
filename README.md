@@ -325,7 +325,7 @@ the session id that `-resume` takes and, on a Seqera Platform run, the Seqera ru
 **complete-output folder** (the run's resolved `outdir`, an `az://` URL on a cloud run) with a Copy button, so a
 viewer in Seqera or of a downloaded copy knows where everything else lives. The Summary table below it counts
 samples (with their QC verdicts: the thresholds are the hidden `report_qc_*` parameters), differing SNV / InDel
-sites, SV events, aneuploid chromosomes and changed copy-number windows, each a link to its section. The SNV / InDel
+sites, SV events, aneuploid chromosomes and changed copy-number regions, each a link to its section. The SNV / InDel
 table lists every PASS site, each with its mutation type (SNP, INS, DEL, SUB), sequence change, gene and effect, and
 opens on all of them: the sites that differ between samples first, then the strain background every sample shares
 and the sites carried by one sample where every other sample has no reads at the position. *Differ between samples*
@@ -342,7 +342,7 @@ mutation_reports/
 ├── cohort_report.html       # cross-sample igv-report
 ├── samples/                 # <sample>_{hc,cnvkit,manta,tiddit}_report.html
 ├── data/                    # snv_indel_sites.csv (every joint-call site: FILTER, SnpEff, per-sample GT/AD/DP/VAF),
-│                            # cn_cohort_{full,collapsed}.csv, sv_cohort_matrix_union{,_pass}.csv,
+│                            # cn_changed_regions.csv, cn_cohort_full.csv (every CNVKit bin), sv_cohort_matrix_union{,_pass}.csv,
 │                            # sv_cohort_merged_union{,_pass}.vcf.gz (joint SV VCF, one GT column per sample),
 │                            # contig_copy_number.csv (TIDDIT per-contig coverage ratio, the only Mito quantification),
 │                            # cn_matrices/, sv_merged/ (per-sample SURVIVOR VCFs), *.{manta,tiddit}.pass_stats.tsv
@@ -354,7 +354,7 @@ How the reports are built and how to read them:
 
 **On Seqera Platform**, the run's *Outputs* tab lists the entry points of this bundle in reading
 order: *1. Start here* (index), *2. SNV & InDel report* (+ *2b/2c* its CSV and VCF), *3. SV
-table* (+ *3b* the SV VCF), *4./5.* the two copy-number tables (+ *4b* uncollapsed), *6. MultiQC*, *7.* the
+table* (+ *3b* the SV VCF), *4./5.* the two copy-number tables (+ *4b* every CNVKit bin), *6. MultiQC*, *7.* the
 per-sample IGV reports. The list and its numbered labels
 come from [`tower.yml`](tower.yml) (the tab sorts by label). Two limits to know: files under 10 MB preview in the browser, 10–25 MB are
 download-only, larger ones are listed by path only (per-sample HaplotypeCaller reports on a

@@ -6,9 +6,9 @@ Reads MultiQC summary TSVs and generates a rich static HTML dashboard
 using Jinja2 templates with Tabulator.js tables. Links to existing
 igv-reports HTML files for alignment drill-down.
 
-Optionally includes CN heatmaps and SV cohort matrices when
---cnv-sv-data-dir is provided (expects CSV files from cn_cohort_matrix.py
-and sv_cohort_matrix.py).
+Optionally includes the copy-number tables and SV cohort matrices when
+--cnv-sv-data-dir is provided (expects CSV files from build_cn_matrix.py,
+cn_changed_regions.py, cn_cohort_matrix.py and sv_cohort_matrix.py).
 
 Usage (standalone):
     python generate_index.py \
@@ -557,7 +557,11 @@ def multi_copy_contigs(manifest: list[dict] | None) -> list[str]:
 
 
 def load_cn_regions(path: Path) -> dict | None:
-    """Load collapsed CN region matrix CSV. Display value is log2 ratio."""
+    """Load the changed-regions CSV (bin/cn_changed_regions.py). Display value is the fold change / log2 ratio.
+
+    One row per region: CNVKit segments (.md.cns or .md.germline.call.cns) changed by the shared thresholds,
+    joined across samples by direction; every sample's value is the mean of its bins over the region.
+    """
     if not path.exists():
         return None
     with open(path) as f:
@@ -576,18 +580,22 @@ def load_cn_regions(path: Path) -> dict | None:
             "end": end,
             "chr_length": int(chr_len) if chr_len else None,
             "span_kb": round((end - start) / 1000, 1),
+            "bins": int(r["bins"]) if r.get("bins") else None,
+            "direction": r.get("direction", ""),
+            "differs": r.get("differs_between_samples") == "yes",
+            "source": r.get("source", ""),
         }
         for s in samples:
-            entry[f"{s}_log2"] = round(float(r.get(f"{s}_log2", 0)), 4)
+            l2 = r.get(f"{s}_log2", "")
+            entry[f"{s}_log2"] = round(float(l2), 4) if l2 else None
             fc = r.get(f"{s}_fold_change", "")
             entry[f"{s}_fold_change"] = round(float(fc), 2) if fc else None
+            lo, hi = r.get(f"{s}_ci_lo", ""), r.get(f"{s}_ci_hi", "")
+            entry[f"{s}_ci"] = [round(float(lo), 3), round(float(hi), 3)] if lo and hi else None
         out.append(entry)
-    # Windows where any sample crosses the shared thresholds (log2 < -0.4 loss, > 0.3 gain): the card number.
-    change_count = sum(
-        1 for r in out
-        if any(_has_cn_change(r.get(f"{s}_log2", 0) or 0) for s in samples)
-    )
-    return {"rows": out, "samples": samples, "row_count": len(out), "change_count": change_count}
+    differ_count = sum(1 for r in out if r["differs"])
+    return {"rows": out, "samples": samples, "row_count": len(out), "change_count": len(out),
+            "differ_count": differ_count}
 
 
 def load_sv_matrix(path: Path) -> dict | None:
@@ -631,7 +639,7 @@ def _has_cn_change(log2: float) -> bool:
 def load_cnv_sv_data(data_dir: Path) -> dict:
     """Load all CN/SV data from a directory. Returns dict for template context."""
     cn_chr = load_cn_chr(data_dir / "cn_chr_summary_germline.csv")
-    cn_reg = load_cn_regions(data_dir / "cn_cohort_collapsed.csv")
+    cn_reg = load_cn_regions(data_dir / "cn_changed_regions.csv")
     contig_cn = load_contig_cn(data_dir / "contig_copy_number.csv")
     sv_pass = load_sv_matrix(data_dir / "sv_cohort_matrix_union_pass.csv")
     sv_all = load_sv_matrix(data_dir / "sv_cohort_matrix_union.csv")
@@ -659,7 +667,7 @@ def load_cnv_sv_data(data_dir: Path) -> dict:
     # chromosome summary is staged flat here but published with its siblings under data/cn_matrices/.
     cn_downloads = {}
     for key, csv_name, link in [
-        ("regions", "cn_cohort_collapsed.csv", "data/cn_cohort_collapsed.csv"),
+        ("regions", "cn_changed_regions.csv", "data/cn_changed_regions.csv"),
         ("chr", "cn_chr_summary_germline.csv", "data/cn_matrices/cn_chr_summary_germline.csv"),
         ("matrix", "cn_cohort_full.csv", "data/cn_cohort_full.csv"),
         ("contig", "contig_copy_number.csv", "data/contig_copy_number.csv"),
@@ -967,7 +975,7 @@ def template_context(ctx: dict, run: dict | None, outdir: str | None, report_dir
     sv_dl, cn_dl = ctx.get("sv_downloads") or {}, ctx.get("cn_downloads") or {}
     for key, src in (("sv_csv", sv_dl.get("pass_csv")), ("sv_vcf", sv_dl.get("pass_vcf")),
                      ("contig_cn_csv", cn_dl.get("contig")), ("cn_chr_csv", cn_dl.get("chr")),
-                     ("cn_win_csv", cn_dl.get("regions")), ("cn_full_csv", cn_dl.get("matrix"))):
+                     ("cn_reg_csv", cn_dl.get("regions")), ("cn_full_csv", cn_dl.get("matrix"))):
         if src:
             downloads[key] = src
 

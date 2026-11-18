@@ -1,5 +1,5 @@
 outdir: /home/azureuser/Docs/ALE_nextflow/.nf-test/tests/4c5e2458aba5e344c25492a77f1adbf6/output
-builder: bin/cn_changed_regions.py md5 680e1956f8c157c58ae4947b6cc6a594; regions CSV md5 869d19bb687dbb78f281f02789e2c45e
+builder: bin/cn_changed_regions.py md5 493935cd41c2c12a7818f4eb6b923761; regions CSV md5 be23fee0c7fc8ca59b9238cc18a103cb
 
 ## 1. Builder (1 rows) against A+ (1 rows)
 matched 1; builder only none; A+ only none

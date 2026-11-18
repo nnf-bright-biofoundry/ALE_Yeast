@@ -66,8 +66,8 @@ ctx = dict(
   contig_cn_rows=[ { "chromosome", "<sample>_fold_change", "<sample>_log2",
                      "<sample>_tiddit_ploidy", "<sample>_n", "<sample>_median_cov" } ],   # TIDDIT, incl. Mito
   cn_chr_rows=[ { "chromosome", "length", "<sample>_fold_change", "<sample>_log2" } ],     # CNVKit
-  cn_reg_rows=[ { "chromosome", "start", "end", "chr_length", "<sample>_fold_change", "<sample>_log2" } ],  # CNVKit collapsed windows, all of them
-  downloads=dict(),  # optional path overrides: snv_csv, snv_vcf, sv_csv, sv_vcf, contig_cn_csv, cn_chr_csv, cn_win_csv, cohort_igv (default cohort_report.html), cn_full_csv (default data/cn_cohort_full.csv, the uncollapsed bin matrix)
+  cn_reg_rows=[ { "chromosome", "start", "end", "chr_length", "bins", "direction", "differs", "source", "<sample>_fold_change", "<sample>_log2", "<sample>_ci" } ],  # CNVKit changed regions (cn_changed_regions.csv), all of them; <sample>_ci = [lo, hi] or null
+  downloads=dict(),  # optional path overrides: snv_csv, snv_vcf, sv_csv, sv_vcf, contig_cn_csv, cn_chr_csv, cn_reg_csv, cohort_igv (default cohort_report.html), cn_full_csv (default data/cn_cohort_full.csv, the uncollapsed bin matrix)
 )
 ```
 Set `snv_rows` / `sv_rows` to `None` (and leave all three CN lists empty) to hide a section. Section numbers and nav update to match.
@@ -81,9 +81,9 @@ Set `snv_rows` / `sv_rows` to `None` (and leave all three CN lists empty) to hid
 - **SV:** the Type / Location / Length layout. New "Differ between samples" toggle.
 - **Copy number:** the three tabs are gone.
   - *Whole chromosomes:* samples as rows. A source toggle switches between TIDDIT (incl. Mito) and CNVKit. A contig in `multi_copy_contigs` has its column headed *vs median* and its cells graded against the cohort median of its fold change; the event label then names the contig as is (no "chr" prefix).
-  - *Changed windows:* one row per window that changed in any sample, plus a per-sample strip (values shown up to 8 samples, compact blocks with hover above that). Chromosome chips and a "hide changed in every sample" toggle.
+  - *Changed regions:* one row per changed region (every row of `cn_changed_regions.csv`), plus a per-sample strip (values shown up to 8 samples, compact blocks with hover above that). Chromosome chips and a *Differ between samples* filter (off on opening, so the strain background shows).
   - The Fold change / log2 ratio toggle and "Only samples with a change" apply to both tables.
-  - Downloads: TIDDIT CSV, CNVKit CSV, Windows CSV and *All bins CSV* (the uncollapsed matrix, `data/cn_cohort_full.csv`).
+  - Downloads: TIDDIT CSV, CNVKit CSV, Regions CSV (`data/cn_changed_regions.csv`) and *All bins CSV* (every bin, `data/cn_cohort_full.csv`).
 - **Methods:** the QC thresholds text is generated from `qc_thresholds`; the eight sections of the old Methodology follow it (filter tables, counting pipeline, SV merge, CNVKit, TIDDIT contig CN, IGV report generation, Samples table sources), with *Card counts* and *Tabs* rewritten for the new page.
 - The Seqera iframe download hint is kept.
 

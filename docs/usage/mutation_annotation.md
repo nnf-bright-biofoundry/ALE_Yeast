@@ -14,7 +14,7 @@ are annotated by the same database, per sample and per caller, and that is where
 | The per-sample pages `mutation_reports/samples/<sample>_{manta,tiddit,cnvkit}_report.html` | yes, columns GENE, EFFECTS, IMPACT |
 | The cohort tables of `index.html` and their CSVs (`sv_cohort_matrix_*.csv`, `cn_*.csv`), the merged cohort SV VCF | **no gene column**: position, type and per-sample support or fold change only |
 
-So to ask which genes a cohort-table SV or copy-number window touches, open the sample's page for that caller,
+So to ask which genes a cohort-table SV or copy-number region touches, open the sample's page for that caller,
 or use the gene-model command of §2 on its coordinates.
 
 ## 1. Where the annotation comes from

@@ -24,7 +24,7 @@ are referred to by the shorthand **"cohort deliverables"** — *cohort* separate
 outputs, *deliverable* marks them as the thing that must be byte-identical:
 
 ```
-mutation_reports/data/cn_cohort_collapsed.csv        mutation_reports/data/sv_cohort_matrix_union.csv
+mutation_reports/data/cn_changed_regions.csv         mutation_reports/data/sv_cohort_matrix_union.csv
 mutation_reports/data/cn_cohort_full.csv             mutation_reports/data/sv_cohort_matrix_union_pass.csv
 mutation_reports/data/cn_matrices/cn_bins_continuous.csv
 mutation_reports/data/cn_matrices/cn_chr_summary_{call,germline}.csv
@@ -33,6 +33,9 @@ mutation_reports/data/cn_matrices/cn_segments_{call,germline}.csv
 
 (Outputs older than 2026-10-01, including the reference baseline, hold the last five one level deeper,
 under `data/cn_matrices/cn_matrices/` — §2.10. Same files, same content.)
+
+(Outputs older than 2026-11-18, every baseline included, have `cn_cohort_collapsed.csv`, the windows the
+changed regions replaced, in place of `cn_changed_regions.csv` — §2.10.)
 
 All nine were **byte-identical** across local and cloud — first on 2026-08-06, and again on the
 2026-09-08 re-cut (`az://aletest/seqera-runs/yAMP-out-test-recut-20260908`, run `2W0uOsPYt03NAL`, the
@@ -199,6 +202,7 @@ only against outputs older than it (tier-2, the pilots, the 2026-08 baselines).
 | 2026-11-11 | **Test data `ottilie/v2`**: the test set is a new cut (SRA reads, contigs I, IV, VII, XV + Mito, a seeded 0.67 of the pairs: about 30x parent, 60x evolved; `DATA_PROVENANCE.md`). Same samples, same recipe, another input | **Every read-derived file differs from any output on `ottilie/v1`; they are not comparable file by file.** Names: none added or removed (1,029 on the contract test), tasks 157 = 157, versions manifest unchanged. Content: 129 of the snapshot's 154 file hashes move (the 25 that stay: CNVKit call statistics, antitarget files, MultiQC constants, the samplesheet input-check table, one snpEff bin); cohort VCF 101 records (86 nuclear, 15 Mito) for 100; `snv_indel_sites.csv` 103 rows for 100; SV PASS table 45 rows (12 nuclear, 33 Mito) for 13; the CN tables gain no Mito row (CNVKit's GC mask), `contig_copy_number.csv` gains one; `reference/S288C_R64_test/` holds five contigs and a `codonTable` line in the database's `snpEff.config`. Compare a run of `main` with the 2026-11-11 contract-test snapshot or a later Platform run on v2, and a `v1.1.0` run with the baselines above |
 | 2026-11-16 | `manifest.version` `1.1.0` → `1.2.0` (release `v1.2.0`; no recipe or output change in the release commit) | **One versions line:** the pipeline line reads `nnf-bright-biofoundry/ALE_Yeast: v1.2.0` instead of `v1.1.0` in `pipeline_info/nf_core_sarek_software_mqc_versions.yml` and in the MultiQC software-versions table (§2.6). No output name is added or removed |
 | 2026-11-18 | `BUILD_CN_MATRIX` also writes the copy-number **changed regions** (`bin/cn_changed_regions.py`, definition in `cn_event_definition.md` §5) | **One new file:** `mutation_reports/data/cn_changed_regions.csv`. Nothing else changes; the report does not read it yet. |
+| 2026-11-18 | The report's copy-number rows are the **changed regions**: `index.html` shows a *Changed regions* table (and Summary row, Methods, *Regions CSV* download) instead of *Changed windows*; `BUILD_CN_COHORT` no longer writes the windows; `cn_changed_regions.csv` gains a `chr_length` column | **One output name gone:** `mutation_reports/data/cn_cohort_collapsed.csv`. `cn_changed_regions.csv` changes md5 (the new column; rows unchanged). `index.html` content changes in its copy-number section. Everything else unchanged. |
 
 ### 2.11 MultiQC's SnpEff breakdown tables — the categories of whichever report was parsed last
 

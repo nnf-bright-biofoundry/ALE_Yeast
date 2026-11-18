@@ -45,7 +45,8 @@ class Ctx:
         self.out = Path(outdir)
         data = self.out / "mutation_reports/data"
         self.full = pd.read_csv(data / "cn_cohort_full.csv", dtype={"chromosome": str})
-        self.coll = pd.read_csv(data / "cn_cohort_collapsed.csv", dtype={"chromosome": str})
+        coll = data / "cn_cohort_collapsed.csv"   # not published since the changed regions replaced it (2026-11-18)
+        self.coll = pd.read_csv(coll, dtype={"chromosome": str}) if coll.exists() else None
         self.samples = [c[:-5] for c in self.full.columns if c.endswith("_log2")]
         self.parent = parent
         self.evolved = [s for s in self.samples if s != parent]
@@ -99,6 +100,8 @@ def segment_events(ctx, s, key, by_cn=False):
 
 
 def option_W(ctx):
+    if ctx.coll is None:
+        return []
     return [ctx.row(r.chromosome, r.start, r.end, "window") for _, r in ctx.coll.iterrows()]
 
 
@@ -238,7 +241,7 @@ def main():
     data = ctx.out / "mutation_reports/data"
     h = hashlib.md5()
     inputs = sorted((ctx.out / "variant_calling/cnvkit").glob("*/*.cn[rs]")) + [
-        data / "cn_cohort_full.csv", data / "cn_cohort_collapsed.csv"]
+        p for p in (data / "cn_cohort_full.csv", data / "cn_cohort_collapsed.csv") if p.exists()]
     for f in inputs:
         h.update(f.read_bytes())
     print(f"outdir: {ctx.out}")

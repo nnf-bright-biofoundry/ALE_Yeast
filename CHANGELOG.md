@@ -9,6 +9,21 @@
   `deploy/azure/seqera-sp/18_add_tag_version.sh` now looks the tag up over HTTPS and its readback accepts a
   tag on either reference route (`RUNBOOK.md`, entry of that date).
 
+### Changed
+
+- **The report's copy-number rows are "changed regions" (2026-11-18).** The *Changed windows* table of
+  `index.html` is replaced by *Changed regions*: CNVKit segments of each sample (`.md.cns` or
+  `.md.germline.call.cns`) with log2 below -0.4 or above +0.3, joined across samples when they overlap or touch and
+  change in the same direction. Every sample has a fold change, log2 and call on every row (the mean of its bins over
+  the region), and the hover gives the segment's 50 % interval where one segment is the region. The table opens on
+  every region, the strain background included; *Differ between samples* keeps the ones called in some samples and
+  not others. Why: the windows joined bins without looking at direction or sample and cut one event into many rows
+  (the test set's chr I gain was 7 windows; it is 1 region). The download *Regions CSV* is the new
+  `mutation_reports/data/cn_changed_regions.csv` (written by `BUILD_CN_MATRIX`, `bin/cn_changed_regions.py`);
+  `cn_cohort_collapsed.csv` (the windows) is no longer written. *All bins CSV* and *Whole chromosomes* are unchanged.
+  Measured on the 4-sample pilot: 5 regions (3 in one evolved clone, 2 in every sample) against 221 windows; on the
+  test set 1 region, the truth chr I gain. Decision and evidence: `docs/dev-practices/cn_event_definition.md` §5.
+
 ## v1.2.0 (2026-11-16): the reference genome as one GenBank file
 
 The reference is given as one GenBank file (`--genbank`): the run derives the FASTA, the snpEff database,

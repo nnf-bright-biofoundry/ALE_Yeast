@@ -342,8 +342,8 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     <div class="dl-row">
       {%- if contig_cn_rows %}<a href="{{ downloads.contig_cn_csv | default('data/contig_copy_number.csv') }}" download>↓ TIDDIT CSV</a>{% endif %}
       {%- if cn_chr_rows %}<a href="{{ downloads.cn_chr_csv | default('data/cn_matrices/cn_chr_summary_germline.csv') }}" download>↓ CNVKit CSV</a>{% endif %}
-      {%- if cn_reg_rows %}<a href="{{ downloads.cn_win_csv | default('data/cn_cohort_collapsed.csv') }}" download>↓ Windows CSV</a>
-      <a href="{{ downloads.cn_full_csv | default('data/cn_cohort_full.csv') }}" download title="Every CNVKit bin for every sample, before the windows were collapsed">↓ All bins CSV</a>{% endif %}
+      {%- if cn_reg_rows %}<a href="{{ downloads.cn_reg_csv | default('data/cn_changed_regions.csv') }}" download title="One row per changed region, every sample's fold change, log2, call and interval">↓ Regions CSV</a>
+      <a href="{{ downloads.cn_full_csv | default('data/cn_cohort_full.csv') }}" download title="Every CNVKit bin for every sample">↓ All bins CSV</a>{% endif %}
     </div>
   </div>
 
@@ -357,11 +357,11 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
   </p>
 
   {%- if cn_reg_rows %}
-  <h3 id="cn-win" style="margin-top:32px">Changed windows <span class="sub" id="cn-win-sub"></span></h3>
+  <h3 id="cn-win" style="margin-top:32px">Changed regions <span class="sub" id="cn-win-sub"></span></h3>
   <div class="group" style="margin-bottom:10px;font-size:13px">
     <div class="seg" id="win-chr"></div>
-    <button class="btn" id="win-hide-shared" aria-pressed="false">Hide windows changed in every sample</button>
-    <span class="hint">Changed in every sample usually means a reference difference, not a mutation.</span>
+    <button class="btn" id="win-differ" aria-pressed="false" title="At least one sample is called changed in the region's direction and at least one is not">Differ between samples</button>
+    <span class="hint">A region changed in every sample is usually the strain background against the reference, not a mutation.</span>
   </div>
   <div id="cn-win-table"></div>
   {%- endif %}
@@ -612,8 +612,8 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         judged against the cohort median of its fold change rather than against 1: one the reference's contig manifest
         types as an organelle (mitochondrion) or a plasmid, which a GenBank reference states in its qualifiers. A
         reference given as FASTA has no manifest, and then every contig, the mitochondrion included, is judged against 1.
-        <strong>CN windows changed</strong>: collapsed windows where any sample crosses the same thresholds; the note gives
-        the total number of windows.</p>
+        <strong>Changed regions</strong>: the number of rows of the Changed regions table; the note gives how many differ
+        between samples.</p>
       <h4>Display values</h4>
       <p>Default: <strong>fold change</strong> = 2<sup>log2</sup> (depth ratio against the reference; 1.0 = baseline). Toggle
         to the <strong>log2 ratio</strong> (segmented depth against the flat reference). Colours always track log2: light red
@@ -626,11 +626,19 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       <p><strong>Whole chromosomes</strong>: one row per sample. The source toggle switches between TIDDIT's whole-contig
         depth ratio (see the next entry) and CNVKit's chromosome value, the weighted-average log2 across its segments, with
         fold change derived from that average (2<sup>log2</sup>).<br>
-        <strong>Changed windows</strong>: CNVKit bins merged into windows where all samples share the same rounded log2 value;
-        a new row starts where any sample differs. The table lists the windows changed in at least one sample, with a strip of
-        the per-sample values (compact blocks with hover above eight samples). The chromosome chips narrow it to one
-        chromosome; <em>Hide windows changed in every sample</em> removes what is most likely a difference between the
-        strain and the reference rather than a mutation. <em>Only samples with a change</em> narrows both tables to the
+        <strong>Changed regions</strong>: built from CNVKit's segments. In each sample, a segment of <code>*.md.cns</code>
+        (CBS segmentation) or of <code>*.md.germline.call.cns</code> (the same segments after CNVKit's confidence-interval
+        merge) is changed when its log2 is &lt; {{ cn_thresholds.loss }} or &gt; {{ cn_thresholds.gain }}. Changed segments of
+        all samples are joined when they overlap or touch and change in the same direction; a region runs from the first to
+        the last base of its segments. Every sample then gets a value on every row: the mean log2 of its CNVKit bins over the
+        region, its fold change 2<sup>mean</sup>, and a call by the same thresholds, shown in the per-sample strip (compact
+        blocks with hover above eight samples). Hovering a cell also gives the 50 % interval of the sample's segment when one
+        segment spans exactly the region. The chromosome chips narrow the table to one chromosome; <em>Differ between
+        samples</em> keeps the regions called changed in some samples and not in others, and so hides what every sample
+        shares, which is most likely a difference between the strain and the reference rather than a mutation. Both
+        segment files are used because each misses an event the other finds (the confidence-interval merge can absorb a
+        short gain into a long neutral neighbour; CBS can split a gain around a low-reading stretch). Single-bin changes are
+        not regions. <em>Only samples with a change</em> narrows both tables to the
         samples the Whole chromosomes table flags.</p>
       <h4>Missing chromosomes</h4>
       <p>A contig absent from the CNVKit tables was <strong>not evaluated</strong>; absence is not a "no change" call. Two
@@ -639,7 +647,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         <li><strong>The mitochondrial contig is always absent.</strong> CNVKit's <code>fix</code> step drops every bin whose GC
           content is outside a hard-coded 0.30&ndash;0.70 window (<code>cnvlib/params.py</code>; no CLI override, and
           <code>--no-gc</code> does not lift it), and yeast mtDNA is about 17 % GC. The mask acts upstream of segmentation, so
-          it removes Mito from <em>every</em> CNVKit view: the windows, the chromosome values, the CNV VCF and the IGV log2
+          it removes Mito from <em>every</em> CNVKit view: the changed regions, the chromosome values, the CNV VCF and the IGV log2
           track. Read Mito from the TIDDIT source of the Whole chromosomes table. The mask is not Mito-specific: any region
           outside 30&ndash;70 % GC vanishes the same silent way (none exist on S288C nuclear chromosomes).</li>
         <li><strong>Very short contigs (below about 150 kb)</strong> may additionally be dropped by CNVKit's WGS binning
@@ -666,8 +674,8 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       <h4>Reading it</h4>
       <ul>
         <li><strong>Whole-contig only.</strong> A partial-chromosome gain or an intra-contig deletion shows as a fractional
-          value (1.28 may be "every cell carries 1.28 copies" or "28 % of cells carry two"); use the CNVKit windows for
-          sub-chromosomal detail.</li>
+          value (1.28 may be "every cell carries 1.28 copies" or "28 % of cells carry two"); use the CNVKit changed regions
+          for sub-chromosomal detail.</li>
         <li><strong>Mitochondrial DNA is multi-copy</strong>, so the mitochondrial contig is normally well above 1 (about 10
           in a healthy haploid cell) and is the number to compare between parent and evolved clones; a drop towards 0 is
           loss of the mitochondrial genome. {% if multi_copy_contigs %}For that reason the cell of a multi-copy contig
@@ -994,7 +1002,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
   if ($("#cn-chr-table")) {
     const isChange = l2 => l2 != null && (l2 < CN_T.loss || l2 > CN_T.gain);
     const cnCls = l2 => l2 < CN_T.deep_loss ? "cn-deep" : l2 < CN_T.loss ? "cn-loss" : l2 >= CN_T.amp ? "cn-amp" : l2 > CN_T.gain ? "cn-gain" : "";
-    let metric = "fold", source = CN_CONTIG.length ? "tiddit" : "cnvkit", onlyChanged = false, winChr = "all", hideShared = false, M = null;
+    let metric = "fold", source = CN_CONTIG.length ? "tiddit" : "cnvkit", onlyChanged = false, winChr = "all", differOnly = false, M = null;
     const val = (fc, l2) => metric === "log2" ? (l2 >= 0 ? "+" : "") + l2.toFixed(2) : (fc != null ? fc : Math.pow(2, l2)).toFixed(2);
 
     function matrix() {
@@ -1053,23 +1061,25 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     sumRow(nAneu, pl(nAneu, "Aneuploid chromosome", "Aneuploid chromosomes"), "#cn-chr",
       "of " + sumM.chrs.length + " · " + sumM.label + " fold change < " + Math.pow(2, CN_T.loss).toFixed(2) + " or > " + Math.pow(2, CN_T.gain).toFixed(2));
 
-    // Changed windows
+    // Changed regions (every row of cn_changed_regions.csv; a row's samples are called on their mean bin log2)
     let winTable = null;
     if ($("#cn-win-table")) {
-      const winAny = CN_WIN.filter(w => SAMPLES.some(s => isChange(w[s + "_log2"])));
-      sumRow(winAny.length, pl(winAny.length, "CN window changed", "CN windows changed"), "#cn-win", "of " + CN_WIN.length + " · CNVKit, same thresholds, any sample");
-      const chrsPresent = [...new Set(winAny.map(w => w.chromosome))].sort((a, b) => chrIdx(a) - chrIdx(b));
+      const nRegDiffer = CN_WIN.filter(w => w.differs).length;
+      sumRow(CN_WIN.length, pl(CN_WIN.length, "Changed region", "Changed regions"), "#cn-win", nRegDiffer + " differ between samples · CNVKit segments, same thresholds");
+      const chrsPresent = [...new Set(CN_WIN.map(w => w.chromosome))].sort((a, b) => chrIdx(a) - chrIdx(b));
       $("#win-chr").innerHTML = ["all"].concat(chrsPresent).map(c => '<button class="btn chip" data-chr="' + esc(c) + '" aria-pressed="' + (c === "all") + '">' + (c === "all" ? "All" : esc(c)) + "</button>").join("");
 
       const winSamples = () => onlyChanged ? M.changed.map(r => r.sample) : SAMPLES;
       function winData(ss) {
         return CN_WIN.map(w => {
-          const ls = ss.map(s => ({ s: s, fc: w[s + "_fold_change"], l2: w[s + "_log2"] }));
-          const ch = ls.filter(x => isChange(x.l2)), loss = ch.filter(x => x.l2 < 0).length;
+          const ls = ss.map(s => ({ s: s, fc: w[s + "_fold_change"], l2: w[s + "_log2"], ci: w[s + "_ci"] }));
+          const ch = ls.filter(x => x.l2 != null && isChange(x.l2)), loss = ch.filter(x => x.l2 < 0).length;
           const fcs = ch.map(x => x.fc != null ? x.fc : Math.pow(2, x.l2));
+          const inDir = ch.filter(x => (x.l2 < 0) === (w.direction === "loss")).length;
           return Object.assign({}, w, { _ls: ls, _ch: ch.length, _n: ss.length, _gain: ch.length - loss, _loss: loss, _span: w.end - w.start,
+            _differs: inDir > 0 && inDir < ss.length,
             _lo: fcs.length ? Math.min(...fcs) : null, _hi: fcs.length ? Math.max(...fcs) : null });
-        }).filter(r => r._ch > 0 && !(hideShared && r._ch === r._n) && (winChr === "all" || r.chromosome === winChr));
+        }).filter(r => !(differOnly && !r._differs) && (winChr === "all" || r.chromosome === winChr));
       }
       function winCols(ss) {
         const compact = ss.length > (PRESENT ? 12 : 8), w = compact ? Math.max(240, ss.length * 9) : ss.length * 120;
@@ -1081,6 +1091,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
             accessorDownload: (v, d) => d.chromosome + ":" + d.start + "-" + d.end },
           { title: "Span", field: "_span", width: 80, hozAlign: "right", sorter: "number", cssClass: "mono", formatter: c => '<span style="color:var(--muted)">' + fmtLen(c.getValue()) + "</span>" },
           { title: "Chr length", field: "chr_length", width: 100, hozAlign: "right", sorter: "number", cssClass: "mono", formatter: c => c.getValue() == null ? "" : '<span style="color:var(--muted)">' + fmtLen(c.getValue()) + "</span>" },
+          { title: "Bins", field: "bins", width: 64, hozAlign: "right", sorter: "number", cssClass: "mono", tooltip: (e, c) => "CNVKit bins in the region · found by " + c.getRow().getData().source.replaceAll(";", ", ") },
           { title: "Changed in", field: "_ch", minWidth: 150, sorter: "number",
             formatter: c => { const r = c.getRow().getData(), p = []; if (r._gain) p.push("gain " + r._gain); if (r._loss) p.push("loss " + r._loss); return r._ch + " / " + r._n + (p.length ? " · " + p.join(", ") : ""); } },
           { title: metric === "log2" ? "log2 ratio" : "Fold change", field: "_lo", minWidth: 120, hozAlign: "right", sorter: "number", cssClass: "mono", formatter: c => range(c.getRow().getData()) },
@@ -1091,24 +1102,25 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
               const d = c.getRow().getData();
               return '<div class="strip' + (compact ? " compact" : "") + '">' + d._ls.map(x => {
                 const chg = isChange(x.l2), fc = x.fc != null ? x.fc : Math.pow(2, x.l2);
-                const t = esc(x.s + " · " + d.chromosome + ":" + fmt(d.start) + "–" + fmt(d.end) + " · fold change " + fc.toFixed(2) + " · log2 " + (x.l2 == null ? "n/a" : x.l2.toFixed(2)));
+                const t = esc(x.s + " · " + d.chromosome + ":" + fmt(d.start) + "–" + fmt(d.end) + " · fold change " + (x.l2 == null ? "n/a" : fc.toFixed(2)) + " · log2 " + (x.l2 == null ? "n/a" : x.l2.toFixed(2)) +
+                  (x.ci ? " · segment 50 % interval " + x.ci[0].toFixed(2) + " to " + x.ci[1].toFixed(2) + " (log2)" : ""));
                 return '<span title="' + t + '" class="' + (chg ? cnCls(x.l2) : "cn-none") + '">' + (compact || x.l2 == null ? "" : val(x.fc, x.l2)) + "</span>";
               }).join("") + "</div>";
             } },
         ];
       }
       winTable = new Tabulator("#cn-win-table", Object.assign({
-        data: winData(winSamples()), layout: "fitDataFill", columns: winCols(winSamples()), placeholder: "No changed windows for this filter",
+        data: winData(winSamples()), layout: "fitDataFill", columns: winCols(winSamples()), placeholder: "No changed regions for this filter",
         headerSortTristate: true,
       }, sized(16)));
       winTable.refresh = () => {
         const ss = winSamples(), data = winData(ss);
         winTable.setColumns(winCols(ss)); winTable.replaceData(data);
-        $("#cn-win-sub").textContent = "CNVKit · " + data.length + " of " + CN_WIN.length + " windows changed in at least one sample";
+        $("#cn-win-sub").textContent = "CNVKit segments · showing " + data.length + " of " + CN_WIN.length + " regions";
       };
       winTable.on("tableBuilt", winTable.refresh);
       $("#win-chr").addEventListener("click", e => { const b = e.target.closest("[data-chr]"); if (!b) return; winChr = b.dataset.chr; press($$("#win-chr .btn"), b); winTable.refresh(); });
-      $("#win-hide-shared").addEventListener("click", e => { hideShared = !hideShared; e.currentTarget.setAttribute("aria-pressed", String(hideShared)); winTable.refresh(); });
+      $("#win-differ").addEventListener("click", e => { differOnly = !differOnly; e.currentTarget.setAttribute("aria-pressed", String(differOnly)); winTable.refresh(); });
     }
 
     $$(".cn-src").forEach(b => {

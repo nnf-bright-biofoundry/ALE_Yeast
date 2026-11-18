@@ -17,9 +17,10 @@ Reads, under --cnvkit-dir, one directory per sample (the published variant_calli
     {sample}/{sample}.md.cnr, {sample}.md.cns, {sample}.md.germline.call.cns
 
 Writes --csv, rows in .fai contig order (--fai) then start:
-    chromosome,start,end,length,bins,direction,
+    chromosome,start,end,length,chr_length,bins,direction,
     {sample}_fold_change,{sample}_log2,{sample}_call,{sample}_ci_lo,{sample}_ci_hi  (per sample),
     samples_called,differs_between_samples,source
+  chr_length       the contig's length from the .fai (a region equal to it is the whole chromosome)
   direction        gain / loss (the region's, from its segments)
   {sample}_call    gain / loss / none: the rule on the sample's mean bin log2 over the region
   samples_called   number of samples whose call equals the region's direction
@@ -53,9 +54,11 @@ def direction(log2):
     return "none"
 
 
-def load_order(fai):
+def load_fai(fai):
+    """Contig names in .fai order, with their lengths."""
     with open(fai) as f:
-        return [line.split("\t")[0] for line in f if line.strip()]
+        rows = [line.split("\t") for line in f if line.strip()]
+    return {r[0]: int(r[1]) for r in rows}
 
 
 def discover_samples(cnvkit_dir):
@@ -106,10 +109,11 @@ def main():
     cns = {s: read_tsv(Path(a.cnvkit_dir) / s / f"{s}.md.cns") for s in samples}
     regions = join(changed_segments(a.cnvkit_dir, samples))
 
-    order = {c: i for i, c in enumerate(load_order(a.fai))}
+    lengths = load_fai(a.fai)
+    order = {c: i for i, c in enumerate(lengths)}
     regions.sort(key=lambda r: (order.get(r["chromosome"], len(order)), r["chromosome"], r["start"], r["end"]))
 
-    cols = ["chromosome", "start", "end", "length", "bins", "direction"]
+    cols = ["chromosome", "start", "end", "length", "chr_length", "bins", "direction"]
     for s in samples:
         cols += [f"{s}_fold_change", f"{s}_log2", f"{s}_call", f"{s}_ci_lo", f"{s}_ci_hi"]
     cols += ["samples_called", "differs_between_samples", "source"]
@@ -121,7 +125,7 @@ def main():
         for r in regions:
             c, start, end = r["chromosome"], r["start"], r["end"]
             row = {"chromosome": c, "start": start, "end": end, "length": end - start,
-                   "direction": r["direction"]}
+                   "chr_length": lengths.get(c, ""), "direction": r["direction"]}
             n_bins, calls = None, []
             for s in samples:
                 v = [float(b["log2"]) for b in bins[s]

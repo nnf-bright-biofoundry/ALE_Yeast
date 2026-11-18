@@ -1,5 +1,5 @@
-// Build collapsed CN cohort matrix from bin-level continuous CN data
-// Wraps bin/cn_cohort_matrix.py — collapses baseline bins and merges adjacent regions
+// Build the cohort's bin-level CN matrix (every CNVKit bin, every sample) for the report's download
+// Wraps bin/cn_cohort_matrix.py. The report's copy-number rows are the changed regions of BUILD_CN_MATRIX.
 process BUILD_CN_COHORT {
     tag 'cn_cohort'
     label 'process_low'
@@ -9,10 +9,8 @@ process BUILD_CN_COHORT {
 
     input:
     path cn_matrices_dir   // directory containing cn_bins_continuous.csv
-    path fai               // reference .fai for chromosome lengths
 
     output:
-    path "cn_cohort_collapsed.csv", emit: collapsed
     path "cn_cohort_full.csv",      emit: full
     path "versions.yml",            emit: versions
 
@@ -21,17 +19,9 @@ process BUILD_CN_COHORT {
 
     script:
     """
-    # Full (uncollapsed) cohort matrix
     cn_cohort_matrix.py \\
         --cn-dir ${cn_matrices_dir} \\
         --csv cn_cohort_full.csv
-
-    # Collapsed matrix (baseline removed, adjacent merged)
-    cn_cohort_matrix.py \\
-        --cn-dir ${cn_matrices_dir} \\
-        --csv cn_cohort_collapsed.csv \\
-        --collapse \\
-        --fai ${fai}
 
     cat <<-END_VERSIONS > versions.yml
     "${task.process}":

@@ -206,13 +206,12 @@ workflow MUTATION_REPORT {
         BUILD_CN_MATRIX(ch_cn_files, ch_fai)
         versions = versions.mix(BUILD_CN_MATRIX.out.versions)
 
-        BUILD_CN_COHORT(BUILD_CN_MATRIX.out.cn_matrices.map { meta, dir -> dir }, ch_fai)
+        BUILD_CN_COHORT(BUILD_CN_MATRIX.out.cn_matrices.map { meta, dir -> dir })
         versions = versions.mix(BUILD_CN_COHORT.out.versions)
 
-        ch_cn_data = BUILD_CN_COHORT.out.collapsed
+        ch_cn_data = BUILD_CN_MATRIX.out.regions
             .mix(BUILD_CN_COHORT.out.full)
             .mix(BUILD_CN_MATRIX.out.chr_summary)
-            .mix(BUILD_CN_MATRIX.out.regions)
             .collect()
     } else {
         ch_cn_data = Channel.empty()

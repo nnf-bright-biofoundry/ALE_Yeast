@@ -77,8 +77,9 @@ Written by `bin/cn_changed_regions.py` in the same task (`BUILD_CN_MATRIX`), pub
 samples when they overlap or touch and change in the same direction. Every sample has a value on every row:
 `{sample}_fold_change` = 2^(mean `.md.cnr` bin log2 over the region), `{sample}_log2`, `{sample}_call`
 (gain / loss / none by the same rule), and `{sample}_ci_lo`/`_ci_hi`, the 50 % interval of the sample's
-`.md.cns` segment when it spans exactly the region. Then `samples_called`, `differs_between_samples` and
-`source` (`sample:cns` / `sample:germline`). Why both segment files and not the CNVKit VCF:
+`.md.cns` segment when it spans exactly the region. Fixed columns `chromosome, start, end, length,
+chr_length, bins, direction` (`chr_length` from the `.fai`); after the samples `samples_called`, `differs_between_samples`
+and `source` (`sample:cns` / `sample:germline`). The report's *Changed regions* table shows every row. Why both segment files and not the CNVKit VCF:
 [`cn_event_definition.md` §5](../../dev-practices/cn_event_definition.md).
 
 ### Bin-level `.cnr` matrix
@@ -89,7 +90,11 @@ signal — best for heatmaps and clustering.
 
 ## Cohort collapse (`cn_cohort_matrix.py --collapse`)
 
-The bin matrix is large and mostly baseline. `cn_cohort_matrix.py` optionally collapses it:
+**Not run by the pipeline since 2026-11-18**: the report's copy-number rows are the changed regions
+(above), and `cn_cohort_collapsed.csv` is no longer published (outputs before that date carry it). The
+pipeline runs `cn_cohort_matrix.py` without `--collapse` only, for `cn_cohort_full.csv` (every bin, the
+report's *All bins CSV*). The option stays in the script for the benchmark scripts that rebuild the old
+windows. What it does:
 
 1. **Drop baseline bins** — a bin is baseline if **all** samples have `|log2| < 0.3` (`fold_change`
    ≈ 0.81–1.23); such bins are removed.

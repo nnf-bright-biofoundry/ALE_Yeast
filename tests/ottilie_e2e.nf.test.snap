@@ -804,7 +804,6 @@
                 "mutation_reports/data/NODRUG-GM2.manta.pass_stats.tsv",
                 "mutation_reports/data/NODRUG-GM2.tiddit.pass_stats.tsv",
                 "mutation_reports/data/cn_changed_regions.csv",
-                "mutation_reports/data/cn_cohort_collapsed.csv",
                 "mutation_reports/data/cn_cohort_full.csv",
                 "mutation_reports/data/cn_matrices",
                 "mutation_reports/data/cn_matrices/cn_bins_continuous.csv",
@@ -1193,8 +1192,7 @@
                 "CBR110-15-R3a.tiddit.pass_stats.tsv:md5,daa246698d7bbfef7a21ac7d28cd4738",
                 "NODRUG-GM2.manta.pass_stats.tsv:md5,eeacefa44d52f14849c60850b18f5dcf",
                 "NODRUG-GM2.tiddit.pass_stats.tsv:md5,78e89d99e33703bb9eb9be45b2d191c6",
-                "cn_changed_regions.csv:md5,869d19bb687dbb78f281f02789e2c45e",
-                "cn_cohort_collapsed.csv:md5,61a7db315598ea5b9f88b32b4d55d927",
+                "cn_changed_regions.csv:md5,be23fee0c7fc8ca59b9238cc18a103cb",
                 "cn_cohort_full.csv:md5,15a54667d582ec72435eca29adb1cf12",
                 "cn_bins_continuous.csv:md5,15a54667d582ec72435eca29adb1cf12",
                 "cn_chr_summary_call.csv:md5,c75346ac9f1ce3f65c769040ce0ff593",
@@ -1304,6 +1302,6 @@
             "nf-test": "0.9.3",
             "nextflow": "25.10.4"
         },
-        "timestamp": "2026-11-18T13:50:15.762464662"
+        "timestamp": "2026-11-18T14:06:33.849204988"
     }
 }

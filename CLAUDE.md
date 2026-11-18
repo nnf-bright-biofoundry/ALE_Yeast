@@ -578,7 +578,7 @@ in sarek's somatic/tumor-only modes, which an all-germline ALE samplesheet never
 `summarize_variants.py`, `organize_results.sh`, `quick_variant_check.sh`, `create_variant_dashboard.py`)
 were removed during the v1.0.0 code cleanup. Their role — cross-sample / multi-tool variant tables, cohort matrices, and gene /
 tool-comparison views — is now delivered by the **`MUTATION_REPORT` subworkflow + `GENERATE_INDEX`**
-(igv-reports HTML dashboard backed by `cn_cohort_matrix.csv` / `sv_cohort_matrix_*.csv` /
+(igv-reports HTML dashboard backed by `cn_changed_regions.csv` (the *Changed regions* table since 2026-11-18: CNVKit segments of `.md.cns` or `.md.germline.call.cns` past the -0.4 / +0.3 log2 rule, joined across samples by direction; [`cn_event_definition.md` §5](docs/dev-practices/cn_event_definition.md)) / `cn_cohort_full.csv` / `sv_cohort_matrix_*.csv` /
 `cn_segments_*.csv` / `contig_copy_number.csv` — the last from TIDDIT's per-contig coverage table,
 plus the prepared cohort VCF read in pure Python for the *SNV / InDel events* table: every PASS site with no row cap,
 opening on all of them, the shared strain background included (since 2026-11-10), with *Differ between samples* and

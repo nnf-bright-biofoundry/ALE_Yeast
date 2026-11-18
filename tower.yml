@@ -58,10 +58,10 @@ reports:
     display: "3. SV table — all samples (Manta + TIDDIT, PASS)"
   "**/mutation_reports/data/sv_cohort_merged_union_pass.vcf.gz":
     display: "3b. SV VCF — all samples (Manta + TIDDIT, PASS; one GT column per sample)"
-  "**/mutation_reports/data/cn_cohort_collapsed.csv":
-    display: "4. CN windows table — all samples (CNVKit, collapsed)"
+  "**/mutation_reports/data/cn_changed_regions.csv":
+    display: "4. CN changed regions: all samples (CNVKit segments)"
   "**/mutation_reports/data/cn_cohort_full.csv":
-    display: "4b. CN windows table — all samples (CNVKit, uncollapsed)"
+    display: "4b. CN bins: all samples (CNVKit, every bin)"
   "**/mutation_reports/data/contig_copy_number.csv":
     display: "5. Contig copy-number table — all samples (TIDDIT, incl. Mito)"
   "**/multiqc/multiqc_report.html":

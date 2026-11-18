@@ -9,8 +9,8 @@
 The bounds are constants in `cnvlib/params.py` (`GC_MIN_FRACTION = 0.3`, `GC_MAX_FRACTION = 0.7`,
 commented "should not change between runs") and there is **no CLI override** — `--no-gc` skips the
 GC *correction*, not this mask. Yeast mtDNA is ~17 % GC (our nuclear bins average 38 %), so **all
-17 Mito bins are dropped in every sample, in every run**. From `.cnr` onward — segments, collapsed
-CN windows, chromosome summaries, the CNV VCF, the IGV log2 track — the mitochondrial contig does
+17 Mito bins are dropped in every sample, in every run**. From `.cnr` onward — segments, changed
+regions, chromosome summaries, the CNV VCF, the IGV log2 track — the mitochondrial contig does
 not exist for CNVKit. An empty `Mito` row in `cn_chr_summary_*.csv` means "never evaluated", not
 "no change".
 
