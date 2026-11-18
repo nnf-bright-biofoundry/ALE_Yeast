@@ -1,0 +1,18 @@
+outdir: /home/azureuser/Docs/ALE_nextflow/.nf-test/tests/4c5e2458aba5e344c25492a77f1adbf6/output
+builder: bin/cn_changed_regions.py md5 680e1956f8c157c58ae4947b6cc6a594; regions CSV md5 869d19bb687dbb78f281f02789e2c45e
+
+## 1. Builder (1 rows) against A+ (1 rows)
+matched 1; builder only none; A+ only none
+sample	largest |log2 builder - log2 A+| over matched rows
+CBR110-15-R3a	0.00002
+NODRUG-GM2	0.00001
+
+## 2. Builder (1 rows) against A0 (2 rows): rows in one only
+in	chromosome	start	end	direction	bins	source
+builder	I	0	230218	gain	46	CBR110-15-R3a:cns;CBR110-15-R3a:germline
+A0	I	0	45042	gain	9	CBR110-15-R3a:seg
+A0	I	155146	230218	gain	15	CBR110-15-R3a:seg
+
+## 3. Builder rows
+chromosome	start	end	bins	direction	samples_called	differs	CBR110-15-R3a fc/call/ci	NODRUG-GM2 fc/call/ci
+I	0	230218	46	gain	1	yes	1.273/gain/-	1.004/none/-0.0039..0.0137

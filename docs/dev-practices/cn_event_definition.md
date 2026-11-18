@@ -3,7 +3,7 @@
 Research note for the P.3 mutation table (`PLAN_next_checklist.md` §P, *Hand-over for the copy-number event
 session*). Question: which rows should the table show for copy number, given that `bin/cn_cohort_matrix.py`
 merges 5 kb bins by position only, while CNVKit's own segmentation merges by position and level.
-Status: research complete, no pipeline code changed. **Decided 2026-11-18 (§5): a copy-number event is a
+Status: research complete; builder `bin/cn_changed_regions.py` written and benchmarked (§5.2), not yet wired. **Decided 2026-11-18 (§5): a copy-number event is a
 "changed region", option A+, with `.md.cns` alone (A0) as the benchmark.**
 
 Evidence labels as in `testing_best_practices.md` §13: **source** (read in the code, file and line given),
@@ -499,8 +499,9 @@ not on bins.
 
 ## 5. Decision (user, 2026-11-18)
 
-Decided in the session of 2026-11-18 after the comparisons of §4 and §6. Nothing is built yet: the pipeline
-change is its own commit, validated by the contract test.
+Decided in the session of 2026-11-18 after the comparisons of §4 and §6. The builder,
+`bin/cn_changed_regions.py`, exists and is benchmarked (§5.2) but is not yet wired into the pipeline; wiring
+it is its own commit, validated by the contract test.
 
 ### 5.1 A copy-number event is a "changed region" (option A+)
 
@@ -519,6 +520,14 @@ A0 (the same rule on `.md.cns` only) is kept as the benchmark. The research scri
 (`compare_event_options.py`), and when the pipeline builds regions, its pilot and test-set rows are compared
 with A0 and A+ from that script; every row where they differ is listed and explained. Today they differ in
 one place: the test set's chr I, one region under A+, two pieces under A0.
+
+**Builder benchmark (measured 2026-11-18).** [`benchmark_regions.py`](cn_event_definition/benchmark_regions.py)
+runs `bin/cn_changed_regions.py` on an outdir and compares its rows with A+ and A0; outputs
+`benchmark_pilot_2026-09-09.txt` and `benchmark_test_contract_2026-11-16.txt`. Pilot: 5 rows, all equal to
+A+ (chromosome, start, end, direction) and to A0. Test set: 1 row, equal to A+; A0 has the two chr I pieces
+instead (0-45,042 and 155,146-230,218), the one known difference. Per-sample log2 differs from the research
+script by at most 0.00007, rounding (the builder averages the `.md.cnr` bins, the research script the
+4-decimal `cn_cohort_full.csv`).
 
 ### 5.3 Why both files (measured, `options_*` §3, `pilot_2026-09-09.txt` §A)
 
@@ -568,6 +577,15 @@ Measured with [`segment_provenance.py`](cn_event_definition/segment_provenance.p
   length, bins; per sample: fold change, log2, called direction (gain / loss / none), and the 50 % interval
   from `.md.cns` where one segment covers the region; a "carried by" column (parent too / evolved only /
   one clone); the genes for short regions; a source column (which sample and file found it).
+- **As built (`bin/cn_changed_regions.py`, 2026-11-18), three details differ from the line above:**
+  - The interval is given only when the sample's `.md.cns` segment spans **exactly** the region. A longer
+    segment that merely covers it describes other bins too: on the pilot's XII right end CBR110's covering
+    segment reads +0.001..+0.034 next to a region mean of +0.83.
+  - The pipeline has no notion of a parent (the sample sheet names none), so "carried by" is
+    `samples_called` (how many samples the rule calls in the region's direction) plus
+    `differs_between_samples` (yes when some are and some are not), the same idea as the SNV table's
+    filter. Parent-relative wording waits for a parent column, if the sample sheet ever gets one.
+  - Genes are not in the CSV; the report adds them from its GFF3, as for the other tables.
 - **Strain background stays in the table**, hidden by a *Differ between samples* style filter, as in the SNV
   table since 2026-11-10.
 - **One cut-off rule**, the index rule, for the regions, the colours and the *Whole chromosomes* table.
