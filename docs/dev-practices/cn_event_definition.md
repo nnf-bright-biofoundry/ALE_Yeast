@@ -4,7 +4,8 @@ Research note for the P.3 mutation table (`PLAN_next_checklist.md` §P, *Hand-ov
 session*). Question: which rows should the table show for copy number, given that `bin/cn_cohort_matrix.py`
 merges 5 kb bins by position only, while CNVKit's own segmentation merges by position and level.
 Status: research complete; built 2026-11-18: `bin/cn_changed_regions.py` (benchmarked, §5.2) runs in `BUILD_CN_MATRIX`, and the report's *Changed regions* table and *Regions CSV* replace the windows. **Decided 2026-11-18 (§5): a copy-number event is a
-"changed region", option A+, with `.md.cns` alone (A0) as the benchmark.**
+"changed region", option A+, with `.md.cns` alone (A0) as the benchmark.** Bin size kept at CNVKit's 5,000 bp
+(user, 2026-11-20, §5.9).
 
 Evidence labels as in `testing_best_practices.md` §13: **source** (read in the code, file and line given),
 **measured** (a committed script and its output), **inferred**, **assumed**.
@@ -603,7 +604,8 @@ Measured with [`segment_provenance.py`](cn_event_definition/segment_provenance.p
 - **Short changes** (`.md.bintest.cns`, the only route to the Doxorubicin16-R2b III:306-316 kb deletion,
   §3.3, §4.2 D): a possible optional second tier, not part of the first version. Not only single bins: the
   strain's 2-3 bin gene deletions are not regions either, and the bintest file holds a bin in every one of them
-  (§5.8).
+  (§5.8). Smaller CNVKit bins were measured and rejected (§5.9); a scan for runs of zero read depth, for
+  haploid samples, is the roadmap's candidate for short deletions (`roadmap.md` → CNV).
 - **Copies = ploidy x fold change**, from the sample sheet's `ploidy`: a roadmap row, built only if bench
   scientists ask for it (`roadmap.md` → CNV).
 
@@ -611,7 +613,10 @@ Measured with [`segment_provenance.py`](cn_event_definition/segment_provenance.p
 
 Why the evolved libraries share a depth profile (library and run metadata); why CBS splits the test set's
 chr I but not the pilot's; whether the chr I gain's fold change of 1.27 to 1.28 (below the 1.5 of 2 → 3
-copies) says something about the clone. None changes the decision.
+copies) says something about the clone. None changes the decision. Seen 2026-11-19, not checked: at 1,000 bp
+bins (§5.9) a region at VIII:211,865-216,862 (the CUP1 tandem array) reads fold change 5.06 in the parent and
+3.44 to 3.84 in the three evolved clones (`bin_sizes_pilot_2026-09-09_cns_only.txt`); a change in array copy
+number would be biology, but it is not a region at 5,000 bp.
 
 ### 5.8 What became of the old windows, and what the pilot adds (measured 2026-11-18)
 
@@ -639,8 +644,8 @@ samples have them, at the same fold change. They are:
 - **The strain's engineered deletions** (ABC16 "Green Monster": ABC transporter genes replaced by a cassette;
   fold change CBR110 / NODRUG): SNQ2 (IV, 0.06 / 0.08) and PDR10 (XV, 0.14 / 0.14), one bin each; YCF1 (IV), PDR15 (IV), YOR1
   (VII), AUS1 (XV) and PDR5 (XV), 2-3 bins at 0.39 to 0.58. A 2-3 bin window near 0.5 is a deletion shorter than
-  the window, averaged with the intact part of its bins (*inferred* from the fold changes, not checked against
-  the reads).
+  the window, averaged with the intact part of its bins (*measured* against the reads since 2026-11-19: read
+  depth 0 over each gene, §5.9).
 - **One-bin and short gains and losses shared by both samples**: IV:1.10 and 1.21 Mb (1.3 to 1.6), IV:1.51 Mb
   (4 bins, 1.62 / 1.26), VII:0.54 Mb (MSP1 ERV1), XV:0.12 Mb (ITR2), XV:0.19 Mb (DSC2 THP1), and the XV right
   end at 1.08 Mb (PAU21, YRF1-8: subtelomeric repeats, 1.90 / 1.54).
@@ -658,12 +663,112 @@ All bins CSV.** Every one of the 14, and every one of the 38 parent-carried wind
 | Region | Fold change CBR110 / Carmaphycin / Doxorubicin / NODRUG | Reading |
 |---|---|---|
 | I:0-230,218 (whole chromosome) | 1.28 / 1.02 / 1.01 / 1.00 | the truth CNV, CBR110's chr I gain, as in the paper |
-| IX:389,900-439,888 (right end) | 1.28 / 1.09 / 1.08 / 1.03 | CBR110 only; **not in the truth set, not checked** |
-| XIII:0-54,966 (left end) | 1.27 / 1.08 / 1.07 / 1.06 | CBR110 only; **not in the truth set, not checked** |
+| IX:389,900-439,888 (right end) | 1.28 / 1.09 / 1.08 / 1.03 | CBR110 only; not in the truth set; **open**: raw depth is raised there too, no SV breakend (§5.9) |
+| XIII:0-54,966 (left end) | 1.27 / 1.08 / 1.07 / 1.06 | CBR110 only; not in the truth set; **open**: raw depth is raised there too, no SV breakend (§5.9) |
 | XII:449,240-494,164 (rDNA) | 5.53 / 6.02 / 6.02 / 7.17 | every sample: strain background (rDNA copy number against the one-copy reference) |
 | XII:1,063,202-1,078,177 (right end) | 1.78 / 1.71 / 1.54 / 1.53 | every sample: strain background (subtelomere) |
 
 The truth set (`pilot_truth_set.csv`, from the paper) lists one copy-number change for these clones, the chr I
 gain in CBR110; the IX and XIII ends in CBR110 are calls
-of this pipeline that no source confirms yet (*measured* as CNVKit segments, *not verified* against the reads
-or the paper's supplement). *Differ between samples* leaves the three CBR110 rows.
+of this pipeline that no source confirms (*measured* as CNVKit segments; the read-depth check of §5.9 neither
+confirms them nor rules them out). *Differ between samples* leaves the three CBR110 rows.
+
+### 5.9 Read depth, and the bin size (measured 2026-11-19; 5,000 bp kept, user, 2026-11-20)
+
+Two questions, after §5.8: are the strain's deletions, and the IX and XIII ends in CBR110, in the reads; and
+would smaller CNVKit bins bring the short changes back into the table.
+
+**Read depth** ([`depth_check.py`](cn_event_definition/depth_check.py), outputs `depth_check_pilot_2026-09-09.txt`
+and `depth_check_test_contract_2026-11-18.txt`): mosdepth's mean depth per 500 bp window
+(`reports/mosdepth/<sample>/<sample>.md.regions.bed.gz`, the QC table's input), divided by the sample's median
+window depth over the nuclear contigs. It is a second measurement next to CNVKit: no GC correction, no reference,
+no segments.
+
+- **The 16 ABC16 deletions are real in every sample.** Each of the 16 genes (ADP1, AUS1, BPT1, NFT1, PDR5, PDR10,
+  PDR11, PDR12, PDR15, PDR18, SNQ2, VMR1, YBT1, YCF1, YOL075C, YOR1; list *assumed* from Suzuki et al. 2011, the
+  depth is what confirms it) reads 0.00 inside and 0.78 to 1.18 within 10 kb on either side, in all 4 pilot
+  samples; the 8 on the test set's contigs read 0.00 inside and 0.77 to 1.09 beside. They are 3 to 5 kb losses with a known answer, and the
+  report's table shows none of them.
+- **Chr I in CBR110 is in the reads:** 1.31 over the chromosome, against 0.99 to 1.03 in the other samples.
+- **The IX and XIII ends in CBR110 stay open: raw depth neither confirms them nor rules them out.** Depth
+  inside / outside the region: IX 1.25 in CBR110 against 1.06 to 1.11 in the others; XIII 1.38 in CBR110, 1.28
+  in Doxorubicin16-R2b (where CNVKit calls nothing), 1.13 and 1.07 in the other two. For scale, chr I, the known
+  gain, reads 1.31. The yardstick (part 4 of the pilot output: the last 50 kb of each of the 32 nuclear chromosome
+  ends against the next 50 kb, and 200 inner 50 kb tiles against their neighbours): in CBR110 the XIII left end
+  (1.39) is the highest of its 32 ends and the IX right end (1.25) is the third, 3 of 32 ends reach 1.25,
+  and the 99th percentile of its tiles is 1.24. So at 50 kb the two ends are not within CBR110's usual swing; the
+  0.6 to 1.8 swing of the evolved libraries from one 5 kb step to the next (the shared profile of §2.6) is the
+  wrong scale to judge them by. Against a real gain: the same two ends are also raised, less, in the other
+  evolved libraries (XIII left is the highest end of Doxorubicin16-R2b at 1.22 and the third of
+  Carmaphycin-R9-2 at 1.12; none in the parent above 1.11), which is what the shared profile, strongest in the
+  noisiest library, would give (*inferred*); and no SV call in CBR110 has a breakend within 10 kb of either inner
+  edge (the one call near IX:389,900 is a TIDDIT breakend in Carmaphycin-R9-2). The IX edge falls inside YIR019C
+  (IX:389,572-393,675; FLO11 by its SGD name, the GFF3 gives none; a repeat-rich gene), where the 5 kb step reads
+  2.42. Raw depth is not GC-corrected. What would settle it is not done: a GC-corrected depth, or the paper's
+  supplement.
+
+**Where the bin size comes from (source):** `cnvlib/batch.py:85-115` in the pipeline's CNVKit 0.9.10 container
+(§1.2). With normal BAMs, `autobin` picks the size from depth at 50,000 bp of reads per bin (`bp_per_bin`);
+with none, as here (`--normal` with no files: a flat reference), it is fixed at 5,000 (comment: "OK down to
+10x"). Sarek passes no size. `--target-avg-size N` in `CNVKIT_BATCH`'s `ext.args` would change it; CNVKit
+divides each contig into the whole number of equal bins nearest N, hence bins of 4,979 to 5,026 bp on the pilot's nuclear contigs (`targets.target.bed` of the 5,000 bp re-run below).
+
+**Bin-size test** ([`bin_size_test.sh`](cn_event_definition/bin_size_test.sh) re-runs the pipeline's two CNVKit
+commands in its container with `--target-avg-size`; [`score_bin_sizes.py`](cn_event_definition/score_bin_sizes.py)
+builds the regions with `bin/cn_changed_regions.py` and scores them; outputs `bin_sizes_{test_contract_2026-11-18,pilot_2026-09-09}[_cns_only].txt`).
+The 5,000 bp re-run is byte-identical to the pipeline's `.cnr`, `.cns`, `.bintest.cns` and `.germline.call.cns`
+for every sample of both outdirs (the `outdir:` line of each output: 8 of 8 and 16 of 16 files), and its regions
+CSV has the md5 on record (test `be23fee0`, the snapshot;
+pilot `d08a51ef`, §5.2). "Clean" = a loss region at most twice the gene's length; noise = robust SD of bin
+log2 from neighbouring-bin differences.
+
+| Pilot, 4 samples | known deletions clean, A+ / A0 (of 16) | chr I in CBR110, A+ / A0 | other regions shared / differ (A0) | bin noise, evolved / parent |
+|---|---|---|---|---|
+| 5,000 bp (now) | 0 / 0 | whole, 1 region / the same | 2 / 2 | 0.115 to 0.146 / 0.051 |
+| 2,500 bp | 0 / 0 | whole, 1 region / 2 regions, 123 of 230 kb | 1 / 2 | 0.142 to 0.182 / 0.071 |
+| 1,000 bp | 8 / 11 | whole, 1 region / 2 regions, 130 of 230 kb | 11 / **13** | 0.184 to 0.249 / 0.097 |
+
+"Other regions" leaves out chr I and every region that overlaps a known deletion, clean or not. On the test set
+the same: 0 at 5,000 and 2,500; at 1,000 bp 4 / 7 of 8 clean and 3 other regions differing (A0), all
+gains in CBR110 only, none with an SV call. One of them, VII:813-823 kb, reads 1.43 inside / outside in raw depth,
+above every 5 kb step around it (0.67 to 1.31, `depth_check_test_contract_2026-11-18.txt`); on the pilot the
+same region is a gain in all three evolved libraries and not in the parent, so it is the shared profile, not a
+change in CBR110 (*inferred*).
+
+- **Smaller bins do find the deletions**, at 1,000 bp and with `.md.cns` alone: 3 to 4 kb regions at fold change
+  0.00 in every sample.
+- **2,500 bp finds none** (*measured*). Why (*inferred*): a cassette leaves 3 to 4 kb of zero depth, one whole
+  bin at 2,500 bp, and CNVKit never makes a one-bin segment (`min.width = 2`, §1.2).
+- **A+ breaks at small bins.** `call --filter ci` merges a deletion, the intact DNA beyond it and the next
+  deletion into one segment (test chr IV: SNQ2 + 254 kb + YCF1 = 261 kb at log2 -0.70, cn 1), so A+ reports
+  losses that do not exist: 108 to 317 kb at 1,000 bp (four on the pilot, two on the test set) and up to 895 kb
+  at 500 bp (test set). A0 is not free of them either (pilot, 1,000 bp: a 317 kb loss on chr III in two samples,
+  and chr I's gain in two pieces). Small bins would need a new rule, not a config line.
+- **The noise is the library's, not the depth's.** Bin noise rises 1.6 to 2.0 times from 5,000 to 1,000 bp (about
+  2.2 if it were read counts alone), and the evolved libraries are 1.9 to 2.9 times noisier than the parent at
+  every size despite more depth, so sizing bins from depth (CNVKit's own rule) would not help. Of the 13 pilot
+  regions that differ at 1,000 bp (counted from the A0 output's rows), 10 are gains in two or three evolved
+  libraries and not in the parent, 2 are gains in CBR110 alone (VIII:513-563 kb, X:0-21 kb) and 1 is a gain in
+  every sample but Doxorubicin16-R2b; 6 of the 13 sit at a chromosome end. That is the shared profile
+  (*inferred*), not 13 mutations. *Differ between samples* would go from 3 rows to 16 (the outputs' "rows that
+  differ" line; under A+ the 13, chr I and two of the false long losses), with one known-real change among them.
+- **Mito**: at 1,000 bp one Mito bin of 86 (GC 0.318) passes CNVKit's GC mask and becomes a shared "gain" of fold
+  change 9 to 20 (the outputs' "Mito bins kept" line; `cnvkit_gc_bin_mask.md`).
+
+**Decision (user, 2026-11-20): bins stay at CNVKit's 5,000 bp.** Smaller bins trade the blind spot for
+evolved-only gains (12 on the pilot, read as the libraries' shared profile, *inferred*), the rows a user acts on. What a row can and cannot show, at 5,000 bp:
+
+- **Edge precision: about one bin (5 kb).** A region's start and end are bin boundaries.
+- **Detection limit: about 10 to 20 kb** (*inferred*; the shortest region in either outdir is 3 bins, 14,975
+  bp). A row needs a segment of at least 2 bins (10 kb), and CBS
+  (`alpha 1e-6`) seldom cuts one that short out of a long chromosome; whether it does depends on the change's
+  height as well as its length (a shared 4-bin gain at IV:1.51 Mb has no segment, §5.8). Shorter changes reach
+  only the *All bins CSV*.
+
+For short deletions, the roadmap holds a scan for runs of zero read depth (`roadmap.md` → CNV): in a haploid
+sample a deletion leaves no reads at all, whatever its length. The SV table does not stand in for it
+([`sv_at_known_deletions.py`](cn_event_definition/sv_at_known_deletions.py), output
+`sv_at_known_deletions_pilot_2026-09-09.txt`, *measured* 2026-11-20): the callers have a row at all 16 genes
+(15 in the PASS matrix), none of them a deletion of the gene but junctions into the cassette, and the PASS
+matrix calls them in 15, 13, 6 and 0 of the 16 genes depending on the sample, although every sample carries
+all 16.

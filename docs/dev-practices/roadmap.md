@@ -100,6 +100,29 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   fixed index rule (+0.3 / -0.4) catches a one-copy change up to tetraploid; a ploidy-aware cut-off would be a
   further option. Check first why the test clone's chr I gain reads 1.27 to 1.28 rather than 1.5 (§5.7
   there).
+- **[idea] Short deletions from runs of zero read depth** (2026-11-20, `cn_event_definition.md` §5.9; low priority, kept as an idea for a later improvement, user, 2026-11-20). The
+  *Changed regions* table cannot show a change shorter than about 10 to 20 kb (CNVKit's 5 kb bins and its
+  segmentation). Smaller bins were measured and rejected: at 1 kb they find 11 of the strain's 16 gene
+  deletions (3 to 5 kb each) but add 13 regions that differ between samples on the pilot, 12 of them gains in
+  evolved libraries only, and the `--filter ci` file merges neighbouring deletions into false 108 to 317 kb
+  losses. In a **haploid** sample a deletion leaves no reads
+  at all, whatever its length: mosdepth's 500 bp windows (already in `reports/mosdepth/`) show the 16 ABC16
+  deletions at depth 0.00 against about 1.0 beside them, in every pilot sample. A scan for runs of zero depth
+  (for example at least 1 kb, at least 2 windows) per sample, joined across samples like the regions, would
+  give a short-deletion table with exact-to-500 bp edges and little noise. **The SV table does not fill this
+  gap** (measured 2026-11-20, `cn_event_definition/sv_at_known_deletions.py` and its pilot output): Manta and
+  TIDDIT have a row at all 16 genes, but none is a deletion of the gene. Each is a junction into the cassette
+  (to the ADH1 terminator at XV:159.6 kb, or next to URA3 at V:117 kb), and for the genes on chr XV, ADH1's
+  own chromosome, the junction is typed as an inversion of 190 to 770 kb or a 33 kb deletion that does not
+  exist. Per sample it is unreliable too: every sample has every deletion, yet the PASS matrix has a row at
+  15, 13, 6 and 0 of the 16 genes in NODRUG-GM2, Carmaphycin-R9-2, CBR110-15-R3a and Doxorubicin16-R2b, so a
+  strain-background deletion reads as a difference between samples. The scan would not depend on how a
+  junction is typed. It covers losses only: a short gain inside a repeat array (CUP1, rDNA), or the number of
+  copies of a short amplification, stays out of reach of CNVKit's 5 kb bins and of the SV callers alike.
+  To settle first: what to do for
+  ploidy > 1 (a one-copy loss is then a drop to (P-1)/P, not to 0), how to keep repeats and the rDNA, where
+  reads map ambiguously, out of it, and whether the strain background (the 16 deletions, in every sample)
+  belongs in it, hidden by *Differ between samples* as in the regions table.
 - **[low] CNVKit's sex-chromosome heuristic keys on the literal names `X`/`chrX`** (measured 2026-11-02,
   `cnvkit_sex_chromosome_heuristic.md`): under roman names yeast chr X is the "sex chromosome", and a real
   loss of it reads as a male sample in the diagram PDF and the CNVKit VCF export; `.cnr`/`.cns` and the
@@ -138,7 +161,7 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   Details: `docs/benchmarking/ottilie_xenobiotic_ale/04_validate/pilot_results_v2/NOTES.md`.
 - **[low] CNVKit excludes the mitochondrial contig by design** — `cnvlib/params.py` GC mask
   0.30–0.70, not overridable; yeast mtDNA is 17 % GC, so all 17 Mito bins are dropped at `fix` in
-  every sample. Options: a dedicated per-kb mtDNA depth-ratio track in the report, or a patched
+  every sample (at the pipeline's 5 kb bins; at 1 kb one higher-GC bin passes, `cnvkit_gc_bin_mask.md`). Options: a dedicated per-kb mtDNA depth-ratio track in the report, or a patched
   `params.py` in a custom container (not recommended). Do not expect CNVKit output for `Mito`.
 - **[low] `delly cnv` as a second read-depth CNV opinion** (companion to the Delly SV item under
   SV below). Segments with per-sample `FORMAT/CN`, emitted as `SVTYPE=CNV` BCF — it belongs beside

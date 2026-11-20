@@ -1,0 +1,94 @@
+rule: A+ (.md.cns and .md.germline.call.cns, as the pipeline)
+runs: bins_test/bin<size>/ (a scratch directory, not kept: bin_size_test.sh rebuilds it from the outdir's CRAMs); fai S288C_R64_test.fa.fai, gff3 S288C_R64.gff3
+known deletions on these contigs: AUS1, PDR10, PDR15, PDR5, SNQ2, YCF1, YOL075C, YOR1
+outdir: .nf-test/tests/8d6a1fa7369c762c2c0f49850bbf1bf0/output; bin5000 against its variant_calling/cnvkit: 8 of 8 files (.md.cnr, .md.cns, .md.bintest.cns, .md.germline.call.cns per sample) byte-identical
+
+## bin 500 bp: 19 regions (regions CSV md5 6294d74a)
+noise (robust SD of bin log2): CBR110-15-R3a 0.297, NODRUG-GM2 0.141; nuclear bins per sample 7769
+Mito bins kept (GC mask): 3 of 172; Mito:13964-14462 GC 0.323; Mito:16457-16956 GC 0.381; Mito:19948-20447 GC 0.303
+known deletion	gene bp	CBR110-15-R3a loss region (bp)	NODRUG-GM2 loss region (bp)
+AUS1	4185	894829 fc 0.72	894829 fc 0.74
+PDR10	4695	894829 fc 0.72	894829 fc 0.74
+PDR15	4590	298487 fc 0.73	-
+PDR5	4536	894829 fc 0.72	894829 fc 0.74
+SNQ2	4506	4000 fc 0.00	4000 fc 0.00
+YCF1	4548	4000 fc 0.00	4000 fc 0.00
+YOL075C	3885	894829 fc 0.72	894829 fc 0.74
+YOR1	4434	233487 fc 0.70	233487 fc 0.74
+chr I gain in CBR110-15-R3a: 1 region(s) covering 230218 bp of 230218; 0-230218 fc 1.25
+rows that differ between samples (all regions): 10 = 1 chr I gain + 1 overlapping a known deletion + 8 other; IV:1213946-1512433 loss
+other regions: 13 (5 shared by every sample, 8 differ)
+  IV:0-14999	14999 bp	gain	differs	CBR110-15-R3a 1.39/gain NODRUG-GM2 1.10/none
+  IV:347984-350984	3000 bp	loss	differs	CBR110-15-R3a 0.46/loss NODRUG-GM2 1.16/none
+  IV:871961-883961	12000 bp	gain	differs	CBR110-15-R3a 1.50/gain NODRUG-GM2 1.09/none
+  IV:980957-992956	11999 bp	gain	differs	CBR110-15-R3a 1.50/gain NODRUG-GM2 1.10/none
+  IV:1095452-1101451	5999 bp	gain	shared	CBR110-15-R3a 1.57/gain NODRUG-GM2 1.29/gain
+  IV:1206947-1213946	6999 bp	gain	shared	CBR110-15-R3a 1.67/gain NODRUG-GM2 1.27/gain
+  IV:1512433-1531933	19500 bp	gain	differs	CBR110-15-R3a 1.58/gain NODRUG-GM2 1.23/none
+  VII:0-10499	10499 bp	gain	differs	CBR110-15-R3a 1.48/gain NODRUG-GM2 1.03/none
+  VII:534970-572968	37998 bp	gain	differs	CBR110-15-R3a 1.24/gain NODRUG-GM2 1.09/none
+  VII:811455-823454	11999 bp	gain	differs	CBR110-15-R3a 1.43/gain NODRUG-GM2 1.03/none
+  XV:117977-122976	4999 bp	gain	shared	CBR110-15-R3a 1.87/gain NODRUG-GM2 1.54/gain
+  XV:1083792-1091291	7499 bp	gain	shared	CBR110-15-R3a 2.09/gain NODRUG-GM2 1.65/gain
+  Mito:13964-20447	6483 bp	gain	shared	CBR110-15-R3a 19.14/gain NODRUG-GM2 13.81/gain
+
+## bin 1000 bp: 13 regions (regions CSV md5 fa137664)
+noise (robust SD of bin log2): CBR110-15-R3a 0.257, NODRUG-GM2 0.120; nuclear bins per sample 3933
+Mito bins kept (GC mask): 1 of 86; Mito:15958-16956 GC 0.318
+known deletion	gene bp	CBR110-15-R3a loss region (bp)	NODRUG-GM2 loss region (bp)
+AUS1	4185	3001 fc 0.00	3001 fc 0.00
+PDR10	4695	4001 fc 0.00	4001 fc 0.00
+PDR15	4590	2999 fc 0.00	2999 fc 0.00
+PDR5	4536	4001 fc 0.00	4001 fc 0.00
+SNQ2	4506	260989 fc 0.59	260989 fc 0.61
+YCF1	4548	260989 fc 0.59	260989 fc 0.61
+YOL075C	3885	-	-
+YOR1	4434	233987 fc 0.70	233987 fc 0.74
+chr I gain in CBR110-15-R3a: 1 region(s) covering 230218 bp of 230218; 0-230218 fc 1.25
+rows that differ between samples (all regions): 5 = 1 chr I gain + 0 overlapping a known deletion + 4 other
+other regions: 6 (2 shared by every sample, 4 differ)
+  IV:0-14999	14999 bp	gain	differs	CBR110-15-R3a 1.39/gain NODRUG-GM2 1.10/none
+  VII:0-9999	9999 bp	gain	differs	CBR110-15-R3a 1.50/gain NODRUG-GM2 1.04/none
+  VII:534970-572968	37998 bp	gain	differs	CBR110-15-R3a 1.24/gain NODRUG-GM2 1.09/none
+  VII:812955-822954	9999 bp	gain	differs	CBR110-15-R3a 1.47/gain NODRUG-GM2 1.07/none
+  XV:1083288-1091291	8003 bp	gain	shared	CBR110-15-R3a 1.99/gain NODRUG-GM2 1.65/gain
+  Mito:15958-16956	998 bp	gain	shared	CBR110-15-R3a 20.32/gain NODRUG-GM2 14.16/gain
+
+## bin 2500 bp: 1 regions (regions CSV md5 9d5847d1)
+noise (robust SD of bin log2): CBR110-15-R3a 0.183, NODRUG-GM2 0.083; nuclear bins per sample 1578
+Mito bins kept (GC mask): 0 of 34
+known deletion	gene bp	CBR110-15-R3a loss region (bp)	NODRUG-GM2 loss region (bp)
+AUS1	4185	-	-
+PDR10	4695	-	-
+PDR15	4590	-	-
+PDR5	4536	-	-
+SNQ2	4506	-	-
+YCF1	4548	-	-
+YOL075C	3885	-	-
+YOR1	4434	-	-
+chr I gain in CBR110-15-R3a: 1 region(s) covering 230218 bp of 230218; 0-230218 fc 1.26
+rows that differ between samples (all regions): 1 = 1 chr I gain + 0 overlapping a known deletion + 0 other
+other regions: 0 (0 shared by every sample, 0 differ)
+
+## bin 5000 bp: 1 regions (regions CSV md5 be23fee0)
+noise (robust SD of bin log2): CBR110-15-R3a 0.149, NODRUG-GM2 0.060; nuclear bins per sample 788
+Mito bins kept (GC mask): 0 of 17
+known deletion	gene bp	CBR110-15-R3a loss region (bp)	NODRUG-GM2 loss region (bp)
+AUS1	4185	-	-
+PDR10	4695	-	-
+PDR15	4590	-	-
+PDR5	4536	-	-
+SNQ2	4506	-	-
+YCF1	4548	-	-
+YOL075C	3885	-	-
+YOR1	4434	-	-
+chr I gain in CBR110-15-R3a: 1 region(s) covering 230218 bp of 230218; 0-230218 fc 1.27
+rows that differ between samples (all regions): 1 = 1 chr I gain + 0 overlapping a known deletion + 0 other
+other regions: 0 (0 shared by every sample, 0 differ)
+
+## Summary
+bin bp	noise CBR110-15-R3a	noise NODRUG-GM2	known found/clean CBR110-15-R3a	known found/clean NODRUG-GM2	chr I regions	chr I bp	other shared	other differ	all rows that differ
+500	0.297	0.141	8/2 of 8	7/2 of 8	1	230218	5	8	10
+1000	0.257	0.120	7/4 of 8	7/4 of 8	1	230218	2	4	5
+2500	0.183	0.083	0/0 of 8	0/0 of 8	1	230218	0	0	1
+5000	0.149	0.060	0/0 of 8	0/0 of 8	1	230218	0	0	1

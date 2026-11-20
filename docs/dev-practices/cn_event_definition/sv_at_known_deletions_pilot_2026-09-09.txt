@@ -1,0 +1,94 @@
+outdir: ../ALE_nextflow/output_ottilie_pilot_2026-09-09
+gff3: S288C_R64.gff3, md5 8493e112; window 1000 bp
+
+## sv_cohort_matrix_union.csv (339 rows, md5 b4ab3ef7)
+columns: chrom,pos,chrom2,end,svtype,svlen,CBR110-15-R3a,Carmaphycin-R9-2,Doxorubicin16-R2b,NODRUG-GM2
+ADP1	III:133723-136873	3 row(s) at the gene, 0 as a deletion of it
+  BND	III:133434	V:117051	svlen 0	TIDDIT	TIDDIT	TIDDIT	TIDDIT
+  BND	III:133729	V:117051	svlen 0	TIDDIT	-	-	-
+  BND	III:136951	XV:159673	svlen 0	TIDDIT	TIDDIT	-	Manta+TIDDIT
+AUS1	XV:349678-353863	1 row(s) at the gene, 0 as a deletion of it
+  INV	XV:159670	XV:349692	svlen 190022	-	Manta	TIDDIT	Manta
+BPT1	XII:116431-121111	2 row(s) at the gene, 0 as a deletion of it
+  BND	XII:116482	XV:159665	svlen 0	Manta+TIDDIT	Manta+TIDDIT	-	Manta+TIDDIT
+  INV	XII:122039	XII:459833	svlen 337794	TIDDIT	TIDDIT	-	-
+NFT1	XI:653079-656736	1 row(s) at the gene, 0 as a deletion of it
+  BND	XI:653098	XV:159679	svlen 0	-	Manta+TIDDIT	-	Manta
+PDR5	XV:619839-624375	1 row(s) at the gene, 0 as a deletion of it
+  INV	XV:159661	XV:619773	svlen 460112	-	Manta	TIDDIT	Manta
+PDR10	XV:931802-936497	1 row(s) at the gene, 0 as a deletion of it
+  INV	XV:159671	XV:931841	svlen 772170	Manta	Manta	-	Manta
+PDR11	IX:328206-332442	3 row(s) at the gene, 0 as a deletion of it
+  BND	IX:327908	V:116987	svlen 0	TIDDIT	TIDDIT	TIDDIT	TIDDIT
+  BND	IX:328210	V:117051	svlen 0	TIDDIT	-	-	-
+  BND	IX:332435	XV:159560	svlen 0	Manta+TIDDIT	Manta	Manta	Manta
+PDR12	XVI:445841-450377	1 row(s) at the gene, 0 as a deletion of it
+  BND	XV:159653	XVI:450328	svlen 0	-	Manta	-	Manta
+PDR15	IV:1279209-1283799	2 row(s) at the gene, 0 as a deletion of it
+  BND	IV:1279236	XV:159692	svlen 0	Manta+TIDDIT	Manta+TIDDIT	TIDDIT	Manta+TIDDIT
+  BND	IV:1283796	V:117051	svlen 0	TIDDIT	TIDDIT	-	TIDDIT
+PDR18	XIV:765374-769376	1 row(s) at the gene, 0 as a deletion of it
+  BND	XIV:765337	XV:159684	svlen 0	TIDDIT	Manta+TIDDIT	TIDDIT	Manta+TIDDIT
+SNQ2	IV:465918-470424	3 row(s) at the gene, 0 as a deletion of it
+  INV	IV:465247	IV:465310	svlen 63	-	-	TIDDIT	-
+  BND	IV:465873	XV:159657	svlen 0	Manta+TIDDIT	Manta+TIDDIT	TIDDIT	Manta+TIDDIT
+  BND	IV:470421	V:117051	svlen 0	TIDDIT	TIDDIT	TIDDIT	TIDDIT
+VMR1	VIII:27977-32756	1 row(s) at the gene, 0 as a deletion of it
+  BND	VIII:32740	XV:159690	svlen 0	TIDDIT	Manta+TIDDIT	Manta+TIDDIT	Manta+TIDDIT
+YBT1	XII:41279-46265	1 row(s) at the gene, 0 as a deletion of it
+  BND	XII:46205	XV:159692	svlen 0	Manta+TIDDIT	Manta+TIDDIT	TIDDIT	Manta+TIDDIT
+YCF1	IV:723003-727551	4 row(s) at the gene, 0 as a deletion of it
+  BND	IV:723007	V:116775	svlen 0	TIDDIT	-	-	-
+  BND	IV:723007	V:117051	svlen 0	TIDDIT	TIDDIT	TIDDIT	TIDDIT
+  BND	IV:727488	XV:159688	svlen 0	Manta+TIDDIT	Manta+TIDDIT	-	Manta+TIDDIT
+  BND	IV:727548	X:526192	svlen 0	-	TIDDIT	-	-
+YOL075C	XV:189657-193542	2 row(s) at the gene, 0 as a deletion of it
+  BND	XV:159561	XV:192943	svlen 0	-	-	TIDDIT	-
+  DEL	XV:159660	XV:193045	svlen 33385	-	-	-	Manta
+YOR1	VII:1052823-1057257	1 row(s) at the gene, 0 as a deletion of it
+  BND	VII:1052933	XV:159681	svlen 0	TIDDIT	Manta+TIDDIT	-	Manta+TIDDIT
+genes with a row at the gene: 16 of 16; as a deletion of the gene: 0 of 16
+row types at the genes (a row at two genes counts twice): BND 22, DEL 1, INV 5
+genes with a row the sample is called in: CBR110-15-R3a 11 of 16, Carmaphycin-R9-2 15 of 16, Doxorubicin16-R2b 11 of 16, NODRUG-GM2 16 of 16
+
+## sv_cohort_matrix_union_pass.csv (53 rows, md5 fc7ba1b5)
+columns: chrom,pos,chrom2,end,svtype,svlen,CBR110-15-R3a,Carmaphycin-R9-2,Doxorubicin16-R2b,NODRUG-GM2
+ADP1	III:133723-136873	1 row(s) at the gene, 0 as a deletion of it
+  BND	III:136951	XV:159673	svlen 0	-	-	-	Manta
+AUS1	XV:349678-353863	1 row(s) at the gene, 0 as a deletion of it
+  INV	XV:159670	XV:349692	svlen 190022	-	Manta	-	Manta
+BPT1	XII:116431-121111	1 row(s) at the gene, 0 as a deletion of it
+  BND	XII:116482	XV:159665	svlen 0	Manta	Manta	-	Manta
+NFT1	XI:653079-656736	1 row(s) at the gene, 0 as a deletion of it
+  BND	XI:653098	XV:159679	svlen 0	-	Manta	-	Manta
+PDR5	XV:619839-624375	1 row(s) at the gene, 0 as a deletion of it
+  INV	XV:159661	XV:619773	svlen 460112	-	Manta	-	Manta
+PDR10	XV:931802-936497	1 row(s) at the gene, 0 as a deletion of it
+  INV	XV:159671	XV:931841	svlen 772170	Manta	Manta	-	Manta
+PDR11	IX:328206-332442	0 row(s) at the gene, 0 as a deletion of it (contig not in this matrix)
+PDR12	XVI:445841-450377	1 row(s) at the gene, 0 as a deletion of it
+  BND	XV:159653	XVI:450328	svlen 0	-	Manta	-	Manta
+PDR15	IV:1279209-1283799	1 row(s) at the gene, 0 as a deletion of it
+  BND	IV:1279236	XV:159692	svlen 0	Manta	Manta	-	Manta
+PDR18	XIV:765374-769376	1 row(s) at the gene, 0 as a deletion of it
+  BND	XIV:765337	XV:159684	svlen 0	-	Manta	-	Manta
+SNQ2	IV:465918-470424	1 row(s) at the gene, 0 as a deletion of it
+  BND	IV:465873	XV:159657	svlen 0	Manta	Manta	-	Manta
+VMR1	VIII:27977-32756	1 row(s) at the gene, 0 as a deletion of it
+  BND	VIII:32740	XV:159690	svlen 0	-	Manta	-	Manta
+YBT1	XII:41279-46265	1 row(s) at the gene, 0 as a deletion of it
+  BND	XII:46205	XV:159692	svlen 0	Manta	Manta	-	Manta
+YCF1	IV:723003-727551	1 row(s) at the gene, 0 as a deletion of it
+  BND	IV:727488	XV:159688	svlen 0	Manta	Manta	-	Manta
+YOL075C	XV:189657-193542	1 row(s) at the gene, 0 as a deletion of it
+  DEL	XV:159660	XV:193045	svlen 33385	-	-	-	Manta
+YOR1	VII:1052823-1057257	1 row(s) at the gene, 0 as a deletion of it
+  BND	VII:1052933	XV:159681	svlen 0	-	Manta	-	Manta
+genes with a row at the gene: 15 of 16; as a deletion of the gene: 0 of 16
+row types at the genes (a row at two genes counts twice): BND 11, DEL 1, INV 3
+genes with a row the sample is called in: CBR110-15-R3a 6 of 16, Carmaphycin-R9-2 13 of 16, Doxorubicin16-R2b 0 of 16, NODRUG-GM2 15 of 16
+
+## Summary
+matrix	genes with a row	as a deletion	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2
+union	16	0	11	15	11	16
+union_pass	15	0	6	13	0	15

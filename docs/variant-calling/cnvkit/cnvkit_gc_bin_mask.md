@@ -8,8 +8,8 @@
 `cnvkit.py fix` silently drops every bin whose **reference GC fraction is outside 0.30–0.70**.
 The bounds are constants in `cnvlib/params.py` (`GC_MIN_FRACTION = 0.3`, `GC_MAX_FRACTION = 0.7`,
 commented "should not change between runs") and there is **no CLI override** — `--no-gc` skips the
-GC *correction*, not this mask. Yeast mtDNA is ~17 % GC (our nuclear bins average 38 %), so **all
-17 Mito bins are dropped in every sample, in every run**. From `.cnr` onward — segments, changed
+GC *correction*, not this mask. Yeast mtDNA is ~17 % GC (our nuclear bins average 38 %), so **at the
+pipeline's 5 kb bins all 17 Mito bins are dropped in every sample, in every run**. From `.cnr` onward — segments, changed
 regions, chromosome summaries, the CNV VCF, the IGV log2 track — the mitochondrial contig does
 not exist for CNVKit. An empty `Mito` row in `cn_chr_summary_*.csv` means "never evaluated", not
 "no change".
@@ -33,12 +33,33 @@ Evidence from the pilot (4 samples, flat reference):
   `gc = 0.152–0.247`; nuclear bins ~0.34–0.38.
 - Re-running `fix` verbatim prints `Keeping 2414 of 2431 bins` — exactly the 17 Mito bins gone;
   `--no-gc` / `--no-edge` / `--no-rmask` change nothing.
-- Test set (4 nuclear chromosomes, no Mito in the reference): 788 of 788 bins kept — the mask
-  drops nothing nuclear in S288C.
+- Test set: `ottilie/v1` (4 nuclear chromosomes, no Mito) kept 788 of 788 bins, so the mask drops
+  nothing nuclear in S288C; `ottilie/v2` (since 2026-11-11, Mito added) keeps 788 of 805, the 17 dropped
+  being Mito (`CNVKIT_BATCH` log of the 2026-11-18 contract test).
+
+## Smaller bins let a Mito bin through (measured 2026-11-19)
+
+The mask tests each **bin's** GC, so it depends on the bin size. mtDNA averages ~17 % GC, but not every
+stretch of it does. Re-running CNVKit on the pilot with `--target-avg-size` (only a research run, the
+pipeline keeps 5 kb; `docs/dev-practices/cn_event_definition.md` §5.9, outputs
+`docs/dev-practices/cn_event_definition/bin_sizes_*.txt`, the "Mito bins kept" line of each bin size):
+
+| Bin size | Mito bins kept |
+|---|---|
+| 5,000 bp (the pipeline) | 0 of 17 |
+| 2,500 bp | 0 of 34 |
+| 1,000 bp | 1 of 86 (Mito:15,958-16,956, GC 0.318) |
+| 500 bp (test set only) | 3 of 172 (GC 0.303 to 0.381) |
+
+The one bin that passes reads fold change 9 to 20, the mtDNA's copy number against the nuclear genome, and it
+becomes a "gain" in every sample. It says nothing about mtDNA as a whole. So the rule below holds for the
+pipeline as configured; at bins of about 1 kb or smaller, expect isolated Mito bins of the higher-GC
+stretches, and still read Mito from TIDDIT.
 
 ## Consequences
 
-- **CNVKit cannot report mitochondrial copy number in this pipeline, ever.** The pilot's one
+- **CNVKit cannot report mitochondrial copy number in this pipeline** (at its 5 kb bins; see above for
+  smaller ones). The pilot's one
   unmatched truth event (Doxorubicin16-R2b's petite-type mtDNA loss, TIDDIT contig ploidy
   10.1 → 0.34) was invisible to every CNVKit view for this reason — see
   `docs/benchmarking/ottilie_xenobiotic_ale/04_validate/pilot_results_v2/NOTES.md`.
