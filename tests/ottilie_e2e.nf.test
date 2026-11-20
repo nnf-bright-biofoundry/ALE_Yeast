@@ -35,6 +35,8 @@ nextflow_pipeline {
     //   hc_cohort_vcf — the joint/cohort HaplotypeCaller VCF records (## headers stripped: they carry a
     //                  wall-clock GATK timestamp), hashed. The complete SNV/INDEL superset.
     //   sv_cohort_ann — per cohort SV view, [records, records with snpEff ANN] (2026-11-17).
+    //   index_mutations — the index's merged table: rows per class, and every SV row as type, locus, gene
+    //                  cell (brackets = cut genes), Details, impact and Found in (2026-11-20).
     // Determinism of every hashed/snapshotted item verified across two independent runs.
 
     test("ottilie 2-sample: full ALE workflow + mutation report") {
@@ -92,6 +94,19 @@ nextflow_pipeline {
                     .getText().readLines().findAll { !it.startsWith('#') }
                 [(mode): [ recs.size(), recs.count { it.split('\t')[7].split(';').any { f -> f.startsWith('ANN=') } } ]]
             }
+
+            // The index's merged table (2026-11-20): short-variant and SV rows in one table (the page's SNV data
+            // array). Pinned: the rows per class, and each SV row's annotation as the page builds it, so a change in
+            // the gene cell, the brackets (GFF3 input) or the Details text shows in the snapshot.
+            def index_rows = new groovy.json.JsonSlurper().parseText(
+                (path("$reports/index.html").text =~ /(?m)^\s*const SNV\s*=\s*(\[.*\]);/)[0][1])
+            def index_mutations = [
+                index_rows.countBy { it.cls },
+                index_rows.findAll { it.cls == 'SV' }.collect { r ->
+                    def genes = r.genes.collect { g -> r.genes.size() > 1 && g in r.genes_cut ? "[${g}]" : g }
+                    "${r.mut_type} ${r.chrom}:${r.pos}-${r.chrom2}:${r.end} | ${genes.size() > 15 ? genes.first() + '-' + genes.last() + ' (' + genes.size() + ')' : genes.join(',')} | ${r.details} | ${r.impact} | ${r.found_n}/${r.found_of}".toString()
+                }
+            ]
 
             // Post-trim FastQC (2026-09-23): MultiQC must render FastQC twice — raw reads, then the fastp
             // output — with fastp between them, and the two passes must share General Stats ROWS (the
@@ -174,7 +189,8 @@ nextflow_pipeline {
                     stable_path,
                     report_tablejson,
                     hc_cohort_vcf,
-                    sv_cohort_ann
+                    sv_cohort_ann,
+                    index_mutations
                 ).match() }
             )
         }

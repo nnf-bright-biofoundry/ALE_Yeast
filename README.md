@@ -325,11 +325,12 @@ the session id that `-resume` takes and, on a Seqera Platform run, the Seqera ru
 **complete-output folder** (the run's resolved `outdir`, an `az://` URL on a cloud run) with a Copy button, so a
 viewer in Seqera or of a downloaded copy knows where everything else lives. The Summary table below it counts
 samples (with their QC verdicts: the thresholds are the hidden `report_qc_*` parameters), differing SNV / InDel
-sites, SV events, aneuploid chromosomes and changed copy-number regions, each a link to its section. The SNV / InDel
-table lists every PASS site, each with its mutation type (SNP, INS, DEL, SUB), sequence change, gene and effect, and
-opens on all of them: the sites that differ between samples first, then the strain background every sample shares
-and the sites carried by one sample where every other sample has no reads at the position. *Differ between samples*
-and *Protein-changing* narrow it. A sample with no reads counts as neither carrier nor reference, so such a site is not "differing"; on
+sites, SV events, aneuploid chromosomes and changed copy-number regions, each a link to its section. The Mutations
+table lists every PASS short variant (SNV / InDel, Class `Short variant`) and every PASS structural variant (Class
+`SV`) in genomic order, each with its type (SNP, INS, DEL, SUB; DEL, DUP, INV, BND, INS), change or size, genes,
+effect and in how many samples it was found, the strain background every sample shares and the sites carried by one
+sample where every other sample has no reads at the position included. *Shared by 2+* and *Protein-changing* narrow
+it; clicking a row opens every sample's evidence. A sample with no reads counts as neither carrier nor reference, so such a site is not "differing"; on
 an engineered strain these are mostly cassette junctions, as the page's Methods explain. The Seqera run id is a link to the run when
 `--seqera_workspace_url` holds your workspace's browser URL
 (`https://cloud.seqera.io/orgs/<organisation>/workspaces/<workspace>`). A run cannot find that address

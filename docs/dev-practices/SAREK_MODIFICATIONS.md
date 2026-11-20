@@ -216,7 +216,7 @@ own `modules/local/` (`add_info_to_vcf`, `create_intervals_bed`, `samtools`) is 
 | `cnr_to_bedgraph` | CNVKit `.cnr` → BedGraph coverage tracks for igv-reports. |
 | `collapse_sv_pairs` | SV breakend pairs → one record per junction, on every caller's VCF before any SVDB merge (`bin/collapse_sv_pairs.py`). |
 | `filter_pass_vcf` | PASS-only VCF plus a stats TSV for the report. |
-| `generate_index` | The dashboard `index.html` (Jinja2; pandas + jinja2 image — `docs/igvreports/`). Takes the `--genbank` route's contig manifest (`[]` otherwise): its `type` column names the contigs graded against the cohort median (2026-11-09). |
+| `generate_index` | The dashboard `index.html` (Jinja2; pandas + jinja2 image — `docs/igvreports/`). Takes the `--genbank` route's contig manifest (`[]` otherwise): its `type` column names the contigs graded against the cohort median (2026-11-09). Takes the run's bgzipped GFF3 from `PREPARE_GFF3` (`[]` without one) for the gene coordinates of the merged table's SV rows (2026-11-20). |
 | `igvreports_cohort` | Cohort igv-reports HTML (custom Tabulator template; the gene track is its only track). |
 | `igvreports_sample` | Per-sample igv-reports HTML with CRAM pileup and gene track. |
 | `igvreports_sv_cnv` | Per-sample SV/CNV igv-reports HTML (CNVKit BedGraph tracks, Manta, TIDDIT). |

@@ -13,10 +13,11 @@ are annotated by the same database, per sample and per caller, and that is where
 | `<outdir>/annotation/{manta,tiddit,cnvkit}/<sample>/*_snpEff.ann.vcf.gz` | yes, the `ANN` field (a breakend joining two genes reads `gene_fusion`, a whole-chromosome gain lists every gene on it) |
 | The per-sample pages `mutation_reports/samples/<sample>_{manta,tiddit,cnvkit}_report.html` | yes, columns GENE, EFFECTS, IMPACT |
 | The merged cohort SV VCFs `mutation_reports/data/sv_cohort_merged_{union,union_pass}.vcf.gz` | yes, the `ANN` field, since 2026-11-17, when the run annotates with snpEff (the same database and arguments as the per-sample VCFs) |
-| The cohort tables of `index.html` and their CSVs (`sv_cohort_matrix_*.csv`, `cn_*.csv`) | **no gene column** yet: position, type and per-sample support or fold change only (the merged table that adds one is designed in `docs/dev-practices/merged_mutation_table.md`) |
+| The *Mutations* table of `index.html`, SV rows (since 2026-11-20) | yes: the genes hit (all `ANN` entries, upstream / downstream / intergenic ones excluded), the strongest effect, the impact; a row that hits no gene says which gene it is up- or downstream of. A breakend's genes come from the gene track at its two ends; `[gene]` marks a gene the event starts or ends inside (`docs/dev-practices/merged_mutation_table.md`) |
+| The separate SV and copy-number sections of `index.html` and their CSVs (`sv_cohort_matrix_*.csv`, `cn_*.csv`) | **no gene column**: position, type and per-sample support or fold change only; copy-number rows join the Mutations table later |
 
-So to ask which genes a cohort-table SV or copy-number region touches, open the sample's page for that caller,
-or use the gene-model command of §2 on its coordinates.
+So to ask which genes a copy-number region touches, open the sample's CNVKit page, or use the gene-model command of
+§2 on its coordinates.
 
 ## 1. Where the annotation comes from
 
@@ -36,7 +37,7 @@ your GenBank file ──► snpEff database ──► ANN field of every VCF rec
    `ANN` field, most severe first: the gene the variant is in, then every gene within 5 kb as
    `upstream_gene_variant` or `downstream_gene_variant` (snpEff's default distance). The pipeline runs
    `snpEff -nodownload -canon`: one transcript per gene (the canonical one; yeast genes have one anyway).
-3. **The report shows the first annotation only.** The *SNV / InDel events* table of `index.html` and
+3. **The report shows the first annotation only.** The short-variant rows of the *Mutations* table of `index.html` and
    `mutation_reports/data/snv_indel_sites.csv` take the first `ANN` entry for the row's allele: columns `gene`,
    `effect`, `impact`, `hgvs_c`, `hgvs_p`. The other entries are in the VCF, not in the table.
 

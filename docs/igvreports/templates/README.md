@@ -9,7 +9,9 @@
 4. The per-sample IGV locus URL (`igv_locus_template`, `?locus=chrom:pos`) is handled by `custom_template_sample.html`; the link is shown only for non-reference genotypes.
 5. A render needs no network; `load_web_fonts` stays `False` (decided 2026-10-06).
 6. Methods holds the eight sections of the previous template's Methodology after *QC thresholds*. Keep the *SV event matrix* section in sync with `docs/variant-calling/sv_merge.md` (a Jinja comment says so).
-7. The page holds every PASS row, with no cap (since 2026-11-10; 1,000 before, 300 before 2026-10-06), each with `differs`; the rows sort differing first. The renderer passes `counts.snv_listed` / `snv_coding` / `snv_all`, `snv_single_sample` and `snv_has_ann`. Page size and load time on a large synthetic cohort: CHANGELOG, entry of 2026-11-10.
+7. The page holds every PASS row, with no cap (since 2026-11-10; 1,000 before, 300 before 2026-10-06). Since 2026-11-20 `snv_rows` is the **merged table**: the short-variant rows of the prepared cohort VCF and the SV rows of the annotated `data/sv_cohort_merged_union_pass.vcf.gz` (`load_sv_events()`), in genomic order (contig order, then position; differing first before). The SV rows' sample cells are joined from `sv_cohort_matrix_union_pass.csv`, so the caller rule stays in `bin/sv_cohort_matrix.py`. The renderer passes `counts.snv_listed` / `snv_coding` / `snv_all` (short variants only), `snv_single_sample` and `snv_has_ann`. Page size and load time on a large synthetic cohort: CHANGELOG, entry of 2026-11-10.
+8. **Full list in the data, limit in the view** (2026-11-20). A row always carries everything it describes (an SV row's `genes` holds every hit gene); how much a cell shows is the template's rule (the 15-gene limit of the Gene cell, `GENE_LIMIT`). Changing such a limit is a template edit and needs no pipeline run; never truncate in the renderer.
+9. `--gff3` (the run's bgzipped GFF3 from `PREPARE_GFF3`, optional) gives the SV rows gene coordinates: `genes_cut` (the brackets), the genes at a breakend's two ends, and the flanking genes of an intergenic row. Without it those three are absent and the page still renders.
 
 ## Context
 ```python
@@ -54,14 +56,27 @@ ctx = dict(
     "sample", "median_coverage", "breadth_20x_pct", "mapped_pct", "mapped_reads_m", "dup_pct",
     "hc_variants", "cnvkit_events", "manta_svs", "manta_pass", "tiddit_svs", "tiddit_pass",
     "igv_link", "cnvkit_igv_link", "manta_igv_link", "tiddit_igv_link" } ],
-  snv_rows=[ {  # every PASS site (one sample: every PASS site it carries), differing first, then by impact and position; no cap
+  snv_rows=[ {  # the merged table (since 2026-11-20): every short-variant PASS site (one sample: every PASS site it carries) and every PASS SV, genomic order; no cap
+    "cls",      # "Short variant" | "SV"; the Class column, and what the class-specific fields below mean
+    "found_n", "found_of",  # Found in: carriers / samples with reads (short variant), samples with a caller / all samples (SV); Shared by 2+ filters on found_n >= 2
     "differs",  # bool: at least one called sample carries the ALT and at least one is called REF (no-reads samples count as neither); the Differ between samples view filters on it (Protein-changing does not, since 2026-11-12); rows without it are treated as differing
     "chrom", "pos", "ref", "alt", "orig_alt",
     "mut_type", "seq_change",  # SNP / INS / DEL / SUB and `C→T` / `+A` / `Δ12 bp` / `2 bp→AC`, from the bases that change after the shared prefix and suffix are dropped (`_mutation_type()`); mut_type is "" for a symbolic allele
     "gene", "effect", "impact", "hgvs_c", "hgvs_p",
     "details",  # effect, then hgvs_p or, without one, hgvs_c (`_details()`); None without SnpEff. A row without it gets effect + hgvs_p in the page
     "filter"?,  # optional, defaults to PASS
-    "<sample>_gt", "<sample>_ad", "<sample>_dp", "<sample>_vaf" } ],
+    "<sample>_gt", "<sample>_ad", "<sample>_dp", "<sample>_vaf",
+    # SV rows only (cls == "SV"); mut_type is DEL / DUP / INV / INS / BND, seq_change the size ("–" for a breakend)
+    "chrom2", "end", "svlen",
+    "genes",       # every hit gene, GFF3 order (a breakend: the genes at its two ends); upstream / downstream / intergenic entries are not hits
+    "genes_cut",   # genes the event starts or ends inside (needs --gff3); the cell brackets them only in a list of two or more
+    "gene_effects",  # {gene: [impact, effect]}, the strongest SnpEff entry per gene
+    "near",        # [[gene, distance, "upstream"|"downstream"]] from SnpEff's flanking entries, hit genes excluded, nearest first
+    "precision",   # "Manta CIPOS -263/+264 bp" | "TIDDIT read-pair window a–b (n bp)" | "precise" | "imprecise"
+    "merged_from", # SVDB's svdb_origin, e.g. "manta + tiddit"
+    "<sample>_sv",     # "Manta" | "TIDDIT" | "Manta+TIDDIT" | "-", from the SV matrix
+    "<sample>_svsup",  # {"manta": {GT, FT, PR, SR}, "tiddit": {GT, DV, RV}}, per sample, for the row detail
+  } ],
   sv_rows=[ { "chrom", "pos", "chrom2", "end", "svtype", "svlen", "<sample>": "Manta"|"TIDDIT"|"Manta+TIDDIT"|"-" } ],
   contig_cn_rows=[ { "chromosome", "<sample>_fold_change", "<sample>_log2",
                      "<sample>_tiddit_ploidy", "<sample>_n", "<sample>_median_cov" } ],   # TIDDIT, incl. Mito
@@ -77,7 +92,8 @@ Set `snv_rows` / `sv_rows` to `None` (and leave all three CN lists empty) to hid
 - **Sticky section nav.**
 - **Summary:** a ruled count table instead of cards, built in JS from the rows. The Samples row shows how many samples failed QC or have warnings, with a reason line for each failure. This replaces the separate failure banner.
 - **Samples:** a QC status column. Pass/warn/fail colouring comes from `qc_thresholds`, which are also shown under each header. A sample below `cohort_cov_frac` × the cohort median coverage gets a warning. Mapped reads (M) and CNVKit events are kept (informational, not graded).
-- **SNV / InDel:** Locus is a single column (sorts by chromosome order, then position). VAF cells also show depth, in amber below `min_dp`. Clicking a row opens a per-sample panel (GT, AD, DP, VAF, IGV link at that locus). Columns since 2026-11-10: Locus, Type, Change, Gene, Details, Impact, then one VAF column per sample (Type and Change replace *Ref › Alt*, Details replaces *Effect* and *Protein*; the alleles and the three SnpEff fields stay as hidden export columns). The view toggles show counts; a cohort has three: *All PASS sites* (opening view since 2026-11-10: every PASS row, the shared strain background and the carried sites with no sample to compare against, whose other cells read *no reads*, included), *Differ between samples*, *Protein-changing* (HIGH or MODERATE, shared sites included since 2026-11-12; differing and HIGH or MODERATE before). An empty view reads "No sites match this filter", "No PASS sites" only when the run has none. An *IGV, all samples* button opens the cohort igv-report. Three wordings as before: cohort with SnpEff, cohort without SnpEff (no gene columns, no Protein-changing toggle), one sample (every PASS site it carries; *All PASS sites* / *Protein-changing*). The *CSV, rows shown* export carries a hidden *Differs between samples* column on a cohort.
+- **SNV / InDel:** Locus is a single column (sorts by chromosome order, then position). VAF cells also show depth, in amber below `min_dp`. Clicking a row opens a per-sample panel (GT, AD, DP, VAF, IGV link at that locus). Columns since 2026-11-10: Locus, Type, Change, Gene, Details, Impact, then one VAF column per sample (Type and Change replace *Ref › Alt*, Details replaces *Effect* and *Protein*; the alleles and the three SnpEff fields stay as hidden export columns). The view toggles show counts; a cohort has three: *All PASS sites* (opening view since 2026-11-10: every PASS row, the shared strain background and the carried sites with no sample to compare against, whose other cells read *no reads*, included), *Differ between samples*, *Protein-changing* (HIGH or MODERATE, shared sites included since 2026-11-12; differing and HIGH or MODERATE before). An empty view reads "No sites match this filter", "No PASS sites" only when the run has none. An *IGV, all samples* button (*IGV, short variants* since 2026-11-20) opens the cohort igv-report. Three wordings as before: cohort with SnpEff, cohort without SnpEff (no gene columns, no Protein-changing toggle), one sample (every PASS site it carries; *All PASS sites* / *Protein-changing*). The *CSV, rows shown* export carries a hidden *Differs between samples* column on a cohort.
+- **Mutations (since 2026-11-20; was *SNV / InDel*):** short-variant and SV rows in one table. Columns: Class (`Short variant` / `SV`), Type, Locus (`chr:pos`, an SV range `chr:a–b`, a breakend `A:p → B:q`), Change (an SV's size), Gene (SV: names up to 15, else first–last and the count; `[gene]` = cut at an end, only in a list of two or more), Details (a flanking or intergenic row: `upstream of PDR5 (1.2 kb)`, `intergenic, between A and B`; a breakend: `III: intergenic ↔ XV: in ADH1`; several genes: strongest effect and the count), Impact, Found in, then one column per sample (VAF + depth, or the SV caller(s)). Views: *All*, *Shared by 2+* (found_n ≥ 2) and the independent *Protein-changing* toggle; the Class / Type / Found in header filters do the rest. The SV row detail holds FILTER, both ends, size, breakpoint precision, the SVDB merge, every gene with its effect (cut genes marked), up to four nearby genes, and per sample the caller(s), genotype, read support and links to the Manta / TIDDIT IGV pages. Class-only fields (alleles, HGVS, per-sample GT / AD / DP, SV end / breakpoint / merge / support) are hidden columns the *CSV, rows shown* export carries. The cohort igv-report button reads *IGV, short variants*. The section below (*SV*) stays until the merged table is reviewed (`docs/dev-practices/merged_mutation_table.md`).
 - **SV:** the Type / Location / Length layout. New "Differ between samples" toggle.
 - **Copy number:** the three tabs are gone.
   - *Whole chromosomes:* samples as rows. A source toggle switches between TIDDIT (incl. Mito) and CNVKit. A contig in `multi_copy_contigs` has its column headed *vs median* and its cells graded against the cohort median of its fold change; the event label then names the contig as is (no "chr" prefix).
@@ -97,7 +113,7 @@ Set `snv_rows` / `sv_rows` to `None` (and leave all three CN lists empty) to hid
 - **Slide captures:** set the browser window to 1600×900 at 100–125 % zoom.
 
 ## Checks
-- Render with the two-sample test run (the e2e contract test does; `index.html` is name-only in its snapshot, so open the page in a browser).
+- Render with the two-sample test run (the e2e contract test does; `index.html` itself is name-only in its snapshot, but its merged-table rows are pinned as `index_mutations`: rows per class and every SV row's gene cell, Details, impact and Found in; open the page in a browser for the rest).
 - Render a run with ≥ 60 samples. Check that the window strip switches to compact blocks and the chromosome table gets a fixed height and scrolls.
 - Force a QC failure (e.g. `cov_fail=50`). The Summary should show the failure line, and that sample's QC cell should be red.
 - Render a full-genome bundle twice, with `--contig-manifest` (a manifest typing Mito `mitochondrion`) and without. With it the Mito column reads *vs median* and the legend names Mito; without it the legend says every contig is coloured against 1 and a Mito value of 10 shows as an amplification (done 2026-11-09 on the 4-sample pilot bundle, `index.html` of `output_ottilie_pilot_2026-09-09`).

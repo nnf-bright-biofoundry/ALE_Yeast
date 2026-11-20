@@ -11,6 +11,20 @@
 
 ### Changed
 
+- **The mutation report's SNV / InDel table becomes the *Mutations* table, with the structural variants in it
+  (2026-11-20).** `index.html` lists every PASS short variant and every PASS SV of the merged cohort SV VCF in one
+  table, in genomic order (it opened differing sites first, by impact, before). New columns *Class* (`Short variant`,
+  `SV`) and *Found in* (`n / N` samples); the views are *All* and *Shared by 2+* (replacing *Differ between samples*),
+  with *Protein-changing* as an independent toggle. An SV row shows its range or breakend ends, its size, the genes it
+  hits (up to 15, else a range and the count; `[gene]` marks a gene it starts or ends inside), the strongest effect,
+  and the caller(s) per sample; clicking it opens breakpoint precision, the SVDB merge, every gene with its effect,
+  nearby genes and per-sample read support with links to the Manta and TIDDIT pages. A row that hits no gene says
+  where it is (`upstream of PDR5 (1.2 kb)`, `intergenic, between A and B`), for short variants too. `GENERATE_INDEX`
+  takes the run's GFF3 for the gene coordinates (optional: without it no brackets and no breakend genes). The cohort
+  IGV button reads *IGV, short variants*. The separate SV section stays until the table is reviewed. On the 4-sample
+  pilot the page grows from 958 KB to 1,074 KB (53 SV rows). Design: `docs/dev-practices/merged_mutation_table.md`;
+  the contract test pins the rows per class and every SV row's gene cell, Details, impact and Found in.
+
 - **The report's copy-number rows are "changed regions" (2026-11-18).** The *Changed windows* table of
   `index.html` is replaced by *Changed regions*: CNVKit segments of each sample (`.md.cns` or
   `.md.germline.call.cns`) with log2 below -0.4 or above +0.3, joined across samples when they overlap or touch and

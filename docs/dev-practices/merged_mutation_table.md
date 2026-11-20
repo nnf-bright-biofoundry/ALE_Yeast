@@ -1,6 +1,6 @@
 # The mutation report's merged table: SNV / InDel, SV and copy-number rows in one table
 
-**Status: design agreed 2026-11-17, nothing built.** This page holds what the merged table of `index.html` must do,
+**Status: design agreed 2026-11-17 and 2026-11-20; short-variant and SV rows built 2026-11-20 (build order step 3), CNV rows wait for the copy-number event (§4).** This page holds what the merged table of `index.html` must do,
 as decided with the user, and what is still open. Update it whenever a need is added or a decision changes; the
 template contract ([`docs/igvreports/templates/README.md`](../igvreports/templates/README.md)) describes what is
 built, this page what is wanted. The research behind the gene columns is
@@ -17,22 +17,55 @@ cohort", and its CSV export is ready for in-depth analysis.
 
 | Class | Called by (shown on hover) | Type values |
 |---|---|---|
-| `SNV/InDel` | GATK HaplotypeCaller, joint calling | `SNP`, `INS`, `DEL`, `SUB` (from REF and ALT lengths, as today) |
+| `Short variant` | GATK HaplotypeCaller, joint calling | `SNP`, `INS`, `DEL`, `SUB` (from REF and ALT lengths, as today) |
 | `SV` | Manta + TIDDIT, merged by SVDB | `DEL`, `DUP`, `INV`, `BND`, `INS` |
 | `CNV` | CNVKit | `gain`, `loss`, `mixed` (one sample gains, another loses over the same region) |
 
 Class comes before Type in the row. Type stays plain: a deletion is `DEL` in either class. The CSV export carries
-both as columns (`class`, `type`).
+both as columns (`class`, `type`). The class was first named `SNV/InDel`; renamed `Short variant` on 2026-11-20 (user)
+because it also holds substitutions (`SUB`, several bases replaced), which are neither; GATK's own term is "short
+variants". A short deletion and an SV deletion near 50 bp can name the same event in two rows; not merged, to be
+counted on the pilot.
+
+**Found in** (decided 2026-11-20): `n / N`, carriers among the samples with reads at the site (short variant), samples
+where a caller found it among all samples (SV). Sortable and filterable; the CSV carries it.
+
+**Views** (decided 2026-11-20): *All* and *Shared by 2+* (found in two or more samples; the team also wants SVs seen
+across samples), plus the independent *Protein-changing* toggle (HIGH or MODERATE; for an SV, the highest impact over
+its hit genes). *Shared by 2+* replaces *Differ between samples*. On the pilot (*ad hoc*) short variants by carriers
+1 / 2 / 3 / 4 samples are 172 / 31 / 12 / 184, SVs 33 / 8 / 6 / 6, so *Shared by 2+* is mostly the strain background
+for short variants; Found in tells "in every sample" from "in two or three".
+
+**Shared columns only** (decided 2026-11-20, after a review build with both layouts): the visible columns are the ones
+every class fills; a class-only field (alleles, HGVS, per-sample GT / AD / DP; SV end, breakpoint, merge, read support)
+is in the row detail and in the *rows shown* CSV as a hidden column.
+
+**Order** (decided 2026-11-20): genomic, contig order then position, as breseq and ALEdb list mutations; neighbouring
+events sit together (the pilot's FLO9 deletion between its two SNPs). The first build sorted differing first, then
+impact; it read as two impact rankings with no visible break. Column headers sort as usual.
 
 **Gene cell** (decided 2026-11-16 to 2026-11-17):
 
 - The data always holds the full list of genes a row affects; how much of it the cell shows is a display rule only,
   so changing it is a template edit and needs no pipeline run.
-- **SV rows:** up to 15 hit genes the cell shows the effect and the names; above 15 it shows the gene range, the count
+- **SV rows:** up to 15 hit genes the cell shows the names (the effect is in Details); above 15 it shows the gene range, the count
   and a Show control for the full list (breseq's limit and layout). The range uses breseq's brackets for a gene the
   event starts or ends inside: `[geneA]–geneN` = starts inside geneA, covers the rest whole. "Hit" excludes snpEff's
   upstream, downstream and intergenic entries, and names are collected over all `ANN` entries, not the first one
-  (research note §5 item 1). On the pilot (GenBank-route database, research note §6.5) every PASS deletion (at most 12 genes), breakend (2) and
+  (research note §5 item 1), a combined gene field (`A&B&C`, SnpEff's whole-event entry of a large inversion) split.
+  Brackets only in a list of two or more genes: a deletion inside one gene is written plainly, as breseq does, and its
+  Details give the effect (2026-11-20). A gene is bracketed when the **reported** breakpoint lies inside it; the
+  uncertainty (Manta `CIPOS`, TIDDIT's read-pair window) is in the hover text and the row detail. On the pilot the
+  uncertainty is wide (Manta median about 600 bp, TIDDIT about 850 bp, *ad hoc*), so a rule on the whole interval
+  would remove nearly every bracket (2026-11-20).
+- **Breakend rows:** the genes at the two ends, from the GFF3 (`III: intergenic ↔ XV: in ADH1`): SnpEff names the
+  mate's gene as a `transcript_ablation` and leaves the other end's `feature_fusion` entries without a gene name
+  (2026-11-20). The impact stays SnpEff's.
+- **Rows that hit no gene** (2026-11-20): an empty Gene cell; Details say where the row is, from SnpEff's flanking
+  entries (`upstream of PDR5 (1.2 kb)`, distance as SnpEff writes it) or, with no gene within SnpEff's 5 kb window,
+  `intergenic, between A and B` from the GFF3. Short-variant rows get the same flanking wording. Pilot SV rows
+  (*ad hoc*): 26 hit a gene, 22 only up / downstream, 4 intergenic, 1 unannotated (the Mito breakend whose mate is
+  written `MITO`). On the pilot (GenBank-route database, research note §6.5) every PASS deletion (at most 12 genes), breakend (2) and
   sequence-resolved event (1) falls under the limit; the whole-Mito duplication (46) and the large XV inversions (105 to 425) above it.
 - **CNV rows:** a plain range (`geneA–geneN`) and the count, **no brackets**: their edges are bin edges, not
   breakpoints (144 of the pilot's 167 changed windows cut a gene at a bin edge, research note §3.1). Large rows show
@@ -49,7 +82,7 @@ output (the `/gene_synonym` fix of 2026-11-17, [`genbank_reference_input.md`](ge
 
 | Class | Cell | Source |
 |---|---|---|
-| `SNV/InDel` | allele fraction (VAF) | as today; GT, AD, DP in the row detail |
+| `Short variant` | allele fraction (VAF) | as today; GT, AD, DP in the row detail |
 | `SV` | the caller(s) that found it in the sample: `Manta+TIDDIT`, `Manta`, `TIDDIT`, `–` | as `sv_cohort_matrix_union_pass.csv` |
 | `CNV` | fold change, 2 decimals (log2 in the CSV) | the cohort CN table |
 
@@ -61,7 +94,8 @@ value column per sample; the `class` column says what the value is.
 The SNV / InDel detail is the pattern: a summary line, then a per-sample table with IGV links. First version for the
 two new classes (decided 2026-11-17):
 
-**SV:** summary line with FILTER, both ends (`chrA:pos → chrB:pos` for a breakend), size, breakpoint precision as
+**SV** (built 2026-11-20; the read-support column's field names are explained in one line under the table, so a
+sample is one line): summary line with FILTER, both ends (`chrA:pos → chrB:pos` for a breakend), size, breakpoint precision as
 "± N bp" (Manta `CIPOS`, TIDDIT's breakpoint windows) and the number of caller records SVDB merged into the row; the
 full gene list, each gene marked whole or cut, with snpEff's effect per gene, or the nearest gene on each side when
 none is hit; per sample: caller(s), genotype, read support (Manta paired and split reads; TIDDIT discordant and split
@@ -93,17 +127,18 @@ does not (per-caller support, the union / PASS choice) and move it into the row 
   segment" flag, or the regions merged by direction only. CNV rows join the table after it.
 - **"Present in a sample"** per class, for the filter "only mutations in selected samples" (with the table controls):
   SNV non-reference genotype with reads; SV any caller; CNV beyond the fold-change threshold. To confirm there.
-- **Brackets and breakpoint uncertainty:** bracket a gene only when the breakpoint, uncertainty included, lies inside
-  it? Decide when building.
 - **A Methods sentence on the changed-window rows** (bin-level, small fold changes near 1 are often noise): reviewed
   once the copy-number event is settled, not before (user, 2026-11-17).
-- **Page size:** measure when building; the SNV / InDel rows are the part of today's page that grows.
+- **Page size:** measured 2026-11-20 on the pilot: 958 KB before step 3, 1,074 KB with the 53 SV rows (most of it
+  the per-sample read support of the row detail). The short-variant rows are still the part that grows.
+- **SV call filtering** (per-caller PASS rules, caller agreement) is its own research task: plan §S, opened
+  2026-11-20. The table shows calls; it does not choose them.
 
 ## 5. Build order
 
 1. Done 2026-11-17: the `/gene_synonym` fix of the GenBank builder.
 2. Done 2026-11-17: the snpEff task on the merged cohort SV VCFs (the published copies carry `ANN`, same names).
-3. The merged table with SNV / InDel and SV rows, Class + Type, gene cell, sample cells, the SV row detail, and the
+3. Done 2026-11-20: the merged table with short-variant and SV rows, Class + Type, gene cell, sample cells, the SV row detail, and the
    run's GFF3 as an input of `GENERATE_INDEX` (for the whole / cut brackets, with its first use); the template
    contract gains the rule "full list in the data, limit in the view".
 4. CNV rows and their detail, after the copy-number event is defined.

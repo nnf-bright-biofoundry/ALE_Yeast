@@ -555,6 +555,7 @@ workflow MUTATION_REPORT {
             ch_multiqc_report,
             ch_prepared_cohort_vcf.collect(),
             contig_manifest,
+            ch_gff3_indexed.map { gz, tbi -> gz },   // [] without a GFF3: the SV rows then lose brackets and breakend genes
             outdir_label,
             report_dir_label,
             run_info

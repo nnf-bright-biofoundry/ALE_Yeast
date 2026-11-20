@@ -1306,7 +1306,60 @@
                     45,
                     44
                 ]
-            }
+            },
+            [
+                {
+                    "SV": 45,
+                    "Short variant": 94
+                },
+                [
+                    "DUP I:1-I:58 |  | downstream of PAU8 (1.8 kb) | MODIFIER | 1/2",
+                    "DEL I:206105-I:206240 | FLO1 | disruptive inframe deletion \u00b7 FLO1 | MODERATE | 1/2",
+                    "BND IV:465972-XV:159642 | SNQ2,ADH1 | IV: in SNQ2 \u2194 XV: in ADH1 | HIGH | 2/2",
+                    "BND IV:727462-XV:159656 | YCF1,ADH1 | IV: in YCF1 \u2194 XV: in ADH1 | HIGH | 2/2",
+                    "BND IV:1279262-XV:159660 | PDR15,ADH1 | IV: in PDR15 \u2194 XV: in ADH1 | HIGH | 2/2",
+                    "INS VII:530034-VII:530034 | MTL1 | disruptive inframe insertion \u00b7 MTL1 | MODERATE | 2/2",
+                    "BND VII:1052881-XV:159647 | YOR1,ADH1 | VII: in YOR1 \u2194 XV: in ADH1 | HIGH | 2/2",
+                    "INV XV:159645-XV:349689 | [ADH1]-[AUS1] (105) | gene fusion \u00b7 105 genes | HIGH | 2/2",
+                    "INV XV:159647-XV:619877 | [ADH1]-[PDR5] (249) | gene fusion \u00b7 249 genes | HIGH | 2/2",
+                    "INV XV:159654-XV:931881 | [ADH1]-[PDR10] (425) | gene fusion \u00b7 425 genes | HIGH | 2/2",
+                    "DEL XV:159668-XV:192882 | [ADH1],YOL085C,PHM7,ATG34,ATG19,IRA2,REX4,AVO1,ATP19,BRX1,MDM20,[YOL075C] | feature ablation \u00b7 12 genes | HIGH | 2/2",
+                    "DEL XV:722249-XV:722439 | HIS3 | frameshift \u00b7 HIS3 | HIGH | 2/2",
+                    "DUP Mito:1-Mito:85779 | tP(UGG)Q-RPM1 (46) | duplication \u00b7 46 genes | MODERATE | 1/2",
+                    "BND Mito:1-MITO:85779 |  | Mito: intergenic \u2194 MITO: intergenic | null | 1/2",
+                    "DEL Mito:3112-Mito:3185 |  | intergenic, between tP(UGG)Q and 15S_RRNA | MODIFIER | 1/2",
+                    "DEL Mito:5765-Mito:5896 |  | intergenic, between tP(UGG)Q and 15S_RRNA | MODIFIER | 1/2",
+                    "DEL Mito:8339-Mito:8579 |  | intergenic, between 15S_RRNA and tW(UCA)Q | MODIFIER | 1/2",
+                    "INV Mito:10458-Mito:10655 |  | upstream of AI1 (3.4 kb) | MODIFIER | 1/2",
+                    "DEL Mito:11952-Mito:12071 |  | upstream of AI1 (1.9 kb) | MODIFIER | 1/2",
+                    "DEL Mito:13119-Mito:13282 |  | upstream of AI1 (698 bp) | MODIFIER | 1/2",
+                    "DEL Mito:26814-Mito:26984 |  | downstream of COX1 (114 bp) | MODIFIER | 1/2",
+                    "DEL Mito:30423-Mito:30678 |  | downstream of ATP6 (1.2 kb) | MODIFIER | 1/2",
+                    "DEL Mito:31934-Mito:32023 |  | downstream of ATP6 (2.7 kb) | MODIFIER | 1/2",
+                    "DEL Mito:32794-Mito:33012 |  | downstream of ATP6 (3.5 kb) | MODIFIER | 1/2",
+                    "DEL Mito:34547-Mito:34726 |  | upstream of BI2 (2.0 kb) | MODIFIER | 1/2",
+                    "DEL Mito:35725-Mito:35924 |  | upstream of BI2 (814 bp) | MODIFIER | 1/2",
+                    "DEL Mito:47051-Mito:47377 |  | downstream of OLI1 (99 bp) | MODIFIER | 1/2",
+                    "DEL Mito:48561-Mito:48974 | VAR1 | frameshift \u00b7 VAR1 | HIGH | 1/2",
+                    "DEL Mito:49274-Mito:49496 | VAR1 | disruptive inframe deletion \u00b7 VAR1 | MODERATE | 1/2",
+                    "DEL Mito:51652-Mito:52102 |  | downstream of VAR1 (1.6 kb) | MODIFIER | 1/2",
+                    "DEL Mito:54309-Mito:54410 |  | downstream of VAR1 (4.2 kb) | MODIFIER | 1/2",
+                    "DEL Mito:55777-Mito:56061 |  | upstream of SCEI (5.2 kb) | MODIFIER | 1/2",
+                    "DEL Mito:63975-Mito:64130 |  | downstream of SCEI (2.2 kb) | MODIFIER | 1/2",
+                    "DEL Mito:65424-Mito:65570 |  | downstream of SCEI (3.7 kb) | MODIFIER | 1/2",
+                    "DEL Mito:66356-Mito:66621 |  | downstream of SCEI (4.6 kb) | MODIFIER | 1/2",
+                    "DEL Mito:67717-Mito:67852 |  | intergenic, between tG(UCC)Q and tD(GUC)Q | MODIFIER | 1/2",
+                    "DEL Mito:68777-Mito:68964 |  | upstream of COX2 (5.0 kb) | MODIFIER | 1/2",
+                    "DEL Mito:69610-Mito:69779 |  | upstream of COX2 (4.1 kb) | MODIFIER | 1/2",
+                    "INV Mito:72133-Mito:72241 |  | upstream of COX2 (1.6 kb) | MODIFIER | 1/2",
+                    "DEL Mito:72211-Mito:72493 |  | upstream of COX2 (1.5 kb) | MODIFIER | 1/2",
+                    "DEL Mito:77103-Mito:77214 |  | downstream of Q0255 (1.1 kb) | MODIFIER | 1/2",
+                    "DEL Mito:78755-Mito:79108 |  | upstream of COX3 (457 bp) | MODIFIER | 1/2",
+                    "DEL Mito:81092-Mito:81258 |  | downstream of COX3 (1.1 kb) | MODIFIER | 1/2",
+                    "DEL Mito:82126-Mito:82315 |  | downstream of COX3 (2.1 kb) | MODIFIER | 1/2",
+                    "DEL Mito:85014-Mito:85222 | tM(CAU)Q2 | intragenic \u00b7 tM(CAU)Q2 | MODIFIER | 1/2"
+                ]
+            ]
         ],
         "meta": {
             "nf-test": "0.9.3",
