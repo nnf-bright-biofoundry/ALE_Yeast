@@ -326,11 +326,12 @@ the session id that `-resume` takes and, on a Seqera Platform run, the Seqera ru
 viewer in Seqera or of a downloaded copy knows where everything else lives. The Summary table below it counts
 samples (with their QC verdicts: the thresholds are the hidden `report_qc_*` parameters), differing SNV / InDel
 sites, SV events, aneuploid chromosomes and changed copy-number regions, each a link to its section. The Mutations
-table lists every PASS short variant (SNV / InDel, Class `Short variant`) and every PASS structural variant (Class
-`SV`) in genomic order, each with its type (SNP, INS, DEL, SUB; DEL, DUP, INV, BND, INS), change or size, genes,
+table lists every PASS short variant (SNV / InDel, Class `Short variant`), every PASS structural variant (Class
+`SV`) and every changed copy-number region (Class `CNV`) in genomic order, each with its type (SNP, INS, DEL, SUB;
+DEL, DUP, INV, BND, INS; gain, loss, mixed), change or size, genes,
 effect and in how many samples it was found, the strain background every sample shares and the sites carried by one
 sample where every other sample has no reads at the position included. *Shared by 2+* and *Protein-changing* narrow
-it; clicking a row opens every sample's evidence. A sample with no reads counts as neither carrier nor reference, so such a site is not "differing"; on
+it; clicking a row opens every sample's evidence (for a copy-number row, a plot of each sample's CNVKit bins over the region). A sample with no reads counts as neither carrier nor reference, so such a site is not "differing"; on
 an engineered strain these are mostly cassette junctions, as the page's Methods explain. The Seqera run id is a link to the run when
 `--seqera_workspace_url` holds your workspace's browser URL
 (`https://cloud.seqera.io/orgs/<organisation>/workspaces/<workspace>`). A run cannot find that address

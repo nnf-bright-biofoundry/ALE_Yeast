@@ -836,6 +836,67 @@ def load_sv_events(vcf_path: Path, matrix: dict | None, genes: dict) -> list[dic
     return rows
 
 
+CN_PLOT_FLANK = 10   # bins drawn on either side of a region in its row detail
+
+
+def load_cn_region_events(cn_reg: dict | None, bins_csv: Path, genes: dict) -> list[dict]:
+    """The changed regions as rows of the merged table (class CNV), one per row of cn_changed_regions.csv.
+
+    Type is the region's direction (gain / loss / mixed). Found in counts the samples called in that
+    direction by the page's thresholds on their own value (gain or loss on a mixed row). Genes are the
+    GFF3 genes the region overlaps, in genome order, with no cut marks: a region's ends are bin edges.
+    No snpEff here: copy number stays out of the VCFs (docs/dev-practices/cn_sv_gene_annotation.md 6.3),
+    so a CNV row has no impact and passes the page's Protein-changing filter by covering a gene.
+    `cn_plot` carries the log2 of every CNVKit bin of the region and of CN_PLOT_FLANK bins on either
+    side (cn_cohort_full.csv) for the plot in the row detail.
+    """
+    if not cn_reg:
+        return []
+    samples = cn_reg["samples"]
+    bins: dict[str, list[dict]] = {}
+    if bins_csv.exists():
+        with open(bins_csv) as f:
+            for r in csv.DictReader(f):
+                bins.setdefault(r["chromosome"], []).append(r)
+    call = lambda l2: None if l2 is None else "gain" if l2 > CN_THRESHOLDS["gain"] else "loss" if l2 < CN_THRESHOLDS["loss"] else "none"
+    rows = []
+    for r in cn_reg["rows"]:
+        chrom, start, end = r["chromosome"], r["start"], r["end"]
+        calls = {s: call(r.get(f"{s}_log2")) for s in samples}
+        found = sum(1 for c in calls.values() if (c in ("gain", "loss") if r["direction"] == "mixed" else c == r["direction"]))
+        whole = bool(r["chr_length"]) and start == 0 and end == r["chr_length"]
+        share = f"{100 * (end - start) / r['chr_length']:.0f} % of {chrom}" if r["chr_length"] else None
+        n_bins = f"{r['bins']} bins" if r["bins"] is not None else None
+        at_end = None if whole or not r["chr_length"] else "contig start" if start == 0 else "contig end" if end == r["chr_length"] else None
+        here = bins.get(chrom, [])
+        inside = [i for i, b in enumerate(here) if int(b["start"]) < end and int(b["end"]) > start]
+        plot = None
+        if inside:
+            a, z = max(0, inside[0] - CN_PLOT_FLANK), min(len(here), inside[-1] + 1 + CN_PLOT_FLANK)
+            num = lambda v: round(float(v), 3) if v not in (None, "") else None
+            plot = {"start": [int(b["start"]) for b in here[a:z]], "end": [int(b["end"]) for b in here[a:z]],
+                    "lo": inside[0] - a, "hi": inside[-1] + 1 - a,
+                    "first": a == 0, "last": z == len(here),   # the plot reaches the contig's first / last bin
+                    "log2": {s: [num(b.get(f"{s}_log2")) for b in here[a:z]] for s in samples}}
+        row = {
+            "cls": "CNV", "mut_type": r["direction"], "chrom": chrom, "pos": start + 1, "chrom2": chrom, "end": end,
+            "svlen": end - start, "seq_change": _fmt_dist(end - start),
+            "found_n": found, "found_of": len(samples), "differs": r["differs"],
+            "gene": None, "genes": [n for s_, e_, n in genes.get(chrom, []) if s_ <= end and e_ > start],
+            "genes_known": bool(genes),   # False without a GFF3: the region's genes are unknown, not none
+            "impact": None, "effect": None,
+            "details": " · ".join(x for x in (["whole contig", n_bins] if whole else [n_bins, share, at_end]) if x),
+            "bins": r["bins"], "chr_length": r["chr_length"], "whole": whole, "source": r["source"], "cn_plot": plot,
+        }
+        for s in samples:
+            row[f"{s}_cn_fc"] = r.get(f"{s}_fold_change")
+            row[f"{s}_cn_l2"] = r.get(f"{s}_log2")
+            row[f"{s}_cn_call"] = calls[s]
+            row[f"{s}_cn_ci"] = r.get(f"{s}_ci")
+        rows.append(row)
+    return rows
+
+
 def _has_cn_change(log2: float) -> bool:
     """Return True if log2 ratio indicates a CN change (CN_THRESHOLDS, the same values the page colours with)."""
     return log2 < CN_THRESHOLDS["loss"] or log2 > CN_THRESHOLDS["gain"]
@@ -1048,16 +1109,20 @@ def build_context(
 
     # --- The merged table: SV rows from the annotated cohort SV VCF next to the short-variant rows,
     # in genomic order (contig order, then position), as breseq and ALEdb list mutations
-    sv_events = None
+    # and the changed copy-number regions (class CNV)
+    sv_events, cn_events = None, []
     if cnv_sv_data_dir and cnv_sv_data_dir.is_dir():
-        sv_events = load_sv_events(cnv_sv_data_dir / "sv_cohort_merged_union_pass.vcf.gz",
-                                   cnv_sv.get("sv_pass"), load_gff3_genes(gff3))
-    if snv is not None and sv_events:
+        genes = load_gff3_genes(gff3)
+        sv_events = load_sv_events(cnv_sv_data_dir / "sv_cohort_merged_union_pass.vcf.gz", cnv_sv.get("sv_pass"), genes)
+        cn_events = load_cn_region_events(cnv_sv.get("cn_reg"), cnv_sv_data_dir / "cn_cohort_full.csv", genes)
+    if snv is not None and (sv_events or cn_events):
         order = {c: i for i, c in enumerate(snv["contigs"])}
+        rank = {"Short variant": 0, "SV": 1, "CNV": 2}
         snv["n_short"] = len(snv["rows"])
-        snv["n_sv"] = len(sv_events)
-        snv["rows"] = sorted(snv["rows"] + sv_events,
-                             key=lambda r: (order.get(r["chrom"], 10**6), r["pos"], 0 if r["cls"] != "SV" else 1))
+        snv["n_sv"] = len(sv_events or [])
+        snv["n_cnv"] = len(cn_events)
+        snv["rows"] = sorted(snv["rows"] + (sv_events or []) + cn_events,
+                             key=lambda r: (order.get(r["chrom"], 10**6), r["pos"], rank.get(r["cls"], 3)))
 
     return {
         "title": "yAMP mutation report",

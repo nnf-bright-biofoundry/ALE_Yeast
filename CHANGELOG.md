@@ -25,6 +25,21 @@
   pilot the page grows from 958 KB to 1,074 KB (53 SV rows). Design: `docs/dev-practices/merged_mutation_table.md`;
   the contract test pins the rows per class and every SV row's gene cell, Details, impact and Found in.
 
+- **The copy-number rows join the *Mutations* table (2026-11-23).** Every changed region of
+  `cn_changed_regions.csv` is a row of Class `CNV`, in genomic order with the short variants and the SVs: Type
+  `gain` / `loss` / `mixed`, its size, the genes it overlaps (up to 15, else a range and the count), Details such
+  as `10 bins · 11 % of IX · contig end` or `whole contig · 46 bins`, and *Found in* = the samples called in the
+  row's direction. A sample cell shows the fold change over the region, coloured where that sample is called.
+  Clicking the row opens the gene list and, per sample, fold change, log2, call, CNVKit's 50 % interval where the
+  sample's segment is exactly the region, a small plot of the CNVKit bins (the region shaded, bins on either side
+  for context, the thresholds, a line where the contig ends) and a link to the sample's CNVKit page. A CNV row has
+  no impact (copy number is not annotated by snpEff) and passes *Protein-changing* when it covers a gene. Two
+  reading aids added: the table's lead says that *Found in* is weaker for SV rows (a sample missing from an SV row
+  can have the event with a call that did not pass its filter), and *Changed regions* states what CNVKit's 5 kb
+  bins can and cannot show. The *Changed regions* section stays until the table is reviewed. On the 4-sample
+  pilot: 6 CNV rows, page 1,001 KB to 1,025 KB. Design and open review points:
+  `docs/dev-practices/merged_mutation_table.md`; the contract test pins every CNV row.
+
 - **Changed regions no longer overlap (2026-11-23).** `bin/cn_changed_regions.py` joined the changed segments
   of all samples by direction, so a row took the ends of the longest segment of any sample and a gain in one
   sample over a loss in another gave two overlapping rows. Now a sample's own changed segments are joined

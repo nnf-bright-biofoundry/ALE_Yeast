@@ -1,6 +1,6 @@
 # The mutation report's merged table: SNV / InDel, SV and copy-number rows in one table
 
-**Status: design agreed 2026-11-17 and 2026-11-20; short-variant and SV rows built 2026-11-20 (build order step 3), CNV rows wait for the copy-number event (§4).** This page holds what the merged table of `index.html` must do,
+**Status: design agreed 2026-11-17 and 2026-11-20; short-variant and SV rows built 2026-11-20 (build order step 3), CNV rows built 2026-11-23 (step 4).** This page holds what the merged table of `index.html` must do,
 as decided with the user, and what is still open. Update it whenever a need is added or a decision changes; the
 template contract ([`docs/igvreports/templates/README.md`](../igvreports/templates/README.md)) describes what is
 built, this page what is wanted. The research behind the gene columns is
@@ -32,7 +32,7 @@ where a caller found it among all samples (SV). Sortable and filterable; the CSV
 
 **Views** (decided 2026-11-20): *All* and *Shared by 2+* (found in two or more samples; the team also wants SVs seen
 across samples), plus the independent *Protein-changing* toggle (HIGH or MODERATE; for an SV, the highest impact over
-its hit genes). *Shared by 2+* replaces *Differ between samples*. On the pilot (*ad hoc*) short variants by carriers
+its hit genes; a CNV row over at least one gene, since 2026-11-23). *Shared by 2+* replaces *Differ between samples*. On the pilot (*ad hoc*) short variants by carriers
 1 / 2 / 3 / 4 samples are 172 / 31 / 12 / 184, SVs 33 / 8 / 6 / 6, so *Shared by 2+* is mostly the strain background
 for short variants; Found in tells "in every sample" from "in two or three".
 
@@ -103,9 +103,29 @@ pairs, local coverage), per-sample filter, IGV links to that sample's Manta / TI
 per-sample caller records are already in the merged VCF's INFO (SVDB copies them); TIDDIT's fields were looked at,
 Manta's are not checked yet.
 
-**CNV:** summary line with region, size, share of the contig, number of bins; the gene count and full list; per
-sample: fold change, log2 and the bin-by-bin values inside the region (from `cn_cohort_full.csv`; they show a region
-whose bins go both ways, like the pilot's XV:705,835-715,846); an IGV link to the sample's CNVKit page at the region.
+**CNV** (built 2026-11-23, decisions of that day): summary line with region, size, share of the contig, number of
+bins and the samples whose segment made the row; the gene count and full list; per sample: fold change, log2, call,
+the 50 % interval where the sample's segment is exactly the region, and **a plot of the CNVKit bins instead of
+their values** (user: easier to read than numbers): one bar per bin from `cn_cohort_full.csv`, the region shaded,
+up to 10 bins on either side for context, the gain and loss thresholds, a thick line where the contig starts or
+ends, one scale per row set by the region's bins; a link to the sample's CNVKit page (it jumps to the region only
+when one of that page's records starts at the region's first base).
+
+Decided with it (user, 2026-11-23):
+- Type `gain` / `loss` / `mixed`; the rows never overlap (`cn_event_definition.md` §5.10).
+- Change = the region's size. Details = `10 bins · 11 % of IX`, with `contig start` / `contig end` when the region
+  reaches one (reference coordinates: not `left` / `right`, a yeast convention, and not 5' / 3', which name the
+  ends of one strand), or `whole contig · 46 bins`.
+- Found in = samples called in the row's direction by the page's thresholds.
+- Sample cells show every sample's fold change, coloured when that sample is called, grey when it is not.
+  **To review later:** whether to blank the uncalled samples.
+- **To review later:** whether log2 and the 50 % interval stay in the row detail (they may confuse users).
+- Impact stays empty (copy number does not go through snpEff, `cn_sv_gene_annotation.md` §6.3), and a CNV row over
+  at least one gene passes *Protein-changing*: a copy-number change alters a gene's dosage, and the filter is used
+  as "what could matter". Without a GFF3 the genes are unknown and the row passes too. **To review later:** the
+  button's name, which is no longer exact.
+- **Wanted, not built:** a link from the row detail to a whole-chromosome coverage plot (the coverage profile is an
+  idea of its own; it needs every bin of the genome in the page).
 
 **Later:** the sample's CNVKit segment value over a CNV row and whether that segment is changed (after §4); a link to
 CNVKit's scatter plot (check first that the page can reach it); read counts in more depth.
@@ -124,7 +144,9 @@ does not (per-caller support, the union / PASS choice) and move it into the row 
   whatever their direction, and that most rows lie where CNVKit's own segmentation sees no change (an *ad hoc* look,
   to be re-measured by the research task). Its own research
   task, started 2026-11-17: options are events from CNVKit's segments, the regions with an "inside a changed
-  segment" flag, or the regions merged by direction only. CNV rows join the table after it.
+  segment" flag, or the regions merged by direction only. CNV rows join the table after it. **Closed:** the event
+  is the changed region of `cn_event_definition.md` §5, non-overlapping since 2026-11-23 (§5.10); the rows were
+  built that day.
 - **"Present in a sample"** per class, for the filter "only mutations in selected samples" (with the table controls):
   SNV non-reference genotype with reads; SV any caller; CNV beyond the fold-change threshold. To confirm there.
 - **A Methods sentence on the changed-window rows** (bin-level, small fold changes near 1 are often noise): reviewed
@@ -141,6 +163,6 @@ does not (per-caller support, the union / PASS choice) and move it into the row 
 3. Done 2026-11-20: the merged table with short-variant and SV rows, Class + Type, gene cell, sample cells, the SV row detail, and the
    run's GFF3 as an input of `GENERATE_INDEX` (for the whole / cut brackets, with its first use); the template
    contract gains the rule "full list in the data, limit in the view".
-4. CNV rows and their detail, after the copy-number event is defined.
+4. Done 2026-11-23: CNV rows and their detail with the bin plot, after the changed regions were made non-overlapping.
 5. Table controls (sort, sample column chooser, only mutations in selected samples), then the CSV export of the merged
    table.
