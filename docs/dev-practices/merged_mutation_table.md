@@ -27,6 +27,15 @@ because it also holds substitutions (`SUB`, several bases replaced), which are n
 variants". A short deletion and an SV deletion near 50 bp can name the same event in two rows; not merged, to be
 counted on the pilot.
 
+**Locus and the chromosome** (decided 2026-11-23). No separate chromosome column on the page: it would repeat Locus,
+and one column cannot hold both contigs of a breakend. Built: the filter under Locus is a list of the contigs with
+rows that still takes free text; a contig name keeps the rows with either end on it, so a breakend is found from
+both of its contigs (genomic order shows it near its first end only). One row per event: showing a breakend at both
+positions would count it twice. To do with the CSV export (§5, step 5): separate chromosome, start, end and
+second-chromosome columns. Not tested on a reference with long contig names or many contigs: the filter compares
+the names stored with the row, and the list can be typed into; shortening long names in the cell waits for a real
+case.
+
 **Found in** (decided 2026-11-20): `n / N`, carriers among the samples with reads at the site (short variant), samples
 where a caller found it among all samples (SV). Sortable and filterable; the CSV carries it.
 

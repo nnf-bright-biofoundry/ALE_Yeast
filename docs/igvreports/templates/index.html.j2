@@ -911,6 +911,14 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     const igv = (s, chrom, pos) => IGV_LOCUS.replace("{sample}", encodeURIComponent(s)).replace("{chrom}", encodeURIComponent(chrom)).replace("{pos}", pos);
     const svIgv = (s, caller, chrom, pos) => "samples/" + encodeURIComponent(s) + "_" + caller + "_report.html?locus=" + encodeURIComponent(chrom) + ":" + pos;
     const locusText = d => isCNV(d) ? d.chrom + ":" + fmt(d.pos) + "–" + fmt(d.end) : isSV(d) ? (d.mut_type === "BND" ? d.chrom + ":" + fmt(d.pos) + " → " + d.chrom2 + ":" + fmt(d.end) : d.chrom + ":" + fmt(d.pos) + "–" + fmt(d.end)) : d.chrom + ":" + fmt(d.pos);
+    // the Locus filter: a contig name keeps the rows with either end on that contig (the whole name, so I does not keep II or VIII); any other text is searched in the locus as shown
+    const MUT_CONTIGS = [...new Set(SNV.flatMap(d => isSV(d) && d.chrom2 ? [d.chrom, d.chrom2] : [d.chrom]))].sort((a, b) => chrIdx(a) - chrIdx(b));
+    const locusFilter = (t, v, d) => {
+      const q = String(t).trim(), same = MUT_CONTIGS.filter(c => String(c).toLowerCase() === q.toLowerCase());
+      const contig = MUT_CONTIGS.includes(q) ? q : same.length === 1 ? same[0] : null;   // typed in another case: taken as the contig when only one has that name
+      if (contig !== null) return d.chrom === contig || (isSV(d) && d.chrom2 === contig);
+      return locusText(d).toLowerCase().replace(/,/g, "").includes(q.toLowerCase().replace(/,/g, ""));
+    };
     const GENE_LIMIT = 15;   // display rule only: the row keeps the full list (genes) for the detail and the CSV
     const geneMark = (d, g) => (d.genes.length > 1 && (d.genes_cut || []).includes(g)) ? "[" + g + "]" : g;
     function geneText(d) {
@@ -1030,7 +1038,9 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       { title: "Locus", field: "pos", minWidth: 190, cssClass: "mono", titleDownload: "Locus",
         sorter: (a, b, ar, br) => (chrIdx(ar.getData().chrom) - chrIdx(br.getData().chrom)) || a - b,
         formatter: c => esc(locusText(c.getRow().getData())),
-        headerFilter: "input", headerFilterFunc: (t, v, d) => locusText(d).toLowerCase().replace(/,/g, "").includes(String(t).toLowerCase().replace(/,/g, "")),
+        headerFilter: "list", headerFilterPlaceholder: "contig or text", headerFilterFunc: locusFilter,
+        headerFilterParams: { values: MUT_CONTIGS, autocomplete: true, freetext: true, allowEmpty: true, listOnEmpty: true, clearable: true },
+        headerTooltip: "Pick a contig to keep every row with an end on it (a breakend is kept under both of its contigs), or type any part of a locus",
         accessorDownload: (v, d) => hasRange(d) ? d.chrom + ":" + d.pos + "-" + d.chrom2 + ":" + d.end : d.chrom + ":" + d.pos },
       { title: "Change", field: "seq_change", width: 110, cssClass: "mono", tooltip: changeText, headerFilter: "input",
         formatter: c => { const d = c.getRow().getData(); return hasRange(d) ? esc(d.seq_change || "") : (d.orig_alt ? '<span class="multi-mark">‡</span> ' : "") + esc(d.seq_change || (shortAllele(d.ref) + " › " + shortAllele(d.alt))); },

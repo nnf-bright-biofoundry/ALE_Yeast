@@ -78,6 +78,14 @@
   mutation report (`docs/dev-practices/merged_mutation_table.md`). The contract test pins the number of records and
   of records with `ANN` per view.
 
+- **A contig filter on the *Mutations* table's Locus column (2026-11-23).** The filter under *Locus* is a list of
+  the contigs that have rows, in reference order, and can still be typed into. Picking or typing a contig name
+  keeps every row with an end on that contig: a breakend between two contigs is kept under both, where the table's
+  genomic order shows it near its first end only. The whole name is compared (`I` does not keep `II`), on the
+  contig stored with the row, so long or unusual contig names need no special handling. Any other text is searched
+  in the locus as before. On the 4-sample pilot `XV` keeps 46 rows, 10 of them breakends that start on another
+  chromosome.
+
 ### Fixed
 
 - **Mutations table: the far end of a breakend on a contig with lower-case letters (2026-11-23).** SnpEff writes
