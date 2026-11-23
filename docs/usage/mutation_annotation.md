@@ -130,6 +130,7 @@ Each line names where it was measured.
 | The genetic code is per contig, from `/transl_table` | A mitochondrial or plasmid CDS without the qualifier is translated with the standard code: wrong amino-acid changes on that contig, flagged as a WARN row for an organelle | [`prepare_reference.md`](prepare_reference.md); [`genbank_reference_input.md`](../dev-practices/genbank_reference_input.md) §4 |
 | Genetic code 11 (bacteria) is not verified by the protein check | The check does not compare the first residue, and code 11 differs from the standard code in start codons only | [`genbank_reference_input.md`](../dev-practices/genbank_reference_input.md) §7 |
 | A feature without `/gene` or `/locus_tag` has no readable name | Plasmid-editor exports: the gene is named by position (`Gene_200_499`) | [`prepare_reference.md`](prepare_reference.md) |
+| A breakend's ALT is upper-cased in the annotated SV VCFs | `]Mito:85779]N` reads `]MITO:85779]N`: the mate's contig name no longer matches the header when it has lower-case letters. The report maps it back; a script reading the VCF must compare the name without case | measured 2026-11-23 on the 4-sample pilot, the cohort SV VCF before and after snpEff |
 | Up- and downstream calls reach 5 kb | In a compact genome most variants list several neighbouring genes; this is distance, not evidence of an effect | snpEff default |
 
 Not annotation, but often behind the same question:

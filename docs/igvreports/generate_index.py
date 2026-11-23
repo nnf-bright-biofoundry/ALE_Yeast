@@ -724,8 +724,12 @@ def load_sv_events(vcf_path: Path, matrix: dict | None, genes: dict) -> list[dic
     rows = []
     with opener(vcf_path, "rt") as fh:
         cols: list[str] = []
+        contig_case: dict[str, str] = {}                  # upper-cased contig name -> the name as the header spells it
         for line in fh:
             if line.startswith("##"):
+                m = re.match(r"##contig=<ID=([^,>]+)", line)
+                if m:
+                    contig_case.setdefault(m.group(1).upper(), m.group(1))
                 continue
             f = line.rstrip("\n").split("\t")
             if line.startswith("#"):
@@ -740,6 +744,8 @@ def load_sv_events(vcf_path: Path, matrix: dict | None, genes: dict) -> list[dic
             if svtype == "BND":
                 m = SV_BND_MATE_RE.search(alt)
                 chrom2, end = (m.group(1), int(m.group(2))) if m else (chrom, pos)
+                # SnpEff writes a breakend's ALT in upper case, the mate's contig name included (Mito -> MITO)
+                chrom2 = chrom2 if chrom2 in contig_case.values() else contig_case.get(chrom2.upper(), chrom2)
                 svlen = 0
             else:
                 chrom2 = info.get("CHR2", chrom)

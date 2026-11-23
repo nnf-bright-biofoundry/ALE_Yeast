@@ -80,6 +80,15 @@
 
 ### Fixed
 
+- **Mutations table: the far end of a breakend on a contig with lower-case letters (2026-11-23).** SnpEff writes
+  a breakend's ALT in upper case, the mate's contig name included, so in the annotated cohort SV VCF `]Mito:85779]N`
+  reads `]MITO:85779]N`. The index took the far end's contig from that text: the row read `Mito:1 → MITO:85,779`
+  and the gene lookup at the far end ran on a contig name the GFF3 does not have. The renderer now maps the name
+  back to the spelling of the VCF header (exact name first, else the same name in another case). One row of the
+  test set and one of the 4-sample pilot change; a reference with names such as `chrI` would have had every
+  breakend's far end wrong. The annotated VCF itself keeps SnpEff's spelling
+  (`docs/usage/mutation_annotation.md` §3).
+
 - **GenBank route: a gene without a `/gene` symbol was named by its `/gene_synonym` (2026-11-17).** snpEff
   takes a gene's name from `/gene`, then from `/gene_synonym`, then from the locus tag, so on the `--genbank`
   route a gene with a synonym and no symbol showed the synonym in the SNV / InDel table, the annotated VCFs

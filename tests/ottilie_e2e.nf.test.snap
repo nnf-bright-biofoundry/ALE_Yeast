@@ -1327,7 +1327,7 @@
                     "DEL XV:159668-XV:192882 | [ADH1],YOL085C,PHM7,ATG34,ATG19,IRA2,REX4,AVO1,ATP19,BRX1,MDM20,[YOL075C] | feature ablation \u00b7 12 genes | HIGH | 2/2",
                     "DEL XV:722249-XV:722439 | HIS3 | frameshift \u00b7 HIS3 | HIGH | 2/2",
                     "DUP Mito:1-Mito:85779 | tP(UGG)Q-RPM1 (46) | duplication \u00b7 46 genes | MODERATE | 1/2",
-                    "BND Mito:1-MITO:85779 |  | Mito: intergenic \u2194 MITO: intergenic | null | 1/2",
+                    "BND Mito:1-Mito:85779 |  | Mito: intergenic \u2194 Mito: intergenic | null | 1/2",
                     "DEL Mito:3112-Mito:3185 |  | intergenic, between tP(UGG)Q and 15S_RRNA | MODIFIER | 1/2",
                     "DEL Mito:5765-Mito:5896 |  | intergenic, between tP(UGG)Q and 15S_RRNA | MODIFIER | 1/2",
                     "DEL Mito:8339-Mito:8579 |  | intergenic, between 15S_RRNA and tW(UCA)Q | MODIFIER | 1/2",
@@ -1369,6 +1369,6 @@
             "nf-test": "0.9.3",
             "nextflow": "25.10.4"
         },
-        "timestamp": "2026-11-23T15:58:03.364076437"
+        "timestamp": "2026-11-23T19:09:00.15545869"
     }
 }
