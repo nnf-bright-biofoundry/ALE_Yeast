@@ -32,9 +32,11 @@ and one column cannot hold both contigs of a breakend. Built: the filter under L
 rows that still takes free text; a contig name keeps the rows with either end on it, so a breakend is found from
 both of its contigs (genomic order shows it near its first end only). One row per event: showing a breakend at both
 positions would count it twice. To do with the CSV export (§5, step 5): separate chromosome, start, end and
-second-chromosome columns. Not tested on a reference with long contig names or many contigs: the filter compares
-the names stored with the row, and the list can be typed into; shortening long names in the cell waits for a real
-case.
+second-chromosome columns. A breakend's cell is written on two lines (its text was cut off at the column's width; widening
+the column would not hold a long name twice), and a contig name over 14 characters is shortened in the middle in the
+cell only (accession-style names fit uncut; scaffold names differ at their ends). The filter compares the names
+stored with the row and searches the full text. Checked by renaming two contigs of the pilot page in the browser;
+not tested on a real reference with long contig names or many contigs.
 
 **Found in** (decided 2026-11-20): `n / N`, carriers among the samples with reads at the site (short variant), samples
 where a caller found it among all samples (SV). Sortable and filterable; the CSV carries it.

@@ -85,6 +85,12 @@
   in the locus as before. On the 4-sample pilot `XV` keeps 46 rows, 10 of them breakends that start on another
   chromosome.
 
+- **A breakend's Locus is shown in full, on two lines (2026-11-23).** A breakend has two positions on two contigs
+  (`IV:727,488 → XV:159,688`), and the *Mutations* table cut that text off at the column's width. It is now
+  written on two lines, the second starting with `→`. A contig name over 14 characters is shortened in the cell to
+  its first and last 6 characters (`scaffo…v_58.2`), so that long names do not widen the column; the full locus is
+  on hover and in the row detail, and the filter and the CSV use the full names.
+
 ### Fixed
 
 - **Mutations table: the far end of a breakend on a contig with lower-case letters (2026-11-23).** SnpEff writes

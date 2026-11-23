@@ -108,6 +108,7 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .impact-HIGH{color:var(--fail);font-weight:600} .impact-MODERATE{font-weight:600} .impact-LOW,.impact-MODIFIER{color:var(--muted)}
 .caret{color:var(--muted);font-size:10px}
 .cls{font-size:12px;font-weight:600;letter-spacing:.02em} .cls-sv{color:var(--link)} .cls-cnv{color:var(--gain-fg)}
+.loc2{white-space:nowrap;line-height:1.25}
 .cn-fc{display:inline-block;min-width:48px;padding:1px 6px;font-family:var(--mono);font-size:12px;text-align:center} .cn-fc-none{color:var(--faint)}
 .cn-plot{display:block;background:var(--paper)} .cn-plot .span{fill:var(--rule-soft)} .cn-plot .zero{stroke:var(--muted);stroke-width:.6} .cn-plot .edge{stroke:var(--ink);stroke-width:2} .cn-plot .thr{stroke:var(--faint);stroke-width:.6;stroke-dasharray:2 2}
 .cn-plot rect.out{fill:var(--faint)} .cn-plot rect.in{fill:var(--muted)} .cn-plot rect.cn-gain{fill:var(--gain-fg)} .cn-plot rect.cn-amp{fill:var(--amp-bg)} .cn-plot rect.cn-loss{fill:var(--loss-fg)} .cn-plot rect.cn-deep{fill:var(--deep-bg)}
@@ -910,6 +911,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     const changeText = (e, cell) => { const d = cell.getRow().getData(); return isCNV(d) ? fmt(d.svlen) + " bp, " + d.bins + " CNVKit bins" : isSV(d) ? (d.mut_type === "BND" ? "breakend, no length" : fmt(d.svlen || (d.end - d.pos)) + " bp") : d.ref + " > " + d.alt + (d.orig_alt ? "  (multi-allelic: " + d.orig_alt + ")" : ""); };
     const igv = (s, chrom, pos) => IGV_LOCUS.replace("{sample}", encodeURIComponent(s)).replace("{chrom}", encodeURIComponent(chrom)).replace("{pos}", pos);
     const svIgv = (s, caller, chrom, pos) => "samples/" + encodeURIComponent(s) + "_" + caller + "_report.html?locus=" + encodeURIComponent(chrom) + ":" + pos;
+    const contigShort = n => { n = String(n); return n.length > 14 ? esc(n.slice(0, 6)) + "…" + esc(n.slice(-6)) : esc(n); };   // a long contig name keeps its two ends, where such names differ
     const locusText = d => isCNV(d) ? d.chrom + ":" + fmt(d.pos) + "–" + fmt(d.end) : isSV(d) ? (d.mut_type === "BND" ? d.chrom + ":" + fmt(d.pos) + " → " + d.chrom2 + ":" + fmt(d.end) : d.chrom + ":" + fmt(d.pos) + "–" + fmt(d.end)) : d.chrom + ":" + fmt(d.pos);
     // the Locus filter: a contig name keeps the rows with either end on that contig (the whole name, so I does not keep II or VIII); any other text is searched in the locus as shown
     const MUT_CONTIGS = [...new Set(SNV.flatMap(d => isSV(d) && d.chrom2 ? [d.chrom, d.chrom2] : [d.chrom]))].sort((a, b) => chrIdx(a) - chrIdx(b));
@@ -1037,7 +1039,10 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         formatter: c => { const v = c.getValue(); return v ? '<span class="mut-type mut-' + esc(v) + '">' + esc(v) + "</span>" : ""; } },
       { title: "Locus", field: "pos", minWidth: 190, cssClass: "mono", titleDownload: "Locus",
         sorter: (a, b, ar, br) => (chrIdx(ar.getData().chrom) - chrIdx(br.getData().chrom)) || a - b,
-        formatter: c => esc(locusText(c.getRow().getData())),
+        tooltip: (e, c) => locusText(c.getRow().getData()),
+        formatter: c => { const d = c.getRow().getData();   // a breakend on two lines; the filter and the hover use the full text
+          if (isSV(d) && d.mut_type === "BND") return '<div class="loc2">' + contigShort(d.chrom) + ":" + fmt(d.pos) + '</div><div class="loc2">→ ' + contigShort(d.chrom2) + ":" + fmt(d.end) + "</div>";
+          return contigShort(d.chrom) + ":" + fmt(d.pos) + (hasRange(d) ? "–" + fmt(d.end) : ""); },
         headerFilter: "list", headerFilterPlaceholder: "contig or text", headerFilterFunc: locusFilter,
         headerFilterParams: { values: MUT_CONTIGS, autocomplete: true, freetext: true, allowEmpty: true, listOnEmpty: true, clearable: true },
         headerTooltip: "Pick a contig to keep every row with an end on it (a breakend is kept under both of its contigs), or type any part of a locus",
