@@ -30,8 +30,7 @@
   `gain` / `loss` / `mixed`, its size, the genes it overlaps (up to 15, else a range and the count), Details such
   as `10 bins · 11 % of IX · contig end` or `whole contig · 46 bins`, and *Found in* = the samples called in the
   row's direction. A sample cell shows the fold change over the region, coloured where that sample is called.
-  Clicking the row opens the gene list and, per sample, fold change, log2, call, CNVKit's 50 % interval where the
-  sample's segment is exactly the region, a small plot of the CNVKit bins (the region shaded, bins on either side
+  Clicking the row opens the gene list and, per sample, fold change, call, a small plot of the CNVKit bins (the region shaded, bins on either side
   for context, the thresholds, a line where the contig ends) and a link to the sample's CNVKit page. A CNV row has
   no impact (copy number is not annotated by snpEff) and passes the impact filter when it covers a gene; the button reads *Protein-changing or CNV* for that reason (*Protein-changing* before). Two
   reading aids added: the table's lead says that *Found in* is weaker for SV rows (a sample missing from an SV row

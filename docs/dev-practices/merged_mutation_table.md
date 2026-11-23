@@ -113,8 +113,7 @@ per-sample caller records are already in the merged VCF's INFO (SVDB copies them
 Manta's are not checked yet.
 
 **CNV** (built 2026-11-23, decisions of that day): summary line with region, size, share of the contig, number of
-bins and the samples whose segment made the row; the gene count and full list; per sample: fold change, log2, call,
-the 50 % interval where the sample's segment is exactly the region, and **a plot of the CNVKit bins instead of
+bins and the samples whose segment made the row; the gene count and full list; per sample: fold change, call, and **a plot of the CNVKit bins instead of
 their values** (user: easier to read than numbers): one bar per bin from `cn_cohort_full.csv`, the region shaded,
 up to 10 bins on either side for context, the gain and loss thresholds, a thick line where the contig starts or
 ends, one scale per row set by the region's bins; a link to the sample's CNVKit page (it jumps to the region only
@@ -128,7 +127,9 @@ Decided with it (user, 2026-11-23):
 - Found in = samples called in the row's direction by the page's thresholds.
 - Sample cells show every sample's fold change, coloured when that sample is called, grey when it is not.
   **To review later:** whether to blank the uncalled samples.
-- **To review later:** whether log2 and the 50 % interval stay in the row detail (they may confuse users).
+- log2 and the 50 % interval were in the row detail at first and were removed on 2026-11-23 (user: they may confuse
+  users). log2 repeats the fold change, and the interval exists only where a sample's segment is exactly the region,
+  so the column was mostly empty. Both stay in `cn_changed_regions.csv`; the log2 is a column of the table's CSV.
 - Impact stays empty (copy number does not go through snpEff, `cn_sv_gene_annotation.md` §6.3), and a CNV row over
   at least one gene passes *Protein-changing or CNV*: a copy-number change alters a gene's dosage, and the filter is used
   as "what could matter". Without a GFF3 the genes are unknown and the row passes too. The button reads

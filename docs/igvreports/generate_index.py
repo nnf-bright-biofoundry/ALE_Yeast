@@ -898,7 +898,6 @@ def load_cn_region_events(cn_reg: dict | None, bins_csv: Path, genes: dict) -> l
             row[f"{s}_cn_fc"] = r.get(f"{s}_fold_change")
             row[f"{s}_cn_l2"] = r.get(f"{s}_log2")
             row[f"{s}_cn_call"] = calls[s]
-            row[f"{s}_cn_ci"] = r.get(f"{s}_ci")
         rows.append(row)
     return rows
 

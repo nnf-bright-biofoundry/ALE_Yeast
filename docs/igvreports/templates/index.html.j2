@@ -1011,17 +1011,17 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       const found = [...new Set((d.source || "").split(";").filter(Boolean).map(x => x.split(":")[0]))];
       const genes = g.length ? '<div class="genes"><b>' + g.length + " " + pl(g.length, "gene", "genes") + ":</b> " + g.map(x => '<span class="mono">' + esc(x) + "</span>").join(", ") + "</div>" : "";
       const rows = SAMPLES.map(s => {
-        const fc = d[s + "_cn_fc"], l2 = d[s + "_cn_l2"], ci = d[s + "_cn_ci"], call = d[s + "_cn_call"];
-        return '<tr><td class="s">' + esc(s) + "</td><td>" + cnCall(d, s) + '</td><td class="r">' + (l2 == null ? "" : (l2 >= 0 ? "+" : "") + l2.toFixed(2)) + "</td><td>" + (call && call !== "none" ? "<b>" + esc(call) + "</b>" : '<span class="muted">not called</span>') +
-          '</td><td class="r">' + (ci ? ci[0].toFixed(2) + " to " + ci[1].toFixed(2) : "") + "</td><td>" + cnPlot(d, s, range) +
+        const call = d[s + "_cn_call"];
+        return '<tr><td class="s">' + esc(s) + "</td><td>" + cnCall(d, s) + "</td><td>" + (call && call !== "none" ? "<b>" + esc(call) + "</b>" : '<span class="muted">not called</span>') +
+          "</td><td>" + cnPlot(d, s, range) +
           '</td><td><a href="' + svIgv(s, "cnvkit", d.chrom, d.pos) + '" target="_blank">CNVKit ↗</a></td></tr>';
       }).join("");
       return '<div class="snv-detail"><div class="meta"><span>CNV <b>' + esc(d.mut_type) + '</b></span><span class="mono">' + esc(locusText(d)) + "</span><span>" + esc(fmt(d.svlen) + " bp · " + d.bins + " bins") +
         (d.chr_length ? esc(d.whole ? " · the whole contig" : " · " + (100 * d.svlen / d.chr_length).toFixed(0) + " % of " + d.chrom) : "") + "</span>" +
         (found.length ? "<span>segment found in: " + esc(found.join(", ")) + "</span>" : "") + "</div>" + genes +
-        '<div class="tbl"><table><thead><tr><th>Sample</th><th>Fold change</th><th class="r">log2</th><th>Call</th><th class="r">50 % interval (log2)</th><th>CNVKit bins, ' + (P ? P.hi - P.lo : 0) +
+        '<div class="tbl"><table><thead><tr><th>Sample</th><th>Fold change</th><th>Call</th><th>CNVKit bins, ' + (P ? P.hi - P.lo : 0) +
         " in the region" + (P && (P.lo > 0 || P.hi < P.start.length) ? " and " + (P.lo + P.start.length - P.hi) + " beside it" : "") + '</th><th>IGV</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-        '<div class="foot" style="max-width:1000px">Fold change: the mean of the sample\'s CNVKit bins over the region. Plot: one bar per 5 kb bin, up for more copies and down for fewer, on a log2 scale shared by the samples of this row and set by the bins of the region (a higher bar beside the region is cut at the edge); the region is shaded, the dotted lines are the gain and loss thresholds, bars beyond them are coloured, and a thick vertical line is the start or the end of the chromosome (no bins beyond it). The 50 % interval is CNVKit\'s for the sample\'s segment, given only when that segment is exactly this region. Every bin is in the <em>All bins CSV</em>.</div></div>';
+        '<div class="foot" style="max-width:1000px">Fold change: the mean of the sample\'s CNVKit bins over the region. Plot: one bar per 5 kb bin, up for more copies and down for fewer, on a log2 scale shared by the samples of this row and set by the bins of the region (a higher bar beside the region is cut at the edge); the region is shaded, the dotted lines are the gain and loss thresholds, bars beyond them are coloured, and a thick vertical line is the start or the end of the chromosome (no bins beyond it). Every bin is in the <em>All bins CSV</em>.</div></div>';
     }
     const detailHtml = d => isCNV(d) ? cnvDetail(d) : isSV(d) ? svDetail(d) : shortDetail(d);
 
