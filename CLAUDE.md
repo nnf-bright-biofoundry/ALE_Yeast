@@ -578,7 +578,7 @@ in sarek's somatic/tumor-only modes, which an all-germline ALE samplesheet never
 `summarize_variants.py`, `organize_results.sh`, `quick_variant_check.sh`, `create_variant_dashboard.py`)
 were removed during the v1.0.0 code cleanup. Their role — cross-sample / multi-tool variant tables, cohort matrices, and gene /
 tool-comparison views — is now delivered by the **`MUTATION_REPORT` subworkflow + `GENERATE_INDEX`**
-(igv-reports HTML dashboard backed by `cn_changed_regions.csv` (the *Changed regions* table since 2026-11-18: CNVKit segments of `.md.cns` or `.md.germline.call.cns` past the -0.4 / +0.3 log2 rule, joined across samples by direction; [`cn_event_definition.md` §5](docs/dev-practices/cn_event_definition.md)) / `cn_cohort_full.csv` / `sv_cohort_matrix_*.csv` /
+(igv-reports HTML dashboard backed by `cn_changed_regions.csv` (the *Changed regions* table since 2026-11-18: CNVKit segments of `.md.cns` or `.md.germline.call.cns` past the -0.4 / +0.3 log2 rule, joined per sample by direction and, since 2026-11-23, cut at every sample's ends so that rows never overlap, direction `gain` / `loss` / `mixed`; [`cn_event_definition.md` §5](docs/dev-practices/cn_event_definition.md)) / `cn_cohort_full.csv` / `sv_cohort_matrix_*.csv` /
 `cn_segments_*.csv` / `contig_copy_number.csv` — the last from TIDDIT's per-contig coverage table,
 plus the prepared cohort VCF read in pure Python for the *Mutations* table (*SNV / InDel events* until 2026-11-20; since then it also holds
 the PASS SV rows of the annotated cohort SV VCF, Class `Short variant` / `SV`, genomic order, *All* / *Shared by 2+* views and a *Found in*

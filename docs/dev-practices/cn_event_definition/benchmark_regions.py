@@ -12,7 +12,11 @@ file. The A+ and A0 rows come from compare_event_options.py (same folder) on the
 
   1. Builder rows against A+: matched on chromosome, start, end and direction; for matched rows, the
      largest |log2| difference per sample (the builder averages .md.cnr bins, the research script the
-     4-decimal cn_cohort_full.csv, so differences up to ~1e-4 are rounding).
+     4-decimal cn_cohort_full.csv, so differences up to ~1e-4 are rounding). Since 2026-11-23 the builder
+     joins a sample's own segments and then cuts the rows at every sample's ends, so that rows do not
+     overlap (section 5.10 of the note): an A+ row, joined over all samples, can come out as several
+     builder rows. Each unmatched A+ row is listed with the builder rows inside it and whether they
+     cover it end to end; a builder row inside no A+ row is listed on its own.
   2. Builder rows against A0: every row present in one and not the other.
   3. The builder's rows as written (per-sample fold change, call, interval).
 """
@@ -71,6 +75,16 @@ def main():
     print(f"\n## 1. Builder ({len(b)} rows) against A+ ({len(ap_rows)} rows)")
     only_b, only_ap = sorted(set(b) - set(ap_rows)), sorted(set(ap_rows) - set(b))
     print(f"matched {len(set(b) & set(ap_rows))}; builder only {only_b or 'none'}; A+ only {only_ap or 'none'}")
+    left = set(only_b)
+    for k in only_ap:
+        parts = [x for x in only_b if x[0] == k[0] and k[1] <= x[1] and x[2] <= k[2]]
+        left -= set(parts)
+        whole = bool(parts) and parts[0][1] == k[1] and parts[-1][2] == k[2] and all(
+            x[2] == y[1] for x, y in zip(parts, parts[1:]))
+        print(f"A+ row {k[0]}:{k[1]}-{k[2]} {k[3]} = {len(parts)} builder rows, "
+              f"{'covering it end to end' if whole else 'NOT covering it end to end'}: "
+              + ", ".join(f"{x[1]}-{x[2]} {x[3]}" for x in parts))
+    print(f"builder rows inside no A+ row: {sorted(left) or 'none'}")
     print("sample\tlargest |log2 builder - log2 A+| over matched rows")
     for s in ctx.samples:
         diffs = [abs(float(b[k][f"{s}_log2"]) - ap_rows[k][s]) for k in set(b) & set(ap_rows)]

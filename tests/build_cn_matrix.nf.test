@@ -1,0 +1,52 @@
+nextflow_process {
+
+    name "BUILD_CN_MATRIX unit"
+    script "../modules/local/build_cn_matrix/main.nf"
+    process "BUILD_CN_MATRIX"
+    tag "ottilie"
+    tag "module"
+
+    // Run with: nf-test test -c tests/nf-test-ottilie.config tests/build_cn_matrix.nf.test
+    //
+    // bin/cn_changed_regions.py on hand-made CNVKit files of two samples (tests/fixtures/cn_regions/,
+    // see the fixtures README). The contract test's data has one changed region in one sample, so the
+    // rules below are pinned here:
+    //   - rows do not overlap: sample A gains c1:20-60 kb, sample B loses c1:30-50 kb inside it, and
+    //     the rows are 20-30, 30-50 and 50-60 kb, each sample with its own level on each;
+    //   - the middle row is `mixed` (one sample gains where the other loses) and differs between
+    //     samples although both are called;
+    //   - a sample's own segments are joined first: on c2 CBS cuts A's gain in three with the middle
+    //     piece below the cut-off, the germline file has one segment, and the row is the whole contig;
+    //   - the 50 % interval is written only where the sample's .md.cns segment spans exactly the row
+    //     (B on c1:30-50 kb and on c2, called or not; never A, whose segments are longer or shorter);
+    //   - rows follow the .fai order (c2 before c1).
+
+    def FX = "\$projectDir/tests/fixtures/cn_regions"
+
+    test("changed regions: no overlap, mixed row, a sample's own segments joined, .fai order") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = [ [ id:'cohort' ], [
+                    file("$FX/A.md.cnr"), file("$FX/A.md.cns"), file("$FX/A.md.call.cns"), file("$FX/A.md.germline.call.cns"),
+                    file("$FX/B.md.cnr"), file("$FX/B.md.cns"), file("$FX/B.md.call.cns"), file("$FX/B.md.germline.call.cns") ] ]
+                input[1] = file("$FX/ref.fa.fai")
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert path(process.out.regions[0]).readLines() == [
+                    'chromosome,start,end,length,chr_length,bins,direction,A_fold_change,A_log2,A_call,A_ci_lo,A_ci_hi,B_fold_change,B_log2,B_call,B_ci_lo,B_ci_hi,samples_called,differs_between_samples,source',
+                    'c2,0,60000,60000,60000,12,gain,1.320,0.4000,gain,,,1.000,0.0000,none,-0.1000,0.1000,1,yes,A:cns;A:germline',
+                    'c1,20000,30000,10000,100000,2,gain,2.000,1.0000,gain,,,1.000,0.0000,none,,,1,yes,A:cns;A:germline',
+                    'c1,30000,50000,20000,100000,4,mixed,2.000,1.0000,gain,,,0.500,-1.0000,loss,-1.1000,-0.9000,2,yes,A:cns;A:germline;B:cns;B:germline',
+                    'c1,50000,60000,10000,100000,2,gain,2.000,1.0000,gain,,,1.000,0.0000,none,,,1,yes,A:cns;A:germline',
+                ] },
+                { assert path(process.out.versions[0]).readLines().any { it.contains('cn_changed_regions: "1.1"') } }
+            )
+        }
+    }
+}

@@ -357,7 +357,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
   <h3 id="cn-win" style="margin-top:32px">Changed regions <span class="sub" id="cn-win-sub"></span></h3>
   <div class="group" style="margin-bottom:10px;font-size:13px">
     <div class="seg" id="win-chr"></div>
-    <button class="btn" id="win-differ" aria-pressed="false" title="At least one sample is called changed in the region's direction and at least one is not">Differ between samples</button>
+    <button class="btn" id="win-differ" aria-pressed="false" title="At least one sample is called changed in the region's direction and at least one is not, or one sample gains where another loses">Differ between samples</button>
     <span class="hint">A region changed in every sample is usually the strain background against the reference, not a mutation.</span>
   </div>
   <div id="cn-win-table"></div>
@@ -637,9 +637,10 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         fold change derived from that average (2<sup>log2</sup>).<br>
         <strong>Changed regions</strong>: built from CNVKit's segments. In each sample, a segment of <code>*.md.cns</code>
         (CBS segmentation) or of <code>*.md.germline.call.cns</code> (the same segments after CNVKit's confidence-interval
-        merge) is changed when its log2 is &lt; {{ cn_thresholds.loss }} or &gt; {{ cn_thresholds.gain }}. Changed segments of
-        all samples are joined when they overlap or touch and change in the same direction; a region runs from the first to
-        the last base of its segments. Every sample then gets a value on every row: the mean log2 of its CNVKit bins over the
+        merge) is changed when its log2 is &lt; {{ cn_thresholds.loss }} or &gt; {{ cn_thresholds.gain }}. A sample's changed
+        segments are joined when they overlap or touch and change in the same direction. The rows are then cut wherever such
+        a stretch of any sample starts or ends, so no two regions overlap and a region is a gain, a loss, or mixed (one
+        sample gains where another loses). Every sample then gets a value on every row: the mean log2 of its CNVKit bins over the
         region, its fold change 2<sup>mean</sup>, and a call by the same thresholds, shown in the per-sample strip (compact
         blocks with hover above eight samples). Hovering a cell also gives the 50 % interval of the sample's segment when one
         segment spans exactly the region. The chromosome chips narrow the table to one chromosome; <em>Differ between
@@ -1156,9 +1157,9 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
           const ls = ss.map(s => ({ s: s, fc: w[s + "_fold_change"], l2: w[s + "_log2"], ci: w[s + "_ci"] }));
           const ch = ls.filter(x => x.l2 != null && isChange(x.l2)), loss = ch.filter(x => x.l2 < 0).length;
           const fcs = ch.map(x => x.fc != null ? x.fc : Math.pow(2, x.l2));
-          const inDir = ch.filter(x => (x.l2 < 0) === (w.direction === "loss")).length;
+          const inDir = w.direction === "mixed" ? ch.length : ch.filter(x => (x.l2 < 0) === (w.direction === "loss")).length;
           return Object.assign({}, w, { _ls: ls, _ch: ch.length, _n: ss.length, _gain: ch.length - loss, _loss: loss, _span: w.end - w.start,
-            _differs: inDir > 0 && inDir < ss.length,
+            _differs: (inDir > 0 && inDir < ss.length) || (loss > 0 && loss < ch.length),
             _lo: fcs.length ? Math.min(...fcs) : null, _hi: fcs.length ? Math.max(...fcs) : null });
         }).filter(r => !(differOnly && !r._differs) && (winChr === "all" || r.chromosome === winChr));
       }

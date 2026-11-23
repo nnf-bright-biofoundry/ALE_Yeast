@@ -81,7 +81,7 @@ ctx = dict(
   contig_cn_rows=[ { "chromosome", "<sample>_fold_change", "<sample>_log2",
                      "<sample>_tiddit_ploidy", "<sample>_n", "<sample>_median_cov" } ],   # TIDDIT, incl. Mito
   cn_chr_rows=[ { "chromosome", "length", "<sample>_fold_change", "<sample>_log2" } ],     # CNVKit
-  cn_reg_rows=[ { "chromosome", "start", "end", "chr_length", "bins", "direction", "differs", "source", "<sample>_fold_change", "<sample>_log2", "<sample>_ci" } ],  # CNVKit changed regions (cn_changed_regions.csv), all of them; <sample>_ci = [lo, hi] or null
+  cn_reg_rows=[ { "chromosome", "start", "end", "chr_length", "bins", "direction", "differs", "source", "<sample>_fold_change", "<sample>_log2", "<sample>_ci" } ],  # CNVKit changed regions (cn_changed_regions.csv), all of them, never overlapping; direction = gain / loss / mixed; <sample>_ci = [lo, hi] or null
   downloads=dict(),  # optional path overrides: snv_csv, snv_vcf, sv_csv, sv_vcf, contig_cn_csv, cn_chr_csv, cn_reg_csv, cohort_igv (default cohort_report.html), cn_full_csv (default data/cn_cohort_full.csv, the uncollapsed bin matrix)
 )
 ```

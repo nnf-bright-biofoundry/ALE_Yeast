@@ -41,7 +41,7 @@ process BUILD_CN_MATRIX {
     "${task.process}":
         python: \$(python --version 2>&1 | sed 's/Python //')
         build_cn_matrix: "1.0"
-        cn_changed_regions: "1.0"
+        cn_changed_regions: "1.1"
     END_VERSIONS
     """
 }

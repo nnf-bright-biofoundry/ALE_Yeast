@@ -278,3 +278,17 @@ nor the old list could reproduce it:
 | `S1.tiddit.ploidies.tab`, `S2.tiddit.ploidies.tab` | TIDDIT's per-contig table (`Chromosome Ploidy Ploidy_rounded Mean_coverage`); S2 carries an extra contig `chrZ` that the `.fai` lacks, which must come last with empty S1 cells |
 
 Expected rows (union view): chrII:100, chrII:2000, chrI:1000, pA:10; contig table: chrII, chrI, pA, chrZ.
+
+## BUILD_CN_MATRIX (`tests/build_cn_matrix.nf.test`)
+
+`cn_regions/`: hand-made CNVKit files of two samples on two contigs of 5 kb bins (`c1` 100 kb, `c2` 60 kb), in
+the columns CNVKit 0.9.10 writes. **Synthetic**: no read data behind them, the values are chosen so that every
+cell of the changed-regions table can be worked out by hand.
+
+| Sample | `c1` | `c2` |
+|--------|------|------|
+| `A` | gain (log2 1.0) over 20 to 60 kb, in both segment files | bins 0.5 / 0.2 / 0.5 over thirds; `.md.cns` has the three pieces (the middle one below the cut-off), `.md.germline.call.cns` one segment at 0.4 |
+| `B` | loss (log2 -1.0) over 30 to 50 kb, inside A's gain | unchanged, one segment |
+
+`.md.cns` carries a 50 % interval of the segment's log2 -0.1 to +0.1. `ref.fa.fai` lists `c2` before `c1`.
+What the test pins with them is in its header comment.

@@ -577,7 +577,8 @@ def load_cn_regions(path: Path) -> dict | None:
     """Load the changed-regions CSV (bin/cn_changed_regions.py). Display value is the fold change / log2 ratio.
 
     One row per region: CNVKit segments (.md.cns or .md.germline.call.cns) changed by the shared thresholds,
-    joined across samples by direction; every sample's value is the mean of its bins over the region.
+    joined per sample by direction, then cut at every sample's ends so rows do not overlap (direction gain,
+    loss or mixed); every sample's value is the mean of its bins over the region.
     """
     if not path.exists():
         return None

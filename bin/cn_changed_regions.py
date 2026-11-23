@@ -7,9 +7,12 @@ docs/dev-practices/cn_event_definition.md section 5):
   1. Per sample, take the segments the cut-off rule calls changed (log2 < LOSS loss, log2 > GAIN gain) in
      EITHER {sample}.md.cns (CBS segments) OR {sample}.md.germline.call.cns (the same after
      `call --filter ci`).
-  2. Over all samples and both files, join segments that overlap or touch AND change in the same direction.
-     A region's ends are those of the furthest-reaching segment in it.
-  3. Every sample gets a value on every row: fold change = 2^(mean log2 of its .md.cnr bins in the region),
+  2. Per sample, join its changed segments (both files) that overlap or touch AND change in the same
+     direction: the sample's own changed stretches.
+  3. Over all samples, cut at every end of every sample's stretch. The rows are the intervals between
+     consecutive cuts that lie inside at least one stretch, so no two rows overlap and each sample's value on
+     a row is the level of its own segment there, not an average over another sample's longer event.
+  4. Every sample gets a value on every row: fold change = 2^(mean log2 of its .md.cnr bins in the region),
      its call by the same rule on that mean, and the 50 % interval (ci_lo, ci_hi) of its .md.cns segment
      when that segment spans exactly the region (a longer segment's interval describes other bins too).
 
@@ -21,11 +24,12 @@ Writes --csv, rows in .fai contig order (--fai) then start:
     {sample}_fold_change,{sample}_log2,{sample}_call,{sample}_ci_lo,{sample}_ci_hi  (per sample),
     samples_called,differs_between_samples,source
   chr_length       the contig's length from the .fai (a region equal to it is the whole chromosome)
-  direction        gain / loss (the region's, from its segments)
+  direction        gain / loss, from the stretches the row lies in; mixed when one sample's stretch is a
+                   gain and another's a loss
   {sample}_call    gain / loss / none: the rule on the sample's mean bin log2 over the region
-  samples_called   number of samples whose call equals the region's direction
+  samples_called   number of samples whose call equals the region's direction (mixed: gain or loss)
   differs_between_samples  yes when at least one sample is called in the region's direction and at
-                   least one is not (no on a one-sample run)
+                   least one is not, or the row is mixed (no on a one-sample run)
   source           the segments that made the region, "sample:cns" / "sample:germline", ";"-joined
 
 Usage:
@@ -97,6 +101,22 @@ def join(segments):
     return regions
 
 
+def split(stretches):
+    """Cut the samples' stretches at every stretch end: rows that do not overlap."""
+    regions = []
+    for chrom in sorted({s["chromosome"] for s in stretches}):
+        here = [s for s in stretches if s["chromosome"] == chrom]
+        cuts = sorted({p for s in here for p in (s["start"], s["end"])})
+        for start, end in zip(cuts, cuts[1:]):
+            over = [s for s in here if s["start"] <= start and s["end"] >= end]
+            if over:
+                dirs = {s["direction"] for s in over}
+                regions.append({"chromosome": chrom, "start": start, "end": end,
+                                "direction": dirs.pop() if len(dirs) == 1 else "mixed",
+                                "source": set().union(*(s["source"] for s in over))})
+    return regions
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--cnvkit-dir", required=True, help="directory with one {sample}/ folder per sample")
@@ -107,7 +127,9 @@ def main():
     samples = discover_samples(a.cnvkit_dir)
     bins = {s: read_tsv(Path(a.cnvkit_dir) / s / f"{s}.md.cnr") for s in samples}
     cns = {s: read_tsv(Path(a.cnvkit_dir) / s / f"{s}.md.cns") for s in samples}
-    regions = join(changed_segments(a.cnvkit_dir, samples))
+    segments = changed_segments(a.cnvkit_dir, samples)
+    stretches = [r for s in samples for r in join([g for g in segments if g[4].split(":")[0] == s])]
+    regions = split(stretches)
 
     lengths = load_fai(a.fai)
     order = {c: i for i, c in enumerate(lengths)}
@@ -148,9 +170,9 @@ def main():
                 else:
                     row[f"{s}_ci_lo"] = row[f"{s}_ci_hi"] = ""
             row["bins"] = n_bins
-            hit = sum(x == r["direction"] for x in calls)
+            hit = sum(x != "none" if r["direction"] == "mixed" else x == r["direction"] for x in calls)
             row["samples_called"] = hit
-            row["differs_between_samples"] = "yes" if 0 < hit < len(samples) else "no"
+            row["differs_between_samples"] = "yes" if r["direction"] == "mixed" or 0 < hit < len(samples) else "no"
             row["source"] = ";".join(sorted(r["source"]))
             w.writerow(row)
 

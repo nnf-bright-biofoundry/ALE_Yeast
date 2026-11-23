@@ -116,11 +116,12 @@ gene counts of the right-hand column describe those bridged spans. The copy-numb
 task ([`merged_mutation_table.md`](merged_mutation_table.md) §4).
 
 **Since 2026-11-18 the report's rows are changed regions, not windows** ([`cn_event_definition.md` §5](cn_event_definition.md)).
-The same script on the pilot's `cn_changed_regions.csv` (5 regions; output
-`results_pilot_2026-09-09/cn_gene_overlap_regions.txt`, its first line names the input md5; read its "changed
-windows" block, every region passes the rule; its "runs" block joins regions that do not touch and does not
-apply): span median 50 kb, max 230 kb (chr I whole); genes overlapped median 32, max 126; 4 of 5 regions hold
-more than 10 genes, 1 more than 50; 4 cut one gene at an edge. *Measured.* The conclusion above holds for
+The same script on the pilot's `cn_changed_regions.csv` (6 regions since the rows are cut so as not to overlap,
+2026-11-23, 5 before; output `results_pilot_2026-09-09/cn_gene_overlap_regions.txt`, re-run that day, its first
+line names the input md5; read its "changed windows" block, every region passes the rule; its "runs" block joins
+regions that do not touch and does not apply): span median 37 kb, max 230 kb (chr I whole); genes overlapped
+median 27, max 126; 5 of 6 regions hold more than 10 genes, 1 more than 50; 4 cut one gene at an edge.
+*Measured.* The conclusion above holds for
 regions: a row needs a gene count and a few names, the full list elsewhere. The window figures in this section,
 §5 and §6 describe the report before that date.
 

@@ -73,8 +73,11 @@ The two segment sources come from CNVKit being called twice (a sarek design poin
 
 Written by `bin/cn_changed_regions.py` in the same task (`BUILD_CN_MATRIX`), published as
 `mutation_reports/data/cn_changed_regions.csv`. One row per region: the segments of `.md.cns` **or**
-`.md.germline.call.cns` called changed by the report's rule (log2 < -0.4 loss, > +0.3 gain), joined across
-samples when they overlap or touch and change in the same direction. Every sample has a value on every row:
+`.md.germline.call.cns` called changed by the report's rule (log2 < -0.4 loss, > +0.3 gain). A sample's
+changed segments are joined when they overlap or touch and change in the same direction; the rows are then cut
+at every sample's ends, so no two rows overlap (since 2026-11-23,
+[`cn_event_definition.md` §5.10](../../dev-practices/cn_event_definition.md)). `direction` is `gain`, `loss`, or
+`mixed` when one sample gains where another loses. Every sample has a value on every row:
 `{sample}_fold_change` = 2^(mean `.md.cnr` bin log2 over the region), `{sample}_log2`, `{sample}_call`
 (gain / loss / none by the same rule), and `{sample}_ci_lo`/`_ci_hi`, the 50 % interval of the sample's
 `.md.cns` segment when it spans exactly the region. Fixed columns `chromosome, start, end, length,

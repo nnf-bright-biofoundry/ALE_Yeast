@@ -19,7 +19,7 @@ cohort", and its CSV export is ready for in-depth analysis.
 |---|---|---|
 | `Short variant` | GATK HaplotypeCaller, joint calling | `SNP`, `INS`, `DEL`, `SUB` (from REF and ALT lengths, as today) |
 | `SV` | Manta + TIDDIT, merged by SVDB | `DEL`, `DUP`, `INV`, `BND`, `INS` |
-| `CNV` | CNVKit | `gain`, `loss`, `mixed` (one sample gains, another loses over the same region) |
+| `CNV` | CNVKit | `gain`, `loss`, `mixed` (one sample gains, another loses over the same region; the regions never overlap, `cn_event_definition.md` §5.10) |
 
 Class comes before Type in the row. Type stays plain: a deletion is `DEL` in either class. The CSV export carries
 both as columns (`class`, `type`). The class was first named `SNV/InDel`; renamed `Short variant` on 2026-11-20 (user)

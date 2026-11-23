@@ -4,7 +4,8 @@ Research note for the P.3 mutation table (`PLAN_next_checklist.md` §P, *Hand-ov
 session*). Question: which rows should the table show for copy number, given that `bin/cn_cohort_matrix.py`
 merges 5 kb bins by position only, while CNVKit's own segmentation merges by position and level.
 Status: research complete; built 2026-11-18: `bin/cn_changed_regions.py` (benchmarked, §5.2) runs in `BUILD_CN_MATRIX`, and the report's *Changed regions* table and *Regions CSV* replace the windows. **Decided 2026-11-18 (§5): a copy-number event is a
-"changed region", option A+, with `.md.cns` alone (A0) as the benchmark.** Bin size kept at CNVKit's 5,000 bp
+"changed region", option A+, with `.md.cns` alone (A0) as the benchmark.** **Revised 2026-11-23 (§5.10): the
+rows are cut at every sample's ends, so they do not overlap, and a row can be `mixed`.** Bin size kept at CNVKit's 5,000 bp
 (user, 2026-11-20, §5.9).
 
 Evidence labels as in `testing_best_practices.md` §13: **source** (read in the code, file and line given),
@@ -514,6 +515,10 @@ whether or not its own segment was changed there.
 
 Pilot: 5 regions (3 evolved, 2 strain background); test set: 1 region, the truth CNV whole (§4.2).
 
+**The join over all samples was replaced on 2026-11-23 by a join per sample and a cut across samples (§5.10):
+pilot 6 regions, test set unchanged.** The rest of this section (the two files, the cut-off rule, the
+per-sample values) stands.
+
 ### 5.2 Benchmark: `.md.cns` alone (A0) is reported next to A+
 
 A0 (the same rule on `.md.cns` only) is kept as the benchmark. The research script prints both
@@ -527,7 +532,9 @@ runs `bin/cn_changed_regions.py` on an outdir and compares its rows with A+ and 
 A+ (chromosome, start, end, direction) and to A0. Test set: 1 row, equal to A+; A0 has the two chr I pieces
 instead (0-45,042 and 155,146-230,218), the one known difference. Per-sample log2 differs from the research
 script by at most 0.00007, rounding (the builder averages the `.md.cnr` bins, the research script the
-4-decimal `cn_cohort_full.csv`).
+4-decimal `cn_cohort_full.csv`). Both outputs were re-run on 2026-11-23 with the rule of §5.10 and now show
+the pilot's one difference from A+ and A0 (the XII row cut in two); the figures of this paragraph are those of
+2026-11-18.
 
 ### 5.3 Why both files (measured, `options_*` §3, `pilot_2026-09-09.txt` §A)
 
@@ -772,3 +779,66 @@ sample a deletion leaves no reads at all, whatever its length. The SV table does
 (15 in the PASS matrix), none of them a deletion of the gene but junctions into the cassette, and the PASS
 matrix calls them in 15, 13, 6 and 0 of the 16 genes depending on the sample, although every sample carries
 all 16.
+
+### 5.10 Rows that do not overlap: a join per sample, then a cut across samples (user, 2026-11-23)
+
+**Why.** Under §5.1 the segments of all samples were joined by direction. Two things followed:
+
+- A gain in one sample and a loss in another over the same place gave two rows whose coordinates overlap, and
+  a sample's value on the other sample's row was its own event averaged over a span that is not its own
+  (*ad hoc*, the builder of 2026-11-18 on a hand-made case like `tests/fixtures/cn_regions/`, not in a
+  committed output: a loss of fold change 0.50 over 30 to 50 kb read 0.71 on the row of the other sample's
+  gain over 20 to 60 kb).
+- A row took the ends of the furthest-reaching segment of any sample. On the pilot the rDNA (XII:449,240 to
+  469,206, a segment of every sample) was joined with the 25 kb to its right, where only Carmaphycin-R9-2 has
+  a changed segment, and the row read fold change 5.5 to 7.2 (*measured*, the 2026-11-18 version of
+  `benchmark_pilot_2026-09-09.txt`).
+
+The user asked for rows whose coordinates do not overlap, so that a row is one place on the genome with one
+level per sample.
+
+**The rule, as built in `bin/cn_changed_regions.py`:**
+
+1. Changed segments per sample and file, as in §5.1 (unchanged).
+2. Per sample, join its changed segments of both files that overlap or touch and change in the same
+   direction: the sample's own changed stretches. This is what keeps the test set's chr I gain whole (CBS
+   cuts it in three, the germline file has one segment, §3.2).
+3. Over all samples, cut at every end of every stretch. A row is an interval between two consecutive cuts
+   that lies inside at least one stretch.
+4. `direction` is `gain` or `loss` from the stretches the row lies in, `mixed` when one sample's stretch is a
+   gain and another's a loss. `samples_called` counts the samples called in the row's direction (gain or
+   loss on a `mixed` row); a `mixed` row always differs between samples.
+5. Per-sample fold change, log2, call and interval as before (§5.5).
+
+**Measured** (`benchmark_regions.py`, outputs `benchmark_pilot_2026-09-09.txt` and
+`benchmark_test_contract_2026-11-16.txt`, re-run 2026-11-23):
+
+| | Rows before | Rows now | Difference |
+|---|---|---|---|
+| Pilot | 5 | 6 | the XII row is cut at 469,206: the rDNA (4 bins, fold change 27.95 / 32.86 / 30.78 / 52.90 for CBR110, Carmaphycin, Doxorubicin, NODRUG) and the 25 kb to its right (5 bins, 1.51 / 1.55 / 1.63 / 1.45). The two rows cover the old one end to end; the other four rows are unchanged |
+| Test set | 1 | 1 | none: the regions CSV has the md5 of 2026-11-18 (`be23fee0`) |
+
+Both XII rows are called a gain in all four samples, so neither differs between samples. The rDNA row now
+carries a 50 % interval for every sample, because each sample's `.md.cns` segment spans exactly the row.
+
+**Cut without the per-sample join (ad hoc, not in a committed output):** cutting the raw segments of both
+files breaks the test set's chr I gain into three rows (fold change 1.42 / 1.15 / 1.38), from the two files
+of the same sample disagreeing. Step 2 is there for that.
+
+**Tested** by `tests/build_cn_matrix.nf.test` on the hand-made files of `tests/fixtures/cn_regions/`: three
+rows that do not overlap with a `mixed` one in the middle, a sample's own segments joined, the interval only
+on an exact span, `.fai` order. Neither the test set nor the pilot has a `mixed` row or a loss row.
+
+**Open, not measured:**
+
+- **Slivers.** CNVKit's segment ends are good to about one bin (§5.9). When two samples carry the same event
+  with ends one bin apart, the cut gives a one-bin row at each end. The pilot has one place where several
+  samples have a segment (the rDNA), and there all four share both ends, so it says nothing about how often
+  this happens in a larger cohort. If it does, the options are a minimum row width or snapping ends that lie
+  within a bin of each other; neither is built.
+- **One event, several rows.** A sample's long event comes out as several rows wherever another sample's
+  event starts or ends inside it. Each row still carries that sample's level, and the rows touch.
+
+**Not changed:** the two segment files, the cut-off rule, the CSV's columns and name, the *All bins CSV*, the
+*Whole chromosomes* table. The per-sample stretches of step 2 are not published; whether they are the unit
+to register in a database is left to the registration work (user, 2026-11-23).

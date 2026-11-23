@@ -25,6 +25,19 @@
   pilot the page grows from 958 KB to 1,074 KB (53 SV rows). Design: `docs/dev-practices/merged_mutation_table.md`;
   the contract test pins the rows per class and every SV row's gene cell, Details, impact and Found in.
 
+- **Changed regions no longer overlap (2026-11-23).** `bin/cn_changed_regions.py` joined the changed segments
+  of all samples by direction, so a row took the ends of the longest segment of any sample and a gain in one
+  sample over a loss in another gave two overlapping rows. Now a sample's own changed segments are joined
+  first, and the rows are cut wherever such a stretch of any sample starts or ends: no two rows overlap, each
+  sample's value on a row is the level of its own segment there, and a row where one sample gains and another
+  loses has the direction `mixed` (it always counts as differing between samples). The CSV's name and columns
+  are unchanged. Measured on the 4-sample pilot: 6 regions, 5 before. The one row that changes is
+  XII:449,240-494,164, which read fold change 5.5 to 7.2 and is now the rDNA (to 469,206, fold change 28 to
+  53 in the four samples) and the 25 kb to its right (1.45 to 1.63). On the test set nothing changes (1
+  region, same file). Not measured: how often samples carrying one event with ends a bin apart give one-bin
+  rows in a larger cohort. New module test `tests/build_cn_matrix.nf.test` (hand-made CNVKit files: the cut,
+  a `mixed` row, the per-sample join). Design: `docs/dev-practices/cn_event_definition.md` §5.10.
+
 - **The report's copy-number rows are "changed regions" (2026-11-18).** The *Changed windows* table of
   `index.html` is replaced by *Changed regions*: CNVKit segments of each sample (`.md.cns` or
   `.md.germline.call.cns`) with log2 below -0.4 or above +0.3, joined across samples when they overlap or touch and
