@@ -33,7 +33,7 @@
   Clicking the row opens the gene list and, per sample, fold change, log2, call, CNVKit's 50 % interval where the
   sample's segment is exactly the region, a small plot of the CNVKit bins (the region shaded, bins on either side
   for context, the thresholds, a line where the contig ends) and a link to the sample's CNVKit page. A CNV row has
-  no impact (copy number is not annotated by snpEff) and passes *Protein-changing* when it covers a gene. Two
+  no impact (copy number is not annotated by snpEff) and passes the impact filter when it covers a gene; the button reads *Protein-changing or CNV* for that reason (*Protein-changing* before). Two
   reading aids added: the table's lead says that *Found in* is weaker for SV rows (a sample missing from an SV row
   can have the event with a call that did not pass its filter), and *Changed regions* states what CNVKit's 5 kb
   bins can and cannot show. The *Changed regions* section stays until the table is reviewed. On the 4-sample

@@ -279,7 +279,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       <button class="btn mut-view" data-view="shared" aria-pressed="false" title="Found in two or more samples">Shared by 2+ · <span data-fill="mut-shared"></span></button>
       {%- endif %}
       {%- if snv_ann %}
-      <button class="btn" id="mut-coding" aria-pressed="false" style="margin-left:8px" title="Change a protein (HIGH or MODERATE impact), or change the copy number of a gene (a CNV row over at least one gene); combines with the view on the left">Protein-changing · <span data-fill="mut-coding"></span></button>
+      <button class="btn" id="mut-coding" aria-pressed="false" style="margin-left:8px" title="Change a protein (HIGH or MODERATE impact), or change the copy number of a gene (a CNV row over at least one gene); combines with the view on the left">Protein-changing or CNV · <span data-fill="mut-coding"></span></button>
       {%- endif %}
       <a class="btn" href="{{ downloads.cohort_igv | default('cohort_report.html') }}" target="_blank" style="margin-left:8px" title="HaplotypeCaller sites, read pileups for every sample (cohort report)">IGV, short variants ↗</a>
     </div>
@@ -479,8 +479,8 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         below). <em>Found in</em> counts the samples that carry a row: for a short variant, carriers among the samples with
         reads at the site; for an SV, the samples where Manta or TIDDIT found it. The table opens on <em>All</em>, the strain
         background every sample shares against the reference included; <em>Shared by 2+</em> keeps the rows found in two or
-        more samples. With SnpEff annotation, <em>Protein-changing</em> keeps the rows of HIGH or MODERATE impact (a short
-        variant: the first ANN entry for the row's allele; an SV: the highest impact over the genes it hits) and combines
+        more samples. With SnpEff annotation, <em>Protein-changing or CNV</em> keeps the rows of HIGH or MODERATE impact (a short
+        variant: the first ANN entry for the row's allele; an SV: the highest impact over the genes it hits) and the CNV rows that cover at least one gene, and combines
         with either view. With one sample in the run every PASS site it carries is kept. Without SnpEff the table has no gene
         columns. Rows are in genomic order (contig, then position); no row is left out, whatever the number.
         An SV's <em>Gene</em> cell lists the genes it hits (SnpEff's upstream, downstream and intergenic entries are not

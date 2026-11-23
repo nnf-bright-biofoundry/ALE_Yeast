@@ -31,7 +31,7 @@ counted on the pilot.
 where a caller found it among all samples (SV). Sortable and filterable; the CSV carries it.
 
 **Views** (decided 2026-11-20): *All* and *Shared by 2+* (found in two or more samples; the team also wants SVs seen
-across samples), plus the independent *Protein-changing* toggle (HIGH or MODERATE; for an SV, the highest impact over
+across samples), plus the independent *Protein-changing or CNV* toggle (HIGH or MODERATE; for an SV, the highest impact over
 its hit genes; a CNV row over at least one gene, since 2026-11-23). *Shared by 2+* replaces *Differ between samples*. On the pilot (*ad hoc*) short variants by carriers
 1 / 2 / 3 / 4 samples are 172 / 31 / 12 / 184, SVs 33 / 8 / 6 / 6, so *Shared by 2+* is mostly the strain background
 for short variants; Found in tells "in every sample" from "in two or three".
@@ -121,9 +121,10 @@ Decided with it (user, 2026-11-23):
   **To review later:** whether to blank the uncalled samples.
 - **To review later:** whether log2 and the 50 % interval stay in the row detail (they may confuse users).
 - Impact stays empty (copy number does not go through snpEff, `cn_sv_gene_annotation.md` §6.3), and a CNV row over
-  at least one gene passes *Protein-changing*: a copy-number change alters a gene's dosage, and the filter is used
-  as "what could matter". Without a GFF3 the genes are unknown and the row passes too. **To review later:** the
-  button's name, which is no longer exact.
+  at least one gene passes *Protein-changing or CNV*: a copy-number change alters a gene's dosage, and the filter is used
+  as "what could matter". Without a GFF3 the genes are unknown and the row passes too. The button reads
+  *Protein-changing or CNV* (decided 2026-11-23; *Protein-changing* before). Short variants keep the HIGH or MODERATE
+  rule: adding LOW would bring in the synonymous changes, and MODIFIER nearly every row.
 - **Wanted, not built:** a link from the row detail to a whole-chromosome coverage plot (the coverage profile is an
   idea of its own; it needs every bin of the genome in the page).
 

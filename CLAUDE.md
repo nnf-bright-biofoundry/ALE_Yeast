@@ -584,7 +584,7 @@ plus the prepared cohort VCF read in pure Python for the *Mutations* table (*SNV
 the PASS SV rows of the annotated cohort SV VCF and, since 2026-11-23, the changed copy-number regions with a per-sample bin plot in the row detail, Class `Short variant` / `SV` / `CNV`, genomic order, *All* / *Shared by 2+* views and a *Found in*
 column, gene coordinates from the run's GFF3; design `docs/dev-practices/merged_mutation_table.md`): every PASS site with no row cap,
 opening on all of them, the shared strain background included (since 2026-11-10), with *Shared by 2+* (*Differ between samples* until 2026-11-20) and
-*Protein-changing* as filters and ALEdb-style Type (SNP / INS / DEL / SUB), Change and Details columns; a carried site where
+*Protein-changing or CNV* as filters and ALEdb-style Type (SNP / INS / DEL / SUB), Change and Details columns; a carried site where
 every other sample has *no reads* is not "differing" — on the test strain those are cassette junctions HaplotypeCaller
 assembled in one sample only (measured 2026-10-07, CHANGELOG entry of that date); the report container has no bcftools —
 whole-contig only, and the **only** place the mitochondrial contig is quantified: CNVKit's hard-coded

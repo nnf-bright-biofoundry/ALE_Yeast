@@ -397,7 +397,7 @@ def load_snv_table(prepared_vcf: Path | None, known_samples: list[str],
     base.sort(key=lambda r: (0 if r["differs"] else 1, IMPACT_RANK.get(r["impact"], 4),
                              chrom_order.get(r["chrom"], 10**6), r["pos"]))
     selected = [r for r in base if r["differs"]]      # the differing views' rows (one sample: every row)
-    # the Protein-changing view counts every PASS row, shared strain background included, not only the differing ones
+    # the Protein-changing or CNV view counts every PASS row, shared strain background included, not only the differing ones
     candidate = sum(1 for r in base if r["impact"] in ("HIGH", "MODERATE")) if has_ann else None
     return {
         "samples": samples, "rows": base,
@@ -846,7 +846,7 @@ def load_cn_region_events(cn_reg: dict | None, bins_csv: Path, genes: dict) -> l
     direction by the page's thresholds on their own value (gain or loss on a mixed row). Genes are the
     GFF3 genes the region overlaps, in genome order, with no cut marks: a region's ends are bin edges.
     No snpEff here: copy number stays out of the VCFs (docs/dev-practices/cn_sv_gene_annotation.md 6.3),
-    so a CNV row has no impact and passes the page's Protein-changing filter by covering a gene.
+    so a CNV row has no impact and passes the page's Protein-changing or CNV filter by covering a gene.
     `cn_plot` carries the log2 of every CNVKit bin of the region and of CN_PLOT_FLANK bins on either
     side (cn_cohort_full.csv) for the plot in the row detail.
     """
