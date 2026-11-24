@@ -106,6 +106,18 @@
 
 ### Fixed
 
+- **Mutations table: an SV row's breakpoint text described the wrong caller (2026-11-24).** A row found by Manta
+  and TIDDIT carries Manta's position, but its breakpoint line (row detail, CSV column *SV breakpoint*) showed one
+  caller's evidence only, whichever the record happened to carry: TIDDIT's read-pair window next to an exact Manta
+  position (3 of the pilot's 5 both-caller rows), or Manta's interval with no TIDDIT part (the other 2). And
+  Manta's `CIPOS` was printed as an uncertainty in every case, while on a precise call it is the homology at the
+  junction (it equals `HOMLEN` in the pilot's 4 such rows; the wide, symmetric intervals belong to the 15
+  `IMPRECISE` rows, which have no split reads). The line now gives Manta's part first when Manta contributed:
+  `Manta, estimated from read pairs, ±476 bp`, `Manta, exact (split reads)`, or
+  `Manta, exact (split reads); 7 bp of identical sequence at the breakpoint`, followed by TIDDIT's window when
+  TIDDIT found the row too. TIDDIT-only rows are unchanged. Position, genes and impact were never affected, nor
+  any VCF. The contract test now pins this text for every SV row.
+
 - **Mutations table: the far end of a breakend on a contig with lower-case letters (2026-11-23).** SnpEff writes
   a breakend's ALT in upper case, the mate's contig name included, so in the annotated cohort SV VCF `]Mito:85779]N`
   reads `]MITO:85779]N`. The index took the far end's contig from that text: the row read `Mito:1 → MITO:85,779`

@@ -72,7 +72,7 @@ ctx = dict(
     "genes_cut",   # genes the event starts or ends inside (needs --gff3); the cell brackets them only in a list of two or more
     "gene_effects",  # {gene: [impact, effect]}, the strongest SnpEff entry per gene
     "near",        # [[gene, distance, "upstream"|"downstream"]] from SnpEff's flanking entries, hit genes excluded, nearest first
-    "precision",   # "Manta CIPOS -263/+264 bp" | "TIDDIT read-pair window a–b (n bp)" | "precise" | "imprecise"
+    "precision",   # Manta's part first when Manta contributed (the position is Manta's): "Manta, estimated from read pairs, ±264 bp" (IMPRECISE) | "Manta, exact (split reads)" | "Manta, exact (split reads); 7 bp of identical sequence at the breakpoint" (CIPOS of a precise call is the junction homology); then, when TIDDIT contributed, "; TIDDIT read-pair window a–b (n bp)"
     "merged_from", # SVDB's svdb_origin, e.g. "manta + tiddit"
     "<sample>_sv",     # "Manta" | "TIDDIT" | "Manta+TIDDIT" | "-", from the SV matrix
     "<sample>_svsup",  # {"manta": {GT, FT, PR, SR}, "tiddit": {GT, DV, RV}}, per sample, for the row detail

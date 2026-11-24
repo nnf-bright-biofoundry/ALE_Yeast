@@ -808,15 +808,24 @@ def load_sv_events(vcf_path: Path, matrix: dict | None, genes: dict) -> list[dic
                     details = f"{pretty(best[1])} · {len(gene_list)} genes"
 
             # --- breakpoint precision, merge provenance, per-sample support
-            ci = info.get("CIPOS")
-            if ci:
-                a, b = (int(x) for x in ci.split(",")[:2])
-                precision = f"Manta CIPOS {a:+d}/{b:+d} bp"
-            elif info.get("REGIONA"):
+            # The position is the priority caller's (Manta's wherever Manta contributed), so Manta's part comes first.
+            # Manta's CIPOS means two things: on an IMPRECISE record (no assembly, read pairs only) it is the
+            # uncertainty of the position; on a precise one it is the homology at the junction (0..HOMLEN), an exact call.
+            origin = set(info.get("svdb_origin", "").split("|"))
+            parts = []
+            if "manta" in origin or "manta_POS" in info:
+                ci = info.get("CIPOS")
+                a, b = (int(x) for x in ci.split(",")[:2]) if ci else (0, 0)
+                if "IMPRECISE" in info:
+                    parts.append(f"Manta, estimated from read pairs, ±{max(abs(a), abs(b))} bp" if ci else "Manta, estimated from read pairs")
+                elif b - a > 0:
+                    parts.append(f"Manta, exact (split reads); {b - a} bp of identical sequence at the breakpoint")
+                else:
+                    parts.append("Manta, exact (split reads)")
+            if info.get("REGIONA"):
                 a, b = (int(x) for x in info["REGIONA"].split(",")[:2])
-                precision = f"TIDDIT read-pair window {a:,}–{b:,} ({b - a:,} bp)"
-            else:
-                precision = "precise" if "IMPRECISE" not in info else "imprecise"
+                parts.append(f"TIDDIT read-pair window {a:,}–{b:,} ({b - a:,} bp)")
+            precision = "; ".join(parts) or ("imprecise" if "IMPRECISE" in info else "precise")
             fmt_keys = f[8].split(":") if len(f) > 8 else []
             support = {}
             for s in samples:
