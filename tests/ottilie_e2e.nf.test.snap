@@ -1361,7 +1361,7 @@
                     "DEL Mito:85014-Mito:85222 | tM(CAU)Q2 | intragenic \u00b7 tM(CAU)Q2 | MODIFIER | 1/2"
                 ],
                 [
-                    "gain I:1-230218 | 230.2 kb | PAU8-PHO11 (101) | whole contig \u00b7 46 bins | null | 1/2 | CBR110-15-R3a 1.27 gain, NODRUG-GM2 1.0 none | plot bins 0+46+0"
+                    "gain I:1-230218 | 230.2 kb | PAU8-PHO11 (101) | whole contig \u00b7 46 bins | n/a | 1/2 | CBR110-15-R3a 1.27 gain, NODRUG-GM2 1.0 none | plot bins 0+46+0"
                 ]
             ]
         ],
@@ -1369,6 +1369,6 @@
             "nf-test": "0.9.3",
             "nextflow": "25.10.4"
         },
-        "timestamp": "2026-11-23T19:09:00.15545869"
+        "timestamp": "2026-11-24T13:17:52.055783377"
     }
 }

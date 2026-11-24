@@ -890,7 +890,7 @@ def load_cn_region_events(cn_reg: dict | None, bins_csv: Path, genes: dict) -> l
             "found_n": found, "found_of": len(samples), "differs": r["differs"],
             "gene": None, "genes": [n for s_, e_, n in genes.get(chrom, []) if s_ <= end and e_ > start],
             "genes_known": bool(genes),   # False without a GFF3: the region's genes are unknown, not none
-            "impact": None, "effect": None,
+            "impact": "n/a", "effect": None,   # not graded: nothing annotates the genes of a copy-number region
             "details": " · ".join(x for x in (["whole contig", n_bins] if whole else [n_bins, share, at_end]) if x),
             "bins": r["bins"], "chr_length": r["chr_length"], "whole": whole, "source": r["source"], "cn_plot": plot,
         }

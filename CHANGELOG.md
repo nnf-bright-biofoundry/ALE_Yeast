@@ -85,6 +85,11 @@
   in the locus as before. On the 4-sample pilot `XV` keeps 46 rows, 10 of them breakends that start on another
   chromosome.
 
+- **A CNV row's Impact reads `n/a` (2026-11-24).** The cell was empty, which looked like missing data and left the
+  CNV rows out of the Impact filter's list. `n/a` says the grade is not given: copy number is not annotated by
+  SnpEff, and a region over several genes does not say which gene matters (hover text). The
+  *Protein-changing or CNV* filter is unchanged. In the table's CSV the column carries `n/a` for these rows.
+
 - **A breakend's Locus is shown in full, on two lines (2026-11-23).** A breakend has two positions on two contigs
   (`IV:727,488 → XV:159,688`), and the *Mutations* table cut that text off at the column's width. It is now
   written on two lines, the second starting with `→`. A contig name over 14 characters is shortened in the cell to

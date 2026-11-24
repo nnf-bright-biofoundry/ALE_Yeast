@@ -132,7 +132,14 @@ Decided with it (user, 2026-11-23):
 - log2 and the 50 % interval were in the row detail at first and were removed on 2026-11-23 (user: they may confuse
   users). log2 repeats the fold change, and the interval exists only where a sample's segment is exactly the region,
   so the column was mostly empty. Both stay in `cn_changed_regions.csv`; the log2 is a column of the table's CSV.
-- Impact stays empty (copy number does not go through snpEff, `cn_sv_gene_annotation.md` §6.3), and a CNV row over
+- Impact reads `n/a` (user decision 2026-11-24; empty before): copy number does not go through snpEff
+  (`cn_sv_gene_annotation.md` §6.3), and a region over several genes does not say which gene matters. Considered and
+  not built: a grade assigned by the report (gain MODERATE, loss HIGH, as snpEff grades an SV that contains whole
+  genes). snpEff's grades for duplications, pilot cohort SV VCF, *ad hoc*: `duplication` MODERATE when whole genes
+  are inside (3 of 43 records), HIGH when an end falls inside a gene (11), MODIFIER otherwise (29); the HIGH comes
+  from the breakpoint, which a region with 5 kb bin edges does not have. The other classes show one strongest grade
+  too (short variant: the first ANN entry; SV: the highest over its genes, each gene's effect in the row detail).
+  A CNV row over
   at least one gene passes *Protein-changing or CNV*: a copy-number change alters a gene's dosage, and the filter is used
   as "what could matter". Without a GFF3 the genes are unknown and the row passes too. The button reads
   *Protein-changing or CNV* (decided 2026-11-23; *Protein-changing* before). Short variants keep the HIGH or MODERATE
