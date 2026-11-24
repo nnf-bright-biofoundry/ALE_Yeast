@@ -123,6 +123,23 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   ploidy > 1 (a one-copy loss is then a drop to (P-1)/P, not to 0), how to keep repeats and the rDNA, where
   reads map ambiguously, out of it, and whether the strain background (the 16 deletions, in every sample)
   belongs in it, hidden by *Differ between samples* as in the regions table.
+- **[idea, far future] CNVKit's bin test as a source of single-bin events, and one home for the copy-number
+  rules** (2026-11-24, user: on hold). `cnvkit.py batch` writes `<sample>.md.bintest.cns`: the bins whose log2
+  differs from the mean of their own segment by a z-test (spread = sqrt(1 - bin weight), Benjamini-Hochberg over
+  all bins, corrected p < 0.005; read in the 0.9.10 source, `cnvlib/bintest.py`). The file already reaches
+  `BUILD_CN_MATRIX` and is not read. With the flat reference every bin of a sample has one weight, so the test
+  is one cut-off per sample on the distance from the segment mean. Pilot, *ad hoc* (the session's script
+  reproduced CNVKit's 97 bins for Carmaphycin-R9-2; not committed): 52, 71, 97 and 171 bins in CBR110-15-R3a,
+  Doxorubicin16-R2b, Carmaphycin-R9-2 and NODRUG-GM2, the smallest significant distance 0.69, 0.46 and 0.20 log2
+  in the first, third and fourth; in NODRUG-GM2 103 of the bins lie inside the page's -0.4 / +0.3 thresholds. Asked for as a colour rule of the
+  CNV row's bin plot, where a single bin past a threshold is coloured in a sample that is not called (chr I,
+  Carmaphycin-R9-2, fold change 0.75: corrected p 0.0069, not significant) and was read as a deletion. Not built
+  as a colour rule alone: the test compares a bin with its segment, so the bins of a whole-chromosome gain are
+  not significant, and it would be a fifth place with its own rule. To do together, if ever: (a) what the
+  significant bins are (repeats, rDNA, real one-gene amplifications) before they become rows; (b) one place for
+  the thresholds, applied today on segments (`cn_changed_regions.py`), on region means and on single bins (the
+  page), with a second baseline rule in the collapsed cohort table (`cn_cohort_matrix.py`, |log2| < 0.3);
+  (c) which older tables (`cn_cohort_collapsed.csv`, the per-sample segment CSVs) still have a reader.
 - **[low] CNVKit's sex-chromosome heuristic keys on the literal names `X`/`chrX`** (measured 2026-11-02,
   `cnvkit_sex_chromosome_heuristic.md`): under roman names yeast chr X is the "sex chromosome", and a real
   loss of it reads as a male sample in the diagram PDF and the CNVKit VCF export; `.cnr`/`.cns` and the
