@@ -190,6 +190,21 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
 
 ## SV — Manta + TIDDIT → SURVIVOR → cohort matrix
 
+- **[waiting for user feedback] Review of the SV quality filters: per-caller PASS rules and caller agreement**
+  (opened 2026-11-20, order decided 2026-11-24). The question: can the SV list be shortened by a stricter PASS
+  rule for Manta or TIDDIT, or by ranking events both callers find. It changes which calls exist (every SV
+  output, count and the contract snapshot move), so it is kept apart from the report's merged table, which only
+  shows the calls. **Do not start the filter work before feedback from people using the *Mutations* table on
+  their own data** (user, 2026-11-24): on the 4-sample pilot 46 of the 47 PASS rows that differ between samples
+  are Mito calls or junctions of the strain's deletion cassette and 1 is an ordinary nuclear event (*ad hoc*
+  count, not from a committed script), so a rule tuned there says little about another project. Known so far,
+  also *ad hoc*: 5 of 53 PASS rows are found by both callers, so "both callers only" is too strict (the real
+  cassette junctions are Manta-only); the per-sample PASS decision loses real calls at the cassette hub
+  (`cn_event_definition/sv_at_known_deletions.py`, measured). What can be done before the feedback, because it
+  removes no call: a caller filter for SV rows on the page, and a committed script that counts the PASS SV rows
+  by caller, contig, type, size and sample count, to replace the ad hoc numbers. Then: per-caller options scored
+  against the truth sets (the test set's chr I duplication, the pilot's 42 known mutations, the 16 known gene
+  deletions in each of 4 samples), a decision, and only then a config or module change.
 - **[medium] Replace the SURVIVOR merge chain, raredisease-style: joint Manta → SVDB — DONE 2026-08-31.**
   Step 1 (joint Manta + split) landed 2026-08-28; step 2 (SVDB replaces SURVIVOR) landed 2026-08-31 in
   two commits: the chain wired additively (`0bc42a9`, with the SVDB-vs-Jasmine bench committed at
