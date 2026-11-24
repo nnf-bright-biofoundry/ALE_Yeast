@@ -642,7 +642,11 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         fold change derived from that average (2<sup>log2</sup>).<br>
         <strong>Changed regions</strong>: built from CNVKit's segments. In each sample, a segment of <code>*.md.cns</code>
         (CBS segmentation) or of <code>*.md.germline.call.cns</code> (the same segments after CNVKit's confidence-interval
-        merge) is changed when its log2 is &lt; {{ cn_thresholds.loss }} or &gt; {{ cn_thresholds.gain }}. A sample's changed
+        merge) is changed when its log2 is &lt; {{ cn_thresholds.loss }} or &gt; {{ cn_thresholds.gain }}. The segmentation
+        (circular binary segmentation) starts a new segment where the depth changes with p &lt; 0.000001, the value
+        <code>cnvkit.py batch</code> sets for whole-genome data; it applies to each candidate change point and is not
+        adjusted for multiple testing. A single bin beyond a threshold is therefore usually not a segment, and not a
+        region. A sample's changed
         segments are joined when they overlap or touch and change in the same direction. The rows are then cut wherever such
         a stretch of any sample starts or ends, so no two regions overlap and a region is a gain, a loss, or mixed (one
         sample gains where another loses). Every sample then gets a value on every row: the mean log2 of its CNVKit bins over the
@@ -1001,6 +1005,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         return '<rect class="' + (inside ? (c || "in") : "out") + '" x="' + (i * bw + 0.5).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + Math.max(1, bw - 1).toFixed(1) + '" height="' + h.toFixed(1) +
           '"><title>' + esc(d.chrom + ":" + fmt(P.start[i] + 1) + "–" + fmt(P.end[i]) + " · fold change " + Math.pow(2, l).toFixed(2)) + "</title></rect>"; }).join("");
       return '<svg class="cn-plot" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="CNVKit bins of the region in ' + esc(s) + '">' +
+        "<title>One scale for the samples of this row, set by the bins of the region; a higher bar beside the region is cut off at the edge</title>" +
         '<rect class="span" x="' + (P.lo * bw).toFixed(1) + '" y="0" width="' + ((P.hi - P.lo) * bw).toFixed(1) + '" height="' + H + '"/>' +
         line(CN_T.gain, "thr") + line(CN_T.loss, "thr") + line(0, "zero") + bars +
         (P.first ? '<line class="edge" x1="1" x2="1" y1="0" y2="' + H + '"><title>start of ' + esc(d.chrom) + "</title></line>" : "") +
@@ -1023,7 +1028,12 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         (found.length ? "<span>segment found in: " + esc(found.join(", ")) + "</span>" : "") + "</div>" + genes +
         '<div class="tbl"><table><thead><tr><th>Sample</th><th>Fold change</th><th>Call</th><th>CNVKit bins, ' + (P ? P.hi - P.lo : 0) +
         " in the region" + (P && (P.lo > 0 || P.hi < P.start.length) ? " and " + (P.lo + P.start.length - P.hi) + " beside it" : "") + '</th><th>IGV</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-        '<div class="foot" style="max-width:1000px">Fold change: the mean of the sample\'s CNVKit bins over the region. Plot: one bar per 5 kb bin, up for more copies and down for fewer, on a log2 scale shared by the samples of this row and set by the bins of the region (a higher bar beside the region is cut at the edge); the region is shaded, the dotted lines are the gain and loss thresholds, bars beyond them are coloured, and a thick vertical line is the start or the end of the chromosome (no bins beyond it). Every bin is in the <em>All bins CSV</em>.</div></div>';
+        '<div class="foot" style="max-width:1000px;line-height:1.5"><div><b>Fold change</b> is the average over the whole region. <b>Call:</b> gain when it is above ' + Math.pow(2, CN_T.gain).toFixed(2) + ", loss when it is below " + Math.pow(2, CN_T.loss).toFixed(2) + ".</div>" +
+        "<div><b>Plot:</b> each bar is one 5 kb bin. Up means more copies, down means fewer.</div>" +
+        "<div>The shaded area is the region. Bars outside it are the neighbouring bins.</div>" +
+        "<div>The dotted lines are the same two thresholds. A blue or red bar is a single bin beyond one of them.</div>" +
+        "<div>A coloured bar alone is not a call. Regions come from CNVKit's segmentation, which starts a new segment only where the change in depth is statistically clear (p &lt; 0.000001, CNVKit's default for whole-genome data); one bin on its own usually is not.</div>" +
+        "<div>A thick vertical line is the end of the chromosome.</div></div></div>";
     }
     const detailHtml = d => isCNV(d) ? cnvDetail(d) : isSV(d) ? svDetail(d) : shortDetail(d);
 

@@ -90,6 +90,14 @@
   SnpEff, and a region over several genes does not say which gene matters (hover text). The
   *Protein-changing or CNV* filter is unchanged. In the table's CSV the column carries `n/a` for these rows.
 
+- **The CNV row detail's footnote is rewritten in short sentences (2026-11-24).** A reader took a single coloured
+  bar in a sample that is not called for a deletion. The footnote now gives the call rule with its numbers (gain
+  above a fold change of 1.23, loss below 0.76, from the page's thresholds), says that a coloured bar is one bin
+  beyond a threshold and not a call, and why: regions come from CNVKit's segmentation, which starts a segment only
+  where the depth changes with p < 0.000001 (the value `cnvkit.py batch` sets for whole-genome data). Methods adds
+  that this is circular binary segmentation and that the p-value is per change point, not adjusted for multiple
+  testing. The plot's hover says that the samples of a row share one scale. Colours are unchanged.
+
 - **A breakend's Locus is shown in full, on two lines (2026-11-23).** A breakend has two positions on two contigs
   (`IV:727,488 → XV:159,688`), and the *Mutations* table cut that text off at the column's width. It is now
   written on two lines, the second starting with `→`. A contig name over 14 characters is shortened in the cell to

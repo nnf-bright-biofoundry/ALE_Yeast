@@ -147,6 +147,13 @@ Decided with it (user, 2026-11-23):
 - **Wanted, not built:** a link from the row detail to a whole-chromosome coverage plot (the coverage profile is an
   idea of its own; it needs every bin of the genome in the page).
 
+**The bin plot's colours and the footnote** (2026-11-24). A bar is coloured on its own value, the Call column on the
+region's average, so a sample that is not called can show a coloured bar; a reader took one (chr I,
+Carmaphycin-R9-2, fold change 0.75) for a deletion. Decided with the user: colours and the grey stay; the footnote is
+rewritten in short sentences, with the call rule's numbers and the reason a single bar is not a call (CNVKit's
+segmentation, p < 0.000001 for whole-genome data, read in the 0.9.10 source: `batch.py` passes `threshold=1e-6`
+for `--method wgs`). Colouring by CNVKit's bin test is on hold (`roadmap.md`, CNV section).
+
 **Later:** the sample's CNVKit segment value over a CNV row and whether that segment is changed (after §4); a link to
 CNVKit's scatter plot (check first that the page can reach it); read counts in more depth.
 
