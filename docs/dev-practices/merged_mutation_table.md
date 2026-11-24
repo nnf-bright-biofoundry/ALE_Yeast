@@ -49,7 +49,17 @@ for short variants; Found in tells "in every sample" from "in two or three".
 
 **Shared columns only** (decided 2026-11-20, after a review build with both layouts): the visible columns are the ones
 every class fills; a class-only field (alleles, HGVS, per-sample GT / AD / DP; SV end, breakpoint, merge, read support)
-is in the row detail and in the *rows shown* CSV as a hidden column.
+is in the row detail and is a column of the *rows shown* CSV.
+
+**The CSV export** (built 2026-11-24, layout agreed with the user on a mock-up of the pilot). One typed column per
+value instead of the page's mixed cells: `chromosome`, `start`, `end` (1-based, inclusive), `chromosome_2` and
+`position_2` for a breakend's far end, `size_bp`, and per sample nine columns (VAF, GT, AD, DP; SV caller, SV
+support; CN fold change, log2, call), so 24 + 9 per sample (60 on the 4-sample pilot). The full column list and
+rules are in the template contract (`docs/igvreports/templates/README.md`). Decided: the CSV covers what the page
+shows and the VCFs stay the source for anything deeper; no per-caller coordinate columns (5 of the pilot's 53 PASS
+SV rows have both callers and they differ by 1 to 9 bases, *ad hoc*; the other caller's position is in the VCF's
+`INFO/tiddit_POS`), but `sv_position_from` names the caller whose position the row shows. The table itself no longer
+carries hidden export columns.
 
 **Order** (decided 2026-11-20): genomic, contig order then position, as breseq and ALEdb list mutations; neighbouring
 events sit together (the pilot's FLO9 deletion between its two SNPs). The first build sorted differing first, then

@@ -517,7 +517,15 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         AD, DP and VAF (fraction). DP is the caller's read depth at the site and AD the reads it assigned to REF and ALT, so
         DP &ge; REF + ALT and the gap is reads it could not assign (other alleles, ambiguous). <em>VCF, short variants</em> is the
         cohort VCF under <code>vcf/haplotypecaller/</code>, before the multi-allelic split. <em>CSV, rows shown</em> exports
-        the table as currently filtered and sorted, both classes, with the class-only fields as extra columns.</p>
+        the table as currently filtered and sorted, all classes, one typed column per value: <code>class</code>,
+        <code>type</code>, <code>chromosome</code>, <code>start</code>, <code>end</code> (1-based, inclusive, as in the
+        VCFs; a short variant's <code>start</code> is its VCF position), <code>chromosome_2</code> and
+        <code>position_2</code> for the far end of a breakend, <code>size_bp</code>, gene, effect and impact, the fields
+        only one class has (alleles and HGVS; <code>sv_position_from</code>, the caller whose position an SV row shows,
+        with the merge, breakpoint and filter; <code>cn_bins</code>), and nine columns per sample (VAF, GT, AD, DP; SV
+        caller and read support; copy-number fold change, log2 and call). A column a class does not have stays empty.
+        The VCFs remain the source for anything deeper: calls that did not pass, every annotation per gene, each
+        caller's full record.</p>
       <h4>Notes</h4>
       <ul>
         <li>The Summary row counts unique variant <em>sites</em> in the joint VCF (one row per site), so it is lower than the
@@ -989,6 +997,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       }).join("");
       return '<div class="snv-detail"><div class="meta"><span>SV <b>' + esc(d.mut_type) + '</b></span><span>FILTER <b class="mono">' + esc(d.filter || "PASS") + '</b></span><span class="mono">' + esc(locusText(d)) +
         "</span><span>" + (d.mut_type === "BND" ? "" : esc(fmt(d.svlen || (d.end - d.pos)) + " bp · ")) + esc(d.precision || "") + "</span>" +
+        (d.position_from ? "<span>position from " + (d.position_from === "manta" ? "Manta" : "TIDDIT") + "</span>" : "") +
         (d.merged_from ? "<span>merged from: " + esc(d.merged_from) + "</span>" : "") + "</div>" + genes + near +
         '<div class="tbl"><table><thead><tr><th>Sample</th><th>Caller(s)</th><th>Genotype and read support</th><th>IGV</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
         '<div class="foot">Manta: GT genotype, FT sample filter, PR spanning pairs and SR split reads (ref,alt). TIDDIT: DV discordant pairs and RV split reads supporting the event.</div></div>';
@@ -1037,8 +1046,8 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     }
     const detailHtml = d => isCNV(d) ? cnvDetail(d) : isSV(d) ? svDetail(d) : shortDetail(d);
 
-    // class-only fields (alleles, HGVS, per-sample GT / AD / DP; SV end, breakpoint, merge, support) are hidden
-    // columns that only the CSV export carries; on the page they are in the row detail
+    // class-only fields (alleles, HGVS, per-sample GT / AD / DP; SV breakpoint, merge, support) are in the row
+    // detail on the page and are columns of the CSV export (mutationsCsv below), not of this table
     const cols = [
       { title: "", field: "_caret", width: 28, headerSort: false, hozAlign: "center", download: false,
         formatter: c => '<span class="caret">' + (open.has(key(c.getRow().getData())) ? "▼" : "▶") + "</span>" },
@@ -1047,7 +1056,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         formatter: c => '<span class="cls cls-' + (isCNV(c.getRow().getData()) ? "cnv" : isSV(c.getRow().getData()) ? "sv" : "short") + '">' + esc(c.getValue()) + "</span>" },
       { title: "Type", field: "mut_type", width: 84, headerFilter: "list", headerFilterParams: { valuesLookup: true }, tooltip: changeText,
         formatter: c => { const v = c.getValue(); return v ? '<span class="mut-type mut-' + esc(v) + '">' + esc(v) + "</span>" : ""; } },
-      { title: "Locus", field: "pos", minWidth: 190, cssClass: "mono", titleDownload: "Locus",
+      { title: "Locus", field: "pos", minWidth: 190, cssClass: "mono",
         sorter: (a, b, ar, br) => (chrIdx(ar.getData().chrom) - chrIdx(br.getData().chrom)) || a - b,
         tooltip: (e, c) => locusText(c.getRow().getData()),
         formatter: c => { const d = c.getRow().getData();   // a breakend on two lines; the filter and the hover use the full text
@@ -1055,52 +1064,23 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
           return contigShort(d.chrom) + ":" + fmt(d.pos) + (hasRange(d) ? "–" + fmt(d.end) : ""); },
         headerFilter: "list", headerFilterPlaceholder: "contig or text", headerFilterFunc: locusFilter,
         headerFilterParams: { values: MUT_CONTIGS, autocomplete: true, freetext: true, allowEmpty: true, listOnEmpty: true, clearable: true },
-        headerTooltip: "Pick a contig to keep every row with an end on it (a breakend is kept under both of its contigs), or type any part of a locus",
-        accessorDownload: (v, d) => hasRange(d) ? d.chrom + ":" + d.pos + "-" + d.chrom2 + ":" + d.end : d.chrom + ":" + d.pos },
+        headerTooltip: "Pick a contig to keep every row with an end on it (a breakend is kept under both of its contigs), or type any part of a locus" },
       { title: "Change", field: "seq_change", width: 110, cssClass: "mono", tooltip: changeText, headerFilter: "input",
-        formatter: c => { const d = c.getRow().getData(); return hasRange(d) ? esc(d.seq_change || "") : (d.orig_alt ? '<span class="multi-mark">‡</span> ' : "") + esc(d.seq_change || (shortAllele(d.ref) + " › " + shortAllele(d.alt))); },
-        accessorDownload: (v, d) => v || (d.ref + ">" + d.alt) },
+        formatter: c => { const d = c.getRow().getData(); return hasRange(d) ? esc(d.seq_change || "") : (d.orig_alt ? '<span class="multi-mark">‡</span> ' : "") + esc(d.seq_change || (shortAllele(d.ref) + " › " + shortAllele(d.alt))); } },
       { title: "Gene", field: "gene", width: 200, headerFilter: "input", cssClass: "gene",
         headerFilterFunc: (t, v, d) => (hasRange(d) ? (d.genes || []).join(" ") : (d.gene || "")).toLowerCase().includes(String(t).toLowerCase()),
         formatter: c => esc(geneText(c.getRow().getData())),
-        tooltip: (e, c) => { const d = c.getRow().getData(); return isCNV(d) ? ((d.genes || []).length ? d.genes.length + " " + pl(d.genes.length, "gene", "genes") + " overlap the region; its ends are bin edges" : "") : isSV(d) && (d.genes || []).length ? d.genes.length + " " + pl(d.genes.length, "gene", "genes") + ((d.genes_cut || []).length && d.genes.length > 1 ? "; [ ] = the event starts or ends inside it (reported breakpoint; " + (d.precision || "") + ")" : "") : ""; },
-        accessorDownload: (v, d) => hasRange(d) ? (d.genes || []).join(";") : v },
+        tooltip: (e, c) => { const d = c.getRow().getData(); return isCNV(d) ? ((d.genes || []).length ? d.genes.length + " " + pl(d.genes.length, "gene", "genes") + " overlap the region; its ends are bin edges" : "") : isSV(d) && (d.genes || []).length ? d.genes.length + " " + pl(d.genes.length, "gene", "genes") + ((d.genes_cut || []).length && d.genes.length > 1 ? "; [ ] = the event starts or ends inside it (reported breakpoint; " + (d.precision || "") + ")" : "") : ""; } },
       { title: "Details", field: "details", width: 230, headerFilter: "input", tooltip: true,
         formatter: c => { const d = c.getRow().getData(); return esc(c.getValue() || [(d.effect || "").replace(/ variant$/, ""), d.hgvs_p].filter(Boolean).join(" · ")); } },
       { title: "Impact", field: "impact", width: 100, headerFilter: "list", headerFilterParams: { valuesLookup: true }, tooltip: (e, c) => c.getValue() === "n/a" ? "Not graded: copy number is not annotated by SnpEff, and a region over several genes does not say which gene matters" : "",
         formatter: c => { const v = c.getValue(); return v === "n/a" ? '<span style="color:var(--muted)">n/a</span>' : v ? '<span class="impact impact-' + esc(v) + '">' + esc(v) + "</span>" : ""; } },
       { title: "Found in", field: "found_n", width: 100, hozAlign: "center", sorter: "number", headerFilter: "list", headerFilterParams: { valuesLookup: true },
         formatter: c => { const d = c.getRow().getData(); return '<span class="mono">' + d.found_n + " / " + d.found_of + "</span>"; },
-        tooltip: (e, c) => { const d = c.getRow().getData(); return isCNV(d) ? "samples called a " + (d.mut_type === "mixed" ? "gain or a loss" : d.mut_type) + " over the region" : isSV(d) ? "samples where a caller found it" : "carriers among the " + d.found_of + " samples with reads at the site"; },
-        accessorDownload: (v, d) => d.found_n + "/" + d.found_of },
+        tooltip: (e, c) => { const d = c.getRow().getData(); return isCNV(d) ? "samples called a " + (d.mut_type === "mixed" ? "gain or a loss" : d.mut_type) + " over the region" : isSV(d) ? "samples where a caller found it" : "carriers among the " + d.found_of + " samples with reads at the site"; } },
     ];
-    SAMPLES.forEach(s => cols.push({ title: th(nb(s), "VAF · depth / SV caller / CN fold change"), titleFormatter: "html", titleDownload: s, field: s + "_vaf", hozAlign: "center", sorter: "number", minWidth: 130, formatter: sampleCell, tooltip: sampleTip,
-                  accessorDownload: (v, d) => isCNV(d) ? d[s + "_cn_fc"] : isSV(d) ? d[s + "_sv"] : v }));
-    // --- class-only fields: hidden, exported
-    cols.push(
-      { title: "HGVS c.", field: "hgvs_c", _grp: "short", visible: false, download: true, cssClass: "mono", width: 130 },
-      { title: "HGVS p.", field: "hgvs_p", _grp: "short", visible: false, download: true, cssClass: "mono", width: 120 },
-      { title: "REF", field: "ref", _grp: "short", visible: false, download: true, cssClass: "mono", width: 80, formatter: c => isSV(c.getRow().getData()) ? "" : esc(shortAllele(c.getValue() || "")) },
-      { title: "ALT", field: "alt", _grp: "short", visible: false, download: true, cssClass: "mono", width: 80, formatter: c => isSV(c.getRow().getData()) ? "" : esc(shortAllele(c.getValue() || "")) },
-      { title: "SV end", field: "end", _grp: "sv", visible: false, download: true, cssClass: "mono", width: 120, formatter: c => { const d = c.getRow().getData(); return isSV(d) ? esc(d.chrom2 + ":" + fmt(d.end)) : ""; },
-        accessorDownload: (v, d) => isSV(d) ? v : "" },
-      { title: "SV breakpoint", field: "precision", _grp: "sv", visible: false, download: true, width: 200, tooltip: true },
-      { title: "SV merged from", field: "merged_from", _grp: "sv", visible: false, download: true, width: 130 },
-      { title: "SV FILTER", field: "filter", _grp: "sv", visible: false, download: true, width: 90, formatter: c => isSV(c.getRow().getData()) ? esc(c.getValue()) : "" },
-      { title: "CN bins", field: "bins", _grp: "cnv", visible: false, download: true, width: 70, cssClass: "mono" },
-      { title: "Effect", field: "effect", visible: false, download: true },
-    );
-    SAMPLES.forEach(s => {
-      cols.push({ title: s + " GT", field: s + "_gt", _grp: "short", visible: false, download: true, width: 80, cssClass: "mono" });
-      cols.push({ title: s + " AD", field: s + "_ad", _grp: "short", visible: false, download: true, width: 80, cssClass: "mono" });
-      cols.push({ title: s + " DP", field: s + "_dp", _grp: "short", visible: false, download: true, width: 70, cssClass: "mono" });
-      cols.push({ title: s + " CN log2", field: s + "_cn_l2", _grp: "cnv", visible: false, download: true, width: 80, cssClass: "mono" });
-      cols.push({ title: s + " CN call", field: s + "_cn_call", _grp: "cnv", visible: false, download: true, width: 80 });
-      cols.push({ title: s + " SV support", field: s + "_svsup", _grp: "sv", visible: false, download: true, width: 230, tooltip: true,
-                  formatter: c => esc(supText(c.getValue() || {})), accessorDownload: v => supText(v || {}) });
-    });
-    if (!SNV_META.hasAnn) ["gene", "details", "impact", "effect", "hgvs_c", "hgvs_p"].forEach(f => cols.splice(cols.findIndex(c => c.field === f), 1));
-    cols.forEach(c => { delete c._grp; });
+    SAMPLES.forEach(s => cols.push({ title: th(nb(s), "VAF · depth / SV caller / CN fold change"), titleFormatter: "html", field: s + "_vaf", hozAlign: "center", sorter: "number", minWidth: 130, formatter: sampleCell, tooltip: sampleTip }));
+    if (!SNV_META.hasAnn) ["gene", "details", "impact"].forEach(f => cols.splice(cols.findIndex(c => c.field === f), 1));
 
     const snvAuto = !sized(SNV.length).height;
     const snvTable = new Tabulator("#snv-table", Object.assign({
@@ -1128,7 +1108,37 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     $$(".mut-view").forEach(b => b.addEventListener("click", () => { press($$(".mut-view"), b); view = b.dataset.view; applyFilter(); }));
     const cb = $("#mut-coding");
     if (cb) cb.addEventListener("click", () => { codingOnly = !codingOnly; cb.setAttribute("aria-pressed", String(codingOnly)); applyFilter(); });
-    $("#snv-csv").addEventListener("click", e => { e.preventDefault(); snvTable.download("csv", "mutations.csv", {}, "active"); });
+    // --- CSV export: the rows listed right now, one typed column per value (a column a class does not have stays empty).
+    // Positions are 1-based and inclusive, as in the VCFs; an SV's are the priority caller's (sv_position_from).
+    function mutationsCsv(rows) {
+      // plain characters only: Excel opens a CSV in the local code page and shows ·, ↔, ±, – and → as garbage
+      const ascii = t => String(t).replace(/ · /g, "; ").replace(/ ↔ /g, " <-> ").replace(/±/g, "+/-").replace(/[–—]/g, "-").replace(/→/g, ">").replace(/Δ/g, "del ").replace(/…/g, "...").replace(/×/g, "x");
+      const plain = t => ascii(t || "").replace(/(\d),(?=\d{3})/g, "$1");
+      const shared = [
+        ["class", d => d.cls], ["type", d => d.mut_type], ["chromosome", d => d.chrom], ["start", d => d.pos],
+        ["end", d => isCNV(d) ? d.end : isSV(d) ? (d.mut_type === "BND" ? d.pos : d.end) : d.pos + Math.max(1, (d.ref || "").length) - 1],
+        ["chromosome_2", d => isSV(d) && d.mut_type === "BND" ? d.chrom2 : ""], ["position_2", d => isSV(d) && d.mut_type === "BND" ? d.end : ""],
+        ["size_bp", d => isCNV(d) ? d.svlen : isSV(d) ? (d.mut_type === "BND" ? "" : d.svlen || (d.end - d.pos)) : Math.abs((d.alt || "").length - (d.ref || "").length)],
+        ["change", d => hasRange(d) ? "" : plain(d.seq_change || (d.ref + ">" + d.alt))],
+        ["gene", d => hasRange(d) ? (d.genes || []).join(";") : d.gene],
+        ["details", d => d.details || [(d.effect || "").replace(/ variant$/, ""), d.hgvs_p].filter(Boolean).join(" · ")],
+        ["effect", d => d.effect], ["impact", d => d.impact], ["found_in", d => d.found_n], ["found_of", d => d.found_of],
+        ["ref", d => isShort(d) ? d.ref : ""], ["alt", d => isShort(d) ? d.alt : ""], ["hgvs_c", d => d.hgvs_c], ["hgvs_p", d => d.hgvs_p],
+        ["sv_position_from", d => d.position_from], ["sv_merged_from", d => d.merged_from], ["sv_breakpoint", d => d.precision], ["sv_filter", d => isSV(d) ? d.filter : ""],
+        ["cn_bins", d => d.bins],
+      ];
+      const perSample = SAMPLES.flatMap(s => [
+        [s + "_VAF", d => isShort(d) ? d[s + "_vaf"] : ""], [s + "_GT", d => d[s + "_gt"]], [s + "_AD", d => d[s + "_ad"]], [s + "_DP", d => d[s + "_dp"]],
+        [s + "_SV_caller", d => isSV(d) && d[s + "_sv"] !== "-" ? d[s + "_sv"] : ""], [s + "_SV_support", d => isSV(d) ? supText(d[s + "_svsup"] || {}).replace(/ · /g, " ").split("  |  ").filter(t => !/^(Manta|TIDDIT) GT \.\/\.$/.test(t)).join("; ") : ""],
+        [s + "_CN_fold_change", d => d[s + "_cn_fc"]], [s + "_CN_log2", d => d[s + "_cn_l2"]], [s + "_CN_call", d => d[s + "_cn_call"]],
+      ]);
+      const colsCsv = shared.concat(perSample);
+      const q = v => { v = v == null ? "" : ascii(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      return [colsCsv.map(c => q(c[0])).join(",")].concat(rows.map(d => colsCsv.map(c => q(c[1](d))).join(","))).join("\n") + "\n";
+    }
+    $("#snv-csv").addEventListener("click", e => { e.preventDefault();
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([mutationsCsv(snvTable.getData("active"))], { type: "text/csv;charset=utf-8" }));
+      a.download = "mutations.csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
   }
 
   // ---------- SV ----------
@@ -1245,7 +1255,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         const compact = ss.length > (PRESENT ? 12 : 8), w = compact ? Math.max(240, ss.length * 9) : ss.length * 120;
         const range = r => { if (r._lo == null) return ""; const f = v => metric === "log2" ? Math.log2(v).toFixed(2) : v.toFixed(2); return r._lo === r._hi ? f(r._lo) : f(r._lo) + " – " + f(r._hi); };
         return [
-          { title: "Locus", field: "start", minWidth: 190, cssClass: "mono", titleDownload: "Locus",
+          { title: "Locus", field: "start", minWidth: 190, cssClass: "mono",
             sorter: (a, b, ar, br) => (chrIdx(ar.getData().chromosome) - chrIdx(br.getData().chromosome)) || a - b,
             formatter: c => { const d = c.getRow().getData(); return esc(d.chromosome) + ":" + fmt(d.start) + "–" + fmt(d.end); },
             accessorDownload: (v, d) => d.chromosome + ":" + d.start + "-" + d.end },

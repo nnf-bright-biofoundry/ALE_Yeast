@@ -36,7 +36,7 @@ nextflow_pipeline {
     //                  wall-clock GATK timestamp), hashed. The complete SNV/INDEL superset.
     //   sv_cohort_ann — per cohort SV view, [records, records with snpEff ANN] (2026-11-17).
     //   index_mutations — the index's merged table: rows per class, and every SV row as type, locus, gene
-    //                  cell (brackets = cut genes), Details, impact, Found in (2026-11-20) and breakpoint text (2026-11-24); every CNV
+    //                  cell (brackets = cut genes), Details, impact, Found in (2026-11-20), breakpoint text and the caller its position is from (2026-11-24); every CNV
     //                  row as type, locus, size, gene cell, Details, Found in, each sample's fold change
     //                  and call, and the bins its plot draws: left of, in and right of the region (2026-11-23).
     // Determinism of every hashed/snapshotted item verified across two independent runs.
@@ -106,7 +106,7 @@ nextflow_pipeline {
                 index_rows.countBy { it.cls },
                 index_rows.findAll { it.cls == 'SV' }.collect { r ->
                     def genes = r.genes.collect { g -> r.genes.size() > 1 && g in r.genes_cut ? "[${g}]" : g }
-                    "${r.mut_type} ${r.chrom}:${r.pos}-${r.chrom2}:${r.end} | ${genes.size() > 15 ? genes.first() + '-' + genes.last() + ' (' + genes.size() + ')' : genes.join(',')} | ${r.details} | ${r.impact} | ${r.found_n}/${r.found_of} | ${r.precision}".toString()
+                    "${r.mut_type} ${r.chrom}:${r.pos}-${r.chrom2}:${r.end} | ${genes.size() > 15 ? genes.first() + '-' + genes.last() + ' (' + genes.size() + ')' : genes.join(',')} | ${r.details} | ${r.impact} | ${r.found_n}/${r.found_of} | ${r.precision} | position from ${r.position_from}".toString()
                 },
                 index_rows.findAll { it.cls == 'CNV' }.collect { r ->
                     def cells = r.keySet().findAll { it.endsWith('_cn_fc') }.sort().collect { k -> "${k - '_cn_fc'} ${r[k]} ${r[(k - '_cn_fc') + '_cn_call']}" }

@@ -841,6 +841,7 @@ def load_sv_events(vcf_path: Path, matrix: dict | None, genes: dict) -> list[dic
                 "near": sorted(([g, d, s] for g, (d, s) in near.items()), key=lambda x: x[1]),
                 "impact": impact, "details": details, "effect": None,
                 "filter": f[6], "precision": precision,
+                "position_from": "manta" if ("manta" in origin or "manta_POS" in info) else "tiddit",   # svdb --priority manta,tiddit
                 "merged_from": info.get("svdb_origin", "").replace("|", " + "),
                 "ref": f[3], "alt": alt,
             }

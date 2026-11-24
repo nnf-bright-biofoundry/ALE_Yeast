@@ -85,6 +85,19 @@
   in the locus as before. On the 4-sample pilot `XV` keeps 46 rows, 10 of them breakends that start on another
   chromosome.
 
+- **The *Mutations* table's CSV export has one typed column per value (2026-11-24).** *CSV, rows shown* wrote the
+  locus as one text field and one mixed column per sample (VAF, SV caller or fold change, depending on the row).
+  It now writes `class`, `type`, `chromosome`, `start`, `end` (1-based, inclusive, as in the VCFs),
+  `chromosome_2` and `position_2` for the far end of a breakend, `size_bp`, the change in plain characters, gene,
+  details, effect, impact, `found_in` and `found_of`; then the fields one class has (`ref`, `alt`, `hgvs_c`,
+  `hgvs_p`; `sv_position_from`, `sv_merged_from`, `sv_breakpoint`, `sv_filter`; `cn_bins`); then nine columns per
+  sample (`_VAF`, `_GT`, `_AD`, `_DP`, `_SV_caller`, `_SV_support`, `_CN_fold_change`, `_CN_log2`, `_CN_call`).
+  A column a class does not have stays empty. New: `sv_position_from` (`manta` or `tiddit`), the caller whose
+  position an SV row shows, also in the SV row detail. It still exports the rows listed after the filters, in the
+  current sort; column names and order changed, so a script written against the old file needs updating. Text
+  fields use plain characters only (`missense; p.Ala877Ser`, `IV: intergenic <-> XV: in ADH1`, `+/-476 bp`), so the
+  file opens in Excel as it is. The VCFs remain the source for anything deeper.
+
 - **A CNV row's Impact reads `n/a` (2026-11-24).** The cell was empty, which looked like missing data and left the
   CNV rows out of the Impact filter's list. `n/a` says the grade is not given: copy number is not annotated by
   SnpEff, and a region over several genes does not say which gene matters (hover text). The
