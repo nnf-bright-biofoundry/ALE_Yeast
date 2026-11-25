@@ -130,6 +130,9 @@
   list of an SV or CNV row is in its hover text and its opened row. The frozen *Locus* column is narrower as well
   (136 px minimum instead of 190): a range is written on two lines, start then end, as a breakend already was.
 
+- **The row count and *Clear filters* of the *Mutations* table have their own line (2026-11-25).** They followed
+  the toggles on one line, which four toggles fill on a laptop screen; they now sit under them, above the table.
+
 - **A *Gene hit in 2+ samples* toggle in the *Mutations* table (2026-11-25).** It lists the rows of the genes
   that samples changed in different ways: short variants of any effect and SVs that hit one gene, not found in
   every sample, where the gene has two or more such rows carried by different sets of samples. With

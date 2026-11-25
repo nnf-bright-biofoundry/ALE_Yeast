@@ -74,6 +74,7 @@ h3{margin:28px 0 8px;font-size:14px;font-weight:600} h3 .sub{font-weight:400;col
 .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .btn-quiet{border-color:var(--rule);color:var(--ink-2)} .btn[hidden]{display:none}
 .row-count{font-size:13px;color:var(--ink-2);margin:0 4px 0 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.mut-status{display:flex;align-items:center;gap:6px;min-height:28px;margin:-2px 0 8px} .mut-status .row-count{margin-left:0}
 .views{border-collapse:collapse;font-size:13px} .views th,.views td{text-align:left;padding:6px 22px 6px 0;border-bottom:1px solid var(--rule);vertical-align:baseline}
 .views thead th{font-weight:600;border-bottom:1px solid var(--ink);white-space:nowrap} .views td{line-height:1.7;white-space:nowrap} .views td:last-child{white-space:normal} .views tbody th{font-weight:400;white-space:nowrap} .views tr.all th{font-weight:600}
 .views td a{margin-right:12px;white-space:nowrap} .views .none{color:var(--faint)}
@@ -286,12 +287,14 @@ html.present .cn{font-size:13.5px}
       {%- if not snv_single %}
       <button class="btn" id="mut-differ" aria-pressed="false" title="Found in at least one sample and not found in at least one other. A sample with no reads at a short-variant site counts as neither">Differ between samples</button>
       {%- endif %}
-      <span class="row-count" id="mut-count" title="Rows listed after the buttons and the filters under the column names"></span>
-      <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons and empty every column filter; the sort stays">Clear filters</button>
     </div>
     <div class="dl-row">
       <a href="#" id="snv-csv" title="The rows listed right now, after the buttons and any column filter, in the current sort. Every other file: Files and read-level views, below">↓ CSV of this table</a>
     </div>
+  </div>
+  <div class="mut-status">
+    <span class="row-count" id="mut-count" title="Rows listed after the buttons and the filters under the column names"></span>
+    <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons and empty every column filter; the sort stays">Clear filters</button>
   </div>
   <div id="snv-table"></div>
   <p class="legend">
