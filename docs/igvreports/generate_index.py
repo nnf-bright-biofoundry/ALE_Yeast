@@ -818,14 +818,25 @@ def load_sv_events(vcf_path: Path, matrix: dict | None, genes: dict) -> list[dic
                 ci = info.get("CIPOS")
                 a, b = (int(x) for x in ci.split(",")[:2]) if ci else (0, 0)
                 if "IMPRECISE" in info:
-                    parts.append(f"Manta, estimated from read pairs, ±{max(abs(a), abs(b))} bp" if ci else "Manta, estimated from read pairs")
+                    # CIEND is the same uncertainty at the event's end; a breakend's far end has its own in the mate
+                    # record, which the merge does not keep
+                    ce = info.get("CIEND") if ci else None
+                    w = max(abs(a), abs(b))
+                    we = max(abs(int(x)) for x in ce.split(",")[:2]) if ce else w
+                    parts.append("Manta, estimated from read pairs" + (
+                        "" if not ci else f", ±{w} bp" if we == w else f", start ±{w} bp, end ±{we} bp"))
                 elif b - a > 0:
                     parts.append(f"Manta, exact (split reads); {b - a} bp of identical sequence at the breakpoint")
                 else:
                     parts.append("Manta, exact (split reads)")
             if info.get("REGIONA"):
-                a, b = (int(x) for x in info["REGIONA"].split(",")[:2])
-                parts.append(f"TIDDIT read-pair window {a:,}–{b:,} ({b - a:,} bp)")
+                # TIDDIT gives one window per breakpoint: REGIONA at the position, REGIONB at the end (a breakend's
+                # is on the other contig), so each is written with its contig
+                def window(key, contig):
+                    a, b = (int(x) for x in info[key].split(",")[:2])
+                    return f"{contig}:{a:,}–{b:,} ({b - a:,} bp)"
+                parts.append(f"TIDDIT read-pair windows {window('REGIONA', chrom)} and {window('REGIONB', chrom2)}"
+                             if info.get("REGIONB") else f"TIDDIT read-pair window {window('REGIONA', chrom)}")
             precision = "; ".join(parts) or ("imprecise" if "IMPRECISE" in info else "precise")
             fmt_keys = f[8].split(":") if len(f) > 8 else []
             support = {}

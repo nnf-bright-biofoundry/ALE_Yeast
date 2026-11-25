@@ -73,7 +73,7 @@ ctx = dict(
     "gene_effects",  # {gene: [impact, effect]}, the strongest SnpEff entry per gene
     "near",        # [[gene, distance, "upstream"|"downstream"]] from SnpEff's flanking entries, hit genes excluded, nearest first
     "position_from",  # "manta" | "tiddit": the caller whose POS / END the row shows (svdb --priority manta,tiddit); row detail and the CSV's sv_position_from
-    "precision",   # Manta's part first when Manta contributed (the position is Manta's): "Manta, estimated from read pairs, ±264 bp" (IMPRECISE) | "Manta, exact (split reads)" | "Manta, exact (split reads); 7 bp of identical sequence at the breakpoint" (CIPOS of a precise call is the junction homology); then, when TIDDIT contributed, "; TIDDIT read-pair window a–b (n bp)"
+    "precision",   # Manta's part first when Manta contributed (the position is Manta's): "Manta, estimated from read pairs, ±264 bp" (IMPRECISE; "start ±265 bp, end ±471 bp" when the record's CIEND differs, since 2026-11-25) | "Manta, exact (split reads)" | "Manta, exact (split reads); 7 bp of identical sequence at the breakpoint" (CIPOS of a precise call is the junction homology); then, when TIDDIT contributed, "; TIDDIT read-pair windows chrA:a–b (n bp) and chrB:c–d (m bp)" (REGIONA at the position and REGIONB at the end, each with its contig; until 2026-11-25 only the first, without a contig)
     "merged_from", # SVDB's svdb_origin, e.g. "manta + tiddit"
     "<sample>_sv",     # "Manta" | "TIDDIT" | "Manta+TIDDIT" | "-", from the SV matrix
     "<sample>_svsup",  # {"manta": {GT, FT, PR, SR}, "tiddit": {GT, DV, RV}}, per sample, for the row detail

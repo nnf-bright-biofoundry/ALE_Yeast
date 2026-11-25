@@ -138,6 +138,16 @@
   of a block). On the 4-sample pilot (*ad hoc*, `mutations_all.csv` against the Samples table) the median share
   of carrier calls is 48 to 81 % per sample, of non-carrier calls 5 to 16 %.
 
+- **Mutations table: an SV row's breakpoint text gave one end only (2026-11-25).** TIDDIT reports a read-pair
+  window at each breakpoint (`REGIONA`, `REGIONB`); the row detail and the CSV column `sv_breakpoint` printed the
+  first, without a contig, so a breakend between two chromosomes read as if TIDDIT knew one side only, and a
+  deletion showed nothing for its end (36 of the 53 SV rows of the 4-sample pilot carry the two windows, *ad
+  hoc*). The text now reads `TIDDIT read-pair windows V:33,466–33,548 (82 bp) and VI:81,173–81,523 (350 bp)`.
+  For a Manta call estimated from read pairs the uncertainty of the end (`CIEND`) is given when it differs from
+  the start's: `start ±265 bp, end ±471 bp` (4 pilot rows); an imprecise Manta breakend keeps one value, its far
+  end's being in the mate record, which the merge does not keep. Positions, genes and impact are unchanged, as is
+  every VCF. Found by the user on the preview.
+
 - **A shorter sentence above the *Mutations* table (2026-11-25).** It gives the three counts (short-variant PASS
   sites, PASS structural variants, changed copy-number regions) and the two remarks on SV rows. The clause on the
   strain background and the totals of rows found in two or more samples and of rows that differ between samples
