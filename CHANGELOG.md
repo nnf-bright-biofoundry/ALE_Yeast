@@ -92,6 +92,14 @@
   toggles *Shared by 2+* and *Protein-changing or CNV*, the number of rows listed ("34 of 458 rows"), a *Clear
   filters* button while anything is filtered, and *CSV of this table* (was *CSV, rows shown*).
 
+- **The mutation report has one table for mutations: the separate *Structural variants* section and the *Changed
+  regions* table are gone (2026-11-25).** Both have been rows of the *Mutations* table since 2026-11-20 and
+  2026-11-23 (Class `SV`, Class `CNV`). The Summary lines *SV events* and *Changed regions* now lead to that table.
+  The *Copy number* section keeps *Whole chromosomes*. No longer on the page: the fold change / log2 switch for
+  regions and the 50 % interval of a segment (both in the Regions CSV), and a caller filter on each sample column
+  (use the *Callers* column). Every file is unchanged and linked in *Files and read-level views*. On the 4-sample
+  pilot the page shrinks from 1,038 KB to 1,014 KB (*ad hoc*).
+
 - **A *Differ between samples* toggle in the *Mutations* table (2026-11-25).** It keeps the rows found in at least
   one sample and not found in at least one other, for every class, and combines with the other two toggles. A
   sample with no reads at a short-variant site counts as neither. The separate SV and *Changed regions* tables each

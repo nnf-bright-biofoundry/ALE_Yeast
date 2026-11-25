@@ -33,7 +33,7 @@ per-sample answer are the same (5 two-caller rows, both callers in the same samp
 one sample and TIDDIT in another). The other classes have one caller each; the column names it (`HaplotypeCaller`, `CNVKit`) rather than staying
 empty, so that a reader need not know which tool is behind a Class (user, 2026-11-25).
 A toolbar toggle was the alternative: no width, but one more button and no "Manta only". With this column the
-separate *Structural variants* section has no filter of its own left.
+separate *Structural variants* section had no filter of its own left (it was taken out the same day).
 
 **Columns that stay when scrolling** (decided 2026-11-25). The sample columns make the table wider than the page
 from four samples on. Class, Type, Locus and Gene are frozen, with Gene moved in front of Change (frozen columns
@@ -194,9 +194,13 @@ sites with every sample's reads on click), not "preview". The *Mutations table* 
 written by the page; making it a file of the run would be a renderer change with a new output name, not done.
 The toolbar keeps what acts on the table: two toggles, the row count, *Clear filters*, the table's CSV.
 
-The whole-chromosome section stays separate (decided 2026-11-17). The separate SV and changed-window sections stay
-until the user has reviewed the merged table; before they are dropped, check what they show that the merged table
-does not (per-caller support, the union / PASS choice) and move it into the row detail first. The cohort CSVs in
+The whole-chromosome section stays separate (decided 2026-11-17). The separate SV section and the *Changed regions*
+table were taken out on 2026-11-25, after a comparison with the merged table shown to the user. One gap was closed
+first (*Differ between samples*, a toggle of the toolbar). Moved: the two Summary lines (now counted from the merged
+rows) and the resolution note of the regions (legend, CNV row detail, Methods). Given up with the user's agreement:
+the fold change / log2 switch for regions and the 50 % interval in a hover (both in the Regions CSV), and a caller
+filter on each sample column (the *Callers* column filters per row). Also gone: the compact per-sample strip for
+many samples, which is the same open point as hiding sample columns in a cohort of 20 or more. The cohort CSVs in
 `mutation_reports/data/` stay either way.
 
 ## 4. Open

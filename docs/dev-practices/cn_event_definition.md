@@ -580,6 +580,9 @@ Measured with [`segment_provenance.py`](cn_event_definition/segment_provenance.p
 
 ### 5.5 What the report shows
 
+Since 2026-11-25 the regions are the CNV rows of the *Mutations* table only (`merged_mutation_table.md`); the
+separate table described below was taken out of the page. The CSV is unchanged.
+
 - **"Changed regions"** replaces the *Changed windows* table. One row per region: chromosome, start, end,
   length, bins; per sample: fold change, log2, called direction (gain / loss / none), and the 50 % interval
   from `.md.cns` where one segment covers the region; a "carried by" column (parent too / evolved only /
