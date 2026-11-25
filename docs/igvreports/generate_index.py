@@ -33,6 +33,7 @@ import gzip
 import json
 import re
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -912,6 +913,81 @@ def load_cn_region_events(cn_reg: dict | None, bins_csv: Path, genes: dict) -> l
     return rows
 
 
+# --- The Mutations table as a CSV file. The page's own export ("CSV of this table", mutationsCsv() in the template)
+# writes the same columns for the rows listed there: the two must give the same text for the same rows, so a change
+# to a column goes into both.
+_CSV_ASCII = ((" · ", "; "), (" ↔ ", " <-> "), ("±", "+/-"), ("–", "-"), ("—", "-"), ("→", ">"), ("Δ", "del "),
+              ("…", "..."), ("×", "x"))   # Excel opens a CSV in the local code page and shows these as garbage
+
+
+def _csv_text(v) -> str:
+    """A cell as the page prints it: no value is empty, 1.0 reads 1, a small number has no exponent."""
+    if v is None:
+        t = ""
+    elif isinstance(v, bool):
+        t = "true" if v else "false"
+    elif isinstance(v, float):
+        t = str(int(v)) if v.is_integer() else format(Decimal(repr(v)), "f")
+    else:
+        t = str(v)
+    for a, b in _CSV_ASCII:
+        t = t.replace(a, b)
+    return t
+
+
+def _csv_sv_support(sup: dict) -> str:
+    # keys in sorted order: the page reads them from JSON written with sorted keys
+    parts = [label + " " + " ".join(f"{k} {v}" for k, v in sorted(sup[key].items()))
+             for key, label in (("manta", "Manta"), ("tiddit", "TIDDIT")) if sup.get(key)]
+    return "; ".join(p for p in parts if not re.fullmatch(r"(Manta|TIDDIT) GT \./\.", p))
+
+
+def mutation_csv_table(rows: list[dict], samples: list[str]) -> list[list[str]]:
+    """Header and one line per row of the Mutations table (short variants, SV, CNV), a typed column per value;
+    a column a class does not have stays empty. Positions are 1-based and inclusive, as in the VCFs."""
+    header = ["class", "type", "chromosome", "start", "end", "chromosome_2", "position_2", "size_bp", "change", "gene",
+              "details", "effect", "impact", "found_in", "found_of", "ref", "alt", "hgvs_c", "hgvs_p",
+              "sv_position_from", "sv_merged_from", "sv_breakpoint", "sv_filter", "cn_bins"]
+    for s in samples:
+        header += [f"{s}_{k}" for k in ("VAF", "GT", "AD", "DP", "SV_caller", "SV_support",
+                                        "CN_fold_change", "CN_log2", "CN_call")]
+    table = [header]
+    for d in rows:
+        sv, cnv = d.get("cls") == "SV", d.get("cls") == "CNV"
+        short, bnd = not sv and not cnv, sv and d.get("mut_type") == "BND"
+        ref, alt = d.get("ref") or "", d.get("alt") or ""
+        if cnv:
+            end, size = d.get("end"), d.get("svlen")
+        elif sv:
+            end = d.get("pos") if bnd else d.get("end")
+            size = "" if bnd else (d.get("svlen") or (d["end"] - d["pos"]))
+        else:
+            end, size = d["pos"] + max(1, len(ref)) - 1, abs(len(alt) - len(ref))
+        change = re.sub(r"(\d),(?=\d{3})", r"\1", _csv_text(d.get("seq_change") or f"{ref}>{alt}")) if short else ""
+        details = d.get("details") or " · ".join(
+            x for x in (re.sub(r" variant$", "", d.get("effect") or ""), d.get("hgvs_p")) if x)
+        line = [d.get("cls"), d.get("mut_type"), d.get("chrom"), d.get("pos"), end,
+                d.get("chrom2") if bnd else "", d.get("end") if bnd else "", size, change,
+                d.get("gene") if short else ";".join(d.get("genes") or []), details,
+                d.get("effect"), d.get("impact"), d.get("found_n"), d.get("found_of"),
+                ref if short else "", alt if short else "", d.get("hgvs_c"), d.get("hgvs_p"),
+                d.get("position_from"), d.get("merged_from"), d.get("precision"), d.get("filter") if sv else "",
+                d.get("bins")]
+        for s in samples:
+            caller = d.get(f"{s}_sv")
+            line += [d.get(f"{s}_vaf") if short else "", d.get(f"{s}_gt"), d.get(f"{s}_ad"), d.get(f"{s}_dp"),
+                     caller if sv and caller != "-" else "", _csv_sv_support(d.get(f"{s}_svsup") or {}) if sv else "",
+                     d.get(f"{s}_cn_fc"), d.get(f"{s}_cn_l2"), d.get(f"{s}_cn_call")]
+        table.append([_csv_text(v) for v in line])
+    return table
+
+
+def write_mutation_csv(path: Path, rows: list[dict], samples: list[str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        csv.writer(fh, lineterminator="\n").writerows(mutation_csv_table(rows, samples))
+
+
 def _has_cn_change(log2: float) -> bool:
     """Return True if log2 ratio indicates a CN change (CN_THRESHOLDS, the same values the page colours with)."""
     return log2 < CN_THRESHOLDS["loss"] or log2 > CN_THRESHOLDS["gain"]
@@ -1010,6 +1086,7 @@ def build_context(
     multiqc_report_path: str | None = None,
     pipeline_version: str | None = None,
     snv_csv: str | None = None,
+    mutations_csv: str | None = None,
     cohort_vcf_link: str | None = None,
     output_dir: Path | None = None,
     joint_vcf: Path | None = None,
@@ -1138,6 +1215,10 @@ def build_context(
         snv["n_cnv"] = len(cn_events)
         snv["rows"] = sorted(snv["rows"] + (sv_events or []) + cn_events,
                              key=lambda r: (order.get(r["chrom"], 10**6), r["pos"], rank.get(r["cls"], 3)))
+    if snv is not None and mutations_csv and output_dir is not None:
+        # every row of the Mutations table, in its order, as a file of the bundle
+        write_mutation_csv(output_dir / mutations_csv, snv["rows"], [s["sample"] for s in summary_data])
+        snv["mutations_csv_link"] = mutations_csv
 
     return {
         "title": "yAMP mutation report",
@@ -1271,6 +1352,8 @@ def template_context(ctx: dict, run: dict | None, outdir: str | None, report_dir
             downloads["snv_csv"] = snv["csv_link"]
         if snv.get("vcf_link"):
             downloads["snv_vcf"] = snv["vcf_link"]
+        if snv.get("mutations_csv_link"):
+            downloads["mut_csv"] = snv["mutations_csv_link"]
     if ctx.get("cohort_link"):
         downloads["cohort_igv"] = ctx["cohort_link"]
     sv_dl, cn_dl = ctx.get("sv_downloads") or {}, ctx.get("cn_downloads") or {}
@@ -1446,6 +1529,11 @@ def main():
              "the SNV/InDel section links it",
     )
     parser.add_argument(
+        "--mutations-csv", type=str, default=None,
+        help="Write every row of the Mutations table (short variants, SV, CNV) as CSV at this path RELATIVE to the index "
+             "(e.g. data/mutations_all.csv); Files and read-level views links it. Without it the page writes that CSV itself",
+    )
+    parser.add_argument(
         "--cohort-vcf-link", type=str, default="vcf/haplotypecaller/cohort_haplotypecaller_annotated.vcf.gz",
         help="Relative link from the index to the published cohort VCF (the bundle keeps this name whether or not an "
              "annotator ran; see vcf/README.md); empty string disables the VCF button",
@@ -1460,6 +1548,7 @@ def main():
         multiqc_report_path=args.multiqc_report_path,
         pipeline_version=args.pipeline_version,
         snv_csv=args.snv_csv,
+        mutations_csv=args.mutations_csv,
         cohort_vcf_link=args.cohort_vcf_link,
         output_dir=args.output.parent,
         joint_vcf=args.joint_vcf,

@@ -343,7 +343,8 @@ mutation_reports/
 ├── index.html               # entry point, links everything below
 ├── cohort_report.html       # cross-sample igv-report
 ├── samples/                 # <sample>_{hc,cnvkit,manta,tiddit}_report.html
-├── data/                    # snv_indel_sites.csv (every joint-call site: FILTER, SnpEff, per-sample GT/AD/DP/VAF),
+├── data/                    # mutations_all.csv (the index's Mutations table: short variants, SV and CNV rows together),
+│                            # snv_indel_sites.csv (every joint-call site: FILTER, SnpEff, per-sample GT/AD/DP/VAF),
 │                            # cn_changed_regions.csv, cn_cohort_full.csv (every CNVKit bin), sv_cohort_matrix_union{,_pass}.csv,
 │                            # sv_cohort_merged_union{,_pass}.vcf.gz (joint SV VCF, one GT column per sample),
 │                            # contig_copy_number.csv (TIDDIT per-contig coverage ratio, the only Mito quantification),

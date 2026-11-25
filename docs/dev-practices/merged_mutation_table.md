@@ -190,8 +190,10 @@ that day: files first, since every file is cohort-level (the per-sample files of
 list for calls the cohort files hold); the per-sample IGV pages are listed although the Samples table's counts link
 them too, because a link behind a number is easy to miss; a view is named `caller (viewer)`, because all four are
 IGV pages today and the CNVKit view may move to a coverage viewer; the cohort page's row is "overview" (a list of
-sites with every sample's reads on click), not "preview". The *Mutations table* CSV there is all rows and is
-written by the page; making it a file of the run would be a renderer change with a new output name, not done.
+sites with every sample's reads on click), not "preview". The *Mutations table* CSV there is all rows. It was
+written by the page at first; since 2026-11-25 (user's word) it is a file of the run, `data/mutations_all.csv`,
+written by the renderer with the same columns as the page's own export, so that it can be read without opening the
+page (Excel, Python, a coding agent).
 The toolbar keeps what acts on the table: two toggles, the row count, *Clear filters*, the table's CSV.
 
 The whole-chromosome section stays separate (decided 2026-11-17). The separate SV section and the *Changed regions*

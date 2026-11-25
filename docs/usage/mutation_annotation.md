@@ -46,7 +46,8 @@ The files:
 
 | What | Where |
 |---|---|
-| The table behind the report, every site, one annotation each | `<outdir>/mutation_reports/data/snv_indel_sites.csv` |
+| The report's *Mutations* table as a file: PASS short variants, SVs and changed copy-number regions, one row each | `<outdir>/mutation_reports/data/mutations_all.csv` |
+| The short-variant table behind the report, every site (any FILTER), one annotation each | `<outdir>/mutation_reports/data/snv_indel_sites.csv` |
 | The annotated cohort VCF, every annotation | `<outdir>/annotation/haplotypecaller/joint_variant_calling/HaplotypeCaller_joint_calling_soft_filtered_snpEff.ann.vcf.gz` |
 | snpEff's own summary and per-gene counts | `<outdir>/reports/snpeff/haplotypecaller/joint_variant_calling/` |
 | The reference the run used: GenBank, FASTA, gene track, contig table, snpEff database, build log | `<outdir>/reference/<db>/` (GenBank route) |

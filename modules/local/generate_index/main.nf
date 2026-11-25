@@ -39,6 +39,7 @@ process GENERATE_INDEX {
     path "index.html",               emit: index
     path "multiqc_report.html",      emit: multiqc, optional: true
     path "data/snv_indel_sites.csv", emit: snv_csv, optional: true   // every joint-call site; absent without a cohort VCF
+    path "data/mutations_all.csv",   emit: mutations_csv, optional: true   // every row of the index's Mutations table; absent without a cohort VCF
     path "versions.yml",             emit: versions
 
     when:
@@ -98,6 +99,7 @@ process GENERATE_INDEX {
         --outdir '${outdir_label}' ${report_dir_arg} \\
         --pipeline-version '${workflow.manifest.version}' \\
         --snv-csv data/snv_indel_sites.csv \\
+        --mutations-csv data/mutations_all.csv \\
         --run-info run_info.json --qc-thresholds qc_thresholds.json \\
         ${cnv_sv_arg} ${mqc_path_arg} ${prepared_vcf_arg} ${pass_stats_arg} ${manifest_arg} ${gff3_arg}
 

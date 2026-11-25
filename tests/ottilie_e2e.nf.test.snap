@@ -812,6 +812,7 @@
                 "mutation_reports/data/cn_matrices/cn_segments_call.csv",
                 "mutation_reports/data/cn_matrices/cn_segments_germline.csv",
                 "mutation_reports/data/contig_copy_number.csv",
+                "mutation_reports/data/mutations_all.csv",
                 "mutation_reports/data/snv_indel_sites.csv",
                 "mutation_reports/data/sv_cohort_matrix_union.csv",
                 "mutation_reports/data/sv_cohort_matrix_union_pass.csv",
@@ -1200,6 +1201,7 @@
                 "cn_segments_call.csv:md5,850a257c3ccec83ba636e21dd6aff80c",
                 "cn_segments_germline.csv:md5,b00f7a08883d17d2824ecc46b8cf5cbe",
                 "contig_copy_number.csv:md5,3a68a9596a390f136e511723cca8d7a8",
+                "mutations_all.csv:md5,7649ef888bee3f17f53428e48f1a2634",
                 "snv_indel_sites.csv:md5,30f5f6eaa0ca3c8095ea790a68b5fe24",
                 "sv_cohort_matrix_union.csv:md5,224751ffe037c8db970ba361e31c50c3",
                 "sv_cohort_matrix_union_pass.csv:md5,a810b5af152e870b73b75a7f42760383",
@@ -1369,6 +1371,6 @@
             "nf-test": "0.9.3",
             "nextflow": "25.10.4"
         },
-        "timestamp": "2026-11-24T15:02:32.865938519"
+        "timestamp": "2026-11-25T18:35:28.183240473"
     }
 }

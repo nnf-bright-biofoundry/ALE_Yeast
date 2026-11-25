@@ -347,10 +347,10 @@ html.present .cn{font-size:13.5px}
   <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Files and read-level views</h2><span class="h2-sub">the tables and VCFs behind this page · the reads behind a call, per caller</span></div>
   <p class="note">Every file holds all samples. A view is named by its caller and by the viewer it opens in: an IGV page lists that caller's calls and shows the reads at the one you click. The overview does this for every sample side by side. A row of the Mutations table links the same views at its own position: click the row.</p>
   <div style="overflow-x:auto"><table class="views">
-    <thead><tr><th></th>{% if has_snv %}<th>Mutations table</th>{% endif %}<th>Short variants</th><th>SV</th><th>CNV</th></tr></thead>
+    <thead><tr><th></th>{% if has_snv %}<th id="views-mut-col">Mutations table</th>{% endif %}<th>Short variants</th><th>SV</th><th>CNV</th></tr></thead>
     <tbody id="views-body">
       <tr class="all files"><th>All samples, files</th>
-        {%- if has_snv %}<td class="dl"><a href="#" id="mut-csv-all" title="Every row of the Mutations table, whatever is filtered there; written by this page, not a file of the output folder">↓ CSV</a></td>{% endif %}
+        {%- if has_snv %}<td class="dl">{% if downloads.mut_csv %}<a href="{{ downloads.mut_csv }}" download title="Every row of the Mutations table, whatever is filtered there: short variants, SV and CNV, one set of columns per sample">↓ CSV</a>{% else %}<a href="#" id="mut-csv-all" title="Every row of the Mutations table, whatever is filtered there; written by this page, not a file of the output folder">↓ CSV</a>{% endif %}</td>{% endif %}
         <td class="dl">{% if has_snv %}<a href="{{ downloads.snv_csv | default('data/snv_indel_sites.csv') }}" download title="Every PASS site, one set of columns per sample">↓ CSV</a> <a href="{{ downloads.snv_vcf | default('vcf/haplotypecaller/cohort_haplotypecaller_annotated.vcf.gz') }}" download title="The joint call with SnpEff annotation, every FILTER status">↓ VCF</a>{% endif %}</td>
         <td class="dl">{% if has_sv %}<a href="{{ downloads.sv_csv | default('data/sv_cohort_matrix_union_pass.csv') }}" download title="One row per PASS SV, the caller(s) per sample">↓ CSV</a> <a href="{{ downloads.sv_vcf | default('data/sv_cohort_merged_union_pass.vcf.gz') }}" download title="The merged PASS record per SV">↓ VCF</a>{% endif %}</td>
         <td class="dl">{% if has_cn %}{% if downloads.cn_reg_csv %}<a href="{{ downloads.cn_reg_csv }}" download title="One row per changed region, every sample's fold change, log2, call and interval">↓ Regions CSV</a> {% endif %}{% if downloads.cn_full_csv %}<a href="{{ downloads.cn_full_csv }}" download title="Every CNVKit bin for every sample">↓ All bins CSV</a> {% endif %}{% if downloads.cn_chr_csv %}<a href="{{ downloads.cn_chr_csv }}" download title="Whole chromosomes from CNVKit, one value per contig and sample">↓ Chromosomes CSV (CNVKit)</a> {% endif %}{% if downloads.contig_cn_csv %}<a href="{{ downloads.contig_cn_csv }}" download title="Whole contigs from TIDDIT's coverage, the mitochondrial contig included">↓ Chromosomes CSV (TIDDIT)</a>{% endif %}{% endif %}</td></tr>
@@ -872,7 +872,7 @@ html.present .cn{font-size:13.5px}
     const link = (href, label) => href ? '<a href="' + esc(href) + '" target="_blank">' + label + " (IGV) ↗</a> " : "";
     const none = '<span class="none">–</span>';
     $("#views-body").insertAdjacentHTML("beforeend", QC.slice().sort((a, b) => SAMPLES.indexOf(a.sample) - SAMPLES.indexOf(b.sample)).map(r =>
-      "<tr><th>" + esc(r.sample) + "</th>" + ($("#mut-csv-all") ? "<td></td>" : "") + "<td>" + (link(r.igv_link, "HaplotypeCaller") || none) + "</td><td>" +
+      "<tr><th>" + esc(r.sample) + "</th>" + ($("#views-mut-col") ? "<td></td>" : "") + "<td>" + (link(r.igv_link, "HaplotypeCaller") || none) + "</td><td>" +
       ((link(r.manta_igv_link, "Manta") + link(r.tiddit_igv_link, "TIDDIT")) || none) + "</td><td>" + (link(r.cnvkit_igv_link, "CNVKit") || none) + "</td></tr>").join(""));
   }
 
@@ -1185,7 +1185,7 @@ html.present .cn{font-size:13.5px}
       a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
     $("#snv-csv").addEventListener("click", e => { e.preventDefault(); saveCsv(snvTable.getData("active"), "mutations.csv"); });
     // every row in genomic order, whatever the table is filtered or sorted by (Files and read-level views)
-    $("#mut-csv-all").addEventListener("click", e => { e.preventDefault(); saveCsv(SNV, "mutations_all.csv"); });
+    if ($("#mut-csv-all")) $("#mut-csv-all").addEventListener("click", e => { e.preventDefault(); saveCsv(SNV, "mutations_all.csv"); });   // only where the renderer wrote no file
   }
 
   // ---------- Copy number ----------

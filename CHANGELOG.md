@@ -100,6 +100,15 @@
   (use the *Callers* column). Every file is unchanged and linked in *Files and read-level views*. On the 4-sample
   pilot the page shrinks from 1,038 KB to 1,014 KB (*ad hoc*).
 
+- **The *Mutations* table is a file of the report: `mutation_reports/data/mutations_all.csv` (2026-11-25).** Every
+  row of the table in genomic order, short variants, SVs and changed copy-number regions together, with the columns
+  of the page's *CSV of this table* (class, type, position, size, gene, details, effect, impact, found in, the
+  class-specific columns, and per sample VAF / GT / AD / DP, SV caller and support, copy-number fold change, log2
+  and call). The link under *Mutations table* in *Files and read-level views* now points at this file; the page
+  wrote that CSV itself before, so it could not be read from the output folder. `GENERATE_INDEX` gains the output;
+  one new name in the contract test's snapshot. On the 4-sample pilot (*ad hoc*) the file is identical to the CSV
+  the page wrote: 458 rows, 111 KB.
+
 - **A *Differ between samples* toggle in the *Mutations* table (2026-11-25).** It keeps the rows found in at least
   one sample and not found in at least one other, for every class, and combines with the other two toggles. A
   sample with no reads at a short-variant site counts as neither. The separate SV and *Changed regions* tables each
