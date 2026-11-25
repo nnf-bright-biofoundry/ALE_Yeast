@@ -127,7 +127,8 @@
   (was *Protein-changing or CNV*: a CNV row is kept only when it covers a gene, which the old name did not say) and
   *Differ between samples*. What each keeps is unchanged. The frozen *Gene* column opens 130 px wide instead of
   200, so that more of the table scrolls on a laptop screen; it can still be dragged wider, and the full gene
-  list of an SV or CNV row is in its hover text and its opened row.
+  list of an SV or CNV row is in its hover text and its opened row. The frozen *Locus* column is narrower as well
+  (136 px minimum instead of 190): a range is written on two lines, start then end, as a breakend already was.
 
 - **A *Gene hit in 2+ samples* toggle in the *Mutations* table (2026-11-25).** It lists the rows of the genes
   that samples changed in different ways: short variants of any effect and SVs that hit one gene, not found in

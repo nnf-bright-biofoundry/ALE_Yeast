@@ -1096,12 +1096,13 @@ html.present .cn{font-size:13.5px}
         formatter: c => '<span class="cls cls-' + (isCNV(c.getRow().getData()) ? "cnv" : isSV(c.getRow().getData()) ? "sv" : "short") + '">' + esc(c.getValue()) + "</span>" },
       { frozen: true, title: "Type", field: "mut_type", width: 84, headerFilter: "list", headerFilterParams: { valuesLookup: true }, tooltip: changeText,
         formatter: c => { const v = c.getValue(); return v ? '<span class="mut-type mut-' + esc(v) + '">' + esc(v) + "</span>" : ""; } },
-      { frozen: true, title: "Locus", field: "pos", minWidth: 190, cssClass: "mono",
+      { frozen: true, title: "Locus", field: "pos", minWidth: 136, cssClass: "mono",
         sorter: (a, b, ar, br) => (chrIdx(ar.getData().chrom) - chrIdx(br.getData().chrom)) || a - b,
         tooltip: (e, c) => locusText(c.getRow().getData()),
-        formatter: c => { const d = c.getRow().getData();   // a breakend on two lines; the filter and the hover use the full text
+        formatter: c => { const d = c.getRow().getData();   // a breakend and a range on two lines (the column is frozen and kept narrow); the filter and the hover use the full text
           if (isSV(d) && d.mut_type === "BND") return '<div class="loc2">' + contigShort(d.chrom) + ":" + fmt(d.pos) + '</div><div class="loc2">→ ' + contigShort(d.chrom2) + ":" + fmt(d.end) + "</div>";
-          return contigShort(d.chrom) + ":" + fmt(d.pos) + (hasRange(d) ? "–" + fmt(d.end) : ""); },
+          if (hasRange(d)) return '<div class="loc2">' + contigShort(d.chrom) + ":" + fmt(d.pos) + '</div><div class="loc2">– ' + fmt(d.end) + "</div>";
+          return contigShort(d.chrom) + ":" + fmt(d.pos); },
         headerFilter: "list", headerFilterPlaceholder: "contig or text", headerFilterFunc: locusFilter,
         headerFilterParams: { values: MUT_CONTIGS, autocomplete: true, freetext: true, allowEmpty: true, listOnEmpty: true, clearable: true },
         headerTooltip: "Pick a contig to keep every row with an end on it (a breakend is kept under both of its contigs), or type any part of a locus" },
