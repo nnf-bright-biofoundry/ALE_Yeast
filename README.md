@@ -330,7 +330,7 @@ table lists every PASS short variant (SNV / InDel, Class `Short variant`), every
 `SV`) and every changed copy-number region (Class `CNV`) in genomic order, each with its type (SNP, INS, DEL, SUB;
 DEL, DUP, INV, BND, INS; gain, loss, mixed), change or size, genes,
 effect and in how many samples it was found, the strain background every sample shares and the sites carried by one
-sample where every other sample has no reads at the position included. *Shared by 2+*, *Differ between samples* and *Protein-changing or CNV* narrow
+sample where every other sample has no reads at the position included. *Shared by 2+*, *Differ between samples*, *Protein-changing or CNV* and *Gene hit in 2+ samples* narrow
 it; clicking a row opens every sample's evidence (for a copy-number row, a plot of each sample's CNVKit bins over the region). A sample with no reads counts as neither carrier nor reference, so such a site is not "differing"; on
 an engineered strain these are mostly cassette junctions, as the page's Methods explain. The Seqera run id is a link to the run when
 `--seqera_workspace_url` holds your workspace's browser URL

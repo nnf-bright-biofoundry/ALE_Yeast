@@ -122,6 +122,14 @@
   one new name in the contract test's snapshot. On the 4-sample pilot (*ad hoc*) the file is identical to the CSV
   the page wrote: 458 rows, 111 KB.
 
+- **A *Gene hit in 2+ samples* toggle in the *Mutations* table (2026-11-25).** It lists the rows of the genes
+  that samples changed in different ways: short variants of any effect and SVs that hit one gene, not found in
+  every sample, where the gene has two or more such rows carried by different sets of samples. With
+  *Protein-changing or CNV* also on, the protein-changing rows of those genes remain.
+  It is the part of ALEdb's *Converged* view that needs no lineage information: each sample counts as a lineage,
+  so a parent's own mutations or two clones of one lineage can make a gene appear, and CNV rows are not counted.
+  Absent with one sample or without SnpEff annotation.
+
 - **A *Differ between samples* toggle in the *Mutations* table (2026-11-25).** It keeps the rows found in at least
   one sample and not found in at least one other, for every class, and combines with the other two toggles. A
   sample with no reads at a short-variant site counts as neither. The separate SV and *Changed regions* tables each
