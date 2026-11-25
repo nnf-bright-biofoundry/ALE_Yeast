@@ -77,6 +77,11 @@
   mutation report (`docs/dev-practices/merged_mutation_table.md`). The contract test pins the number of records and
   of records with `ANN` per view.
 
+- **An open row of the *Mutations* table stays in view when the table is scrolled sideways (2026-11-25).** The
+  detail under a clicked row moved away with the columns, so after scrolling to the samples only its right-hand part
+  was left. It now keeps the width of the visible part of the table and stays in place. Presentation mode also hides
+  the files row of *Files and read-level views*, as it hides the other download links.
+
 - **A *Files and read-level views* section, and a shorter *Mutations* toolbar (2026-11-25).** New section before
   *Methods*: one table with a column per class (*Short variants*, *SV*, *CNV*) and one for the *Mutations* table.
   Its first row holds every cohort file the page links (short-variant CSV and VCF, SV CSV and VCF, the four

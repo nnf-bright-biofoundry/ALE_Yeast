@@ -135,6 +135,7 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 /* SNV row detail */
 .tabulator-row.row-open,.tabulator-row.row-open .tabulator-cell{background:var(--open)}
 .snv-detail{padding:4px 12px 14px 38px;display:flex;flex-direction:column;gap:8px;white-space:normal;cursor:auto;user-select:text}
+#snv-table .snv-detail{position:sticky;left:0;width:var(--mut-w,100%);box-sizing:border-box}
 .snv-detail .meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:var(--ink-2)}
 .snv-detail .tbl{max-width:min(100%,1100px);max-height:300px;overflow:auto}
 .snv-detail td,.snv-detail th{white-space:nowrap}
@@ -195,7 +196,7 @@ html.present .page{max-width:1600px;padding:40px 48px 80px}
 html.present h1{font-size:36px} html.present h2{font-size:24px} html.present h3{font-size:17px}
 html.present .runline,html.present .callers{font-size:15px} html.present .prov{font-size:13px}
 html.present nav.jump{position:static;font-size:15px}
-html.present .dl-row,html.present .copy-btn,html.present .dl-hint,html.present .present-link{display:none}
+html.present .views tr.files,html.present .dl-row,html.present .copy-btn,html.present .dl-hint,html.present .present-link{display:none}
 html.present .btn{font-size:15px;padding:5px 14px} html.present a.btn{display:inline-block;text-decoration:none}
 a.btn:hover{background:var(--hover);text-decoration:none}
 .btn.chip{font-size:14px}
@@ -385,7 +386,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
   <div style="overflow-x:auto"><table class="views">
     <thead><tr><th></th>{% if has_snv %}<th>Mutations table</th>{% endif %}<th>Short variants</th><th>SV</th><th>CNV</th></tr></thead>
     <tbody id="views-body">
-      <tr class="all"><th>All samples, files</th>
+      <tr class="all files"><th>All samples, files</th>
         {%- if has_snv %}<td class="dl"><a href="#" id="mut-csv-all" title="Every row of the Mutations table, whatever is filtered there; written by this page, not a file of the output folder">↓ CSV</a></td>{% endif %}
         <td class="dl">{% if has_snv %}<a href="{{ downloads.snv_csv | default('data/snv_indel_sites.csv') }}" download title="Every PASS site, one set of columns per sample">↓ CSV</a> <a href="{{ downloads.snv_vcf | default('vcf/haplotypecaller/cohort_haplotypecaller_annotated.vcf.gz') }}" download title="The joint call with SnpEff annotation, every FILTER status">↓ VCF</a>{% endif %}</td>
         <td class="dl">{% if has_sv %}<a href="{{ downloads.sv_csv | default('data/sv_cohort_matrix_union_pass.csv') }}" download title="One row per PASS SV, the caller(s) per sample">↓ CSV</a> <a href="{{ downloads.sv_vcf | default('data/sv_cohort_merged_union_pass.vcf.gz') }}" download title="The merged PASS record per SV">↓ VCF</a>{% endif %}</td>
@@ -1147,6 +1148,12 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         if (on) el.insertAdjacentHTML("beforeend", detailHtml(row.getData()));
       },
     }, sized(SNV.length)));
+    // an open row detail keeps the width of the visible part of the table and stays there when the table is
+    // scrolled sideways (the row itself is as wide as all the columns)
+    snvTable.on("tableBuilt", () => {
+      const holder = $("#snv-table .tabulator-tableholder"), setW = () => $("#snv-table").style.setProperty("--mut-w", holder.clientWidth + "px");
+      setW(); new ResizeObserver(setW).observe(holder);
+    });
     snvTable.on("rowClick", (e, row) => {
       if (e.target.closest("a, .snv-detail")) return;
       const k = key(row.getData()); open.has(k) ? open.delete(k) : open.add(k);
