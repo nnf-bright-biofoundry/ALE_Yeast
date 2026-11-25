@@ -57,7 +57,7 @@ where a caller found it among all samples (SV). Sortable and filterable; the CSV
 
 **Views** (decided 2026-11-20): *All* and *Shared by 2+* (found in two or more samples; the team also wants SVs seen
 across samples), plus the independent *Protein-changing or CNV* toggle (HIGH or MODERATE; for an SV, the highest impact over
-its hit genes; a CNV row over at least one gene, since 2026-11-23). *Shared by 2+* replaces *Differ between samples*. On the pilot (*ad hoc*) short variants by carriers
+its hit genes; a CNV row over at least one gene, since 2026-11-23). *Shared by 2+* replaced *Differ between samples* on 2026-11-20; since 2026-11-25 both are toggles of the toolbar (the separate SV and Changed regions tables each had a *Differ between samples* toggle, and *Found in* filters one count at a time). ALEdb's *Converged* (a gene hit in two or more lineages) and *Fixed* (in the last two time points of a lineage) need a lineage and a time point per sample, which the samplesheet does not have: not built, the user prefers no new samplesheet column for now (2026-11-25); a gene-level count also has to decide what a CNV or a large SV over many genes counts for. On the pilot (*ad hoc*) short variants by carriers
 1 / 2 / 3 / 4 samples are 172 / 31 / 12 / 184, SVs 33 / 8 / 6 / 6, so *Shared by 2+* is mostly the strain background
 for short variants; Found in tells "in every sample" from "in two or three".
 

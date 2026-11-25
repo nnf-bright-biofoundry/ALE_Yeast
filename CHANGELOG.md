@@ -92,6 +92,12 @@
   toggles *Shared by 2+* and *Protein-changing or CNV*, the number of rows listed ("34 of 458 rows"), a *Clear
   filters* button while anything is filtered, and *CSV of this table* (was *CSV, rows shown*).
 
+- **A *Differ between samples* toggle in the *Mutations* table (2026-11-25).** It keeps the rows found in at least
+  one sample and not found in at least one other, for every class, and combines with the other two toggles. A
+  sample with no reads at a short-variant site counts as neither. The separate SV and *Changed regions* tables each
+  had this toggle and the merged table did not. On the 4-sample pilot (*ad hoc*): 251 of 458 rows (201 short
+  variants, 47 SV, 3 CNV, the counts of the old tables).
+
 - **A *Callers* column in the *Mutations* table (2026-11-25).** Every row names what called it. An SV row says
   which caller(s) found it, over all samples: *Manta*, *TIDDIT* or *Manta + TIDDIT*, with a list filter, so "the SV
   rows both callers found" is one click. Short-variant rows read *HaplotypeCaller*, CNV rows *CNVKit*. On the 4-sample pilot: 31 TIDDIT, 17 Manta, 5 both (in all 5

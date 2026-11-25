@@ -287,12 +287,13 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     <div class="seg" style="align-items:center">
       {%- if not snv_single %}
       <button class="btn" id="mut-shared" aria-pressed="false" title="Found in two or more samples">Shared by 2+ · <span data-fill="mut-shared"></span></button>
+      <button class="btn" id="mut-differ" aria-pressed="false" title="Found in at least one sample and not found in at least one other. A sample with no reads at a short-variant site counts as neither">Differ between samples · <span data-fill="mut-differ"></span></button>
       {%- endif %}
       {%- if snv_ann %}
       <button class="btn" id="mut-coding" aria-pressed="false" title="Change a protein (HIGH or MODERATE impact), or change the copy number of a gene (a CNV row over at least one gene)">Protein-changing or CNV · <span data-fill="mut-coding"></span></button>
       {%- endif %}
-      <span class="row-count" id="mut-count" title="Rows listed after the two buttons and the filters under the column names"></span>
-      <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the two buttons and empty every column filter; the sort stays">Clear filters</button>
+      <span class="row-count" id="mut-count" title="Rows listed after the buttons and the filters under the column names"></span>
+      <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons and empty every column filter; the sort stays">Clear filters</button>
     </div>
     <div class="dl-row">
       <a href="#" id="snv-csv" title="The rows listed right now, after the buttons and any column filter, in the current sort. Every other file: Files and read-level views, below">↓ CSV of this table</a>
@@ -508,9 +509,10 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         below). <em>Found in</em> counts the samples that carry a row: for a short variant, carriers among the samples with
         reads at the site; for an SV, the samples where Manta or TIDDIT found it. The table lists every row, the strain
         background every sample shares against the reference included; <em>Shared by 2+</em> keeps the rows found in two or
-        more samples. With SnpEff annotation, <em>Protein-changing or CNV</em> keeps the rows of HIGH or MODERATE impact (a short
+        more samples, and <em>Differ between samples</em> the rows found in at least one sample and not found in at least one other
+        (a sample with no reads at a short-variant site counts as neither). With SnpEff annotation, <em>Protein-changing or CNV</em> keeps the rows of HIGH or MODERATE impact (a short
         variant: the first ANN entry for the row's allele; an SV: the highest impact over the genes it hits) and the CNV rows that cover at least one gene, and combines
-        with <em>Shared by 2+</em>. With one sample in the run every PASS site it carries is kept. Without SnpEff the table has no gene
+        with the other two. With one sample in the run every PASS site it carries is kept. Without SnpEff the table has no gene
         columns. Rows are in genomic order (contig, then position); no row is left out, whatever the number.
         An SV's <em>Gene</em> cell lists the genes it hits (SnpEff's upstream, downstream and intergenic entries are not
         hits) up to 15, else the first and last and the count; the row detail has the full list. In a list of two or more,
@@ -940,9 +942,9 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     const isShared = d => (d.found_n || 0) >= 2;
     const isCoding = d => d.impact === "HIGH" || d.impact === "MODERATE" || (isCNV(d) && (!d.genes_known || (d.genes || []).length > 0));   // a copy-number change over a gene changes its dosage; without a GFF3 the genes are unknown and the row is kept
     const isDiff = d => d.differs !== false;
-    let sharedOnly = false, codingOnly = false;
+    let sharedOnly = false, differOnly = false, codingOnly = false;
     const nShort = SNV.filter(isShort).length, nSV = SNV.filter(isSV).length, nCNV = SNV.filter(isCNV).length;
-    fill("mut-shared", SNV.filter(isShared).length); fill("mut-coding", SNV.filter(isCoding).length);
+    fill("mut-shared", SNV.filter(isShared).length); fill("mut-differ", SNV.filter(isDiff).length); fill("mut-coding", SNV.filter(isCoding).length);
     const nDiffShort = SNV.filter(d => isShort(d) && isDiff(d)).length;
     $("#mut-lede").innerHTML = "<strong>" + fmt(nShort) + "</strong> short-variant PASS sites, <strong>" + fmt(nSV) + "</strong> PASS structural variants and <strong>" + fmt(nCNV) + "</strong> changed copy-number " + pl(nCNV, "region", "regions") +
       (SNV_META.single ? "." : ", the strain background every sample shares against the reference included. <strong>" + fmt(SNV.filter(isShared).length) + "</strong> are found in two or more samples; " +
@@ -1163,22 +1165,24 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     const applyFilter = () => {
       const f = [];
       if (sharedOnly) f.push(isShared);
+      if (differOnly) f.push(isDiff);
       if (codingOnly) f.push(isCoding);
       f.length ? snvTable.setFilter(d => f.every(fn => fn(d))) : snvTable.clearFilter();
     };
-    const sb = $("#mut-shared"), cb = $("#mut-coding");
+    const sb = $("#mut-shared"), db = $("#mut-differ"), cb = $("#mut-coding");
     if (sb) sb.addEventListener("click", () => { sharedOnly = !sharedOnly; sb.setAttribute("aria-pressed", String(sharedOnly)); applyFilter(); });
+    if (db) db.addEventListener("click", () => { differOnly = !differOnly; db.setAttribute("aria-pressed", String(differOnly)); applyFilter(); });
     if (cb) cb.addEventListener("click", () => { codingOnly = !codingOnly; cb.setAttribute("aria-pressed", String(codingOnly)); applyFilter(); });
     // the rows listed, and one way back to all of them
     const showCount = n => {
-      const some = sharedOnly || codingOnly || snvTable.getHeaderFilters().length > 0;
+      const some = sharedOnly || differOnly || codingOnly || snvTable.getHeaderFilters().length > 0;
       $("#mut-count").textContent = n === SNV.length ? fmt(n) + " " + pl(n, "row", "rows") : fmt(n) + " of " + fmt(SNV.length) + " rows";
       $("#mut-clear").hidden = !some;
     };
     snvTable.on("dataFiltered", (filters, rows) => showCount(rows.length));
     showCount(SNV.length);
     $("#mut-clear").addEventListener("click", () => {
-      sharedOnly = codingOnly = false; [sb, cb].forEach(b => b && b.setAttribute("aria-pressed", "false"));
+      sharedOnly = differOnly = codingOnly = false; [sb, db, cb].forEach(b => b && b.setAttribute("aria-pressed", "false"));
       snvTable.clearHeaderFilter(); applyFilter();
     });
     // --- CSV export: the rows listed right now, one typed column per value (a column a class does not have stays empty).
