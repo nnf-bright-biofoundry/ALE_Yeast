@@ -109,7 +109,8 @@
 - **A *Callers* column in the *Mutations* table (2026-11-25).** Every row names what called it. An SV row says
   which caller(s) found it, over all samples: *Manta*, *TIDDIT* or *Manta + TIDDIT*, with a list filter, so "the SV
   rows both callers found" is one click. Short-variant rows read *HaplotypeCaller*, CNV rows *CNVKit*. On the 4-sample pilot: 31 TIDDIT, 17 Manta, 5 both (in all 5
-  the two callers agree in the same sample). The value was already in the row detail ("merged from") and in the
+  the two callers agree in the same sample). Choosing *Manta* or *TIDDIT* in the filter also keeps the rows both
+  callers found (22 and 36 rows on the pilot); *Manta + TIDDIT* keeps those 5 only. The value was already in the row detail ("merged from") and in the
   CSV (`sv_merged_from`).
 
 - **The *Mutations* table keeps Class, Type, Locus and Gene in place when scrolled sideways (2026-11-25).** With
