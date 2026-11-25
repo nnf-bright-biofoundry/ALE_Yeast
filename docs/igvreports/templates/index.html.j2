@@ -275,11 +275,11 @@ html.present .cn{font-size:13.5px}
   <div class="toolbar">
     <div class="seg" style="align-items:center">
       {%- if not snv_single %}
-      <button class="btn" id="mut-shared" aria-pressed="false" title="Found in two or more samples">Shared by 2+ · <span data-fill="mut-shared"></span></button>
-      <button class="btn" id="mut-differ" aria-pressed="false" title="Found in at least one sample and not found in at least one other. A sample with no reads at a short-variant site counts as neither">Differ between samples · <span data-fill="mut-differ"></span></button>
+      <button class="btn" id="mut-shared" aria-pressed="false" title="Found in two or more samples">Shared by 2+</button>
+      <button class="btn" id="mut-differ" aria-pressed="false" title="Found in at least one sample and not found in at least one other. A sample with no reads at a short-variant site counts as neither">Differ between samples</button>
       {%- endif %}
       {%- if snv_ann %}
-      <button class="btn" id="mut-coding" aria-pressed="false" title="Change a protein (HIGH or MODERATE impact), or change the copy number of a gene (a CNV row over at least one gene)">Protein-changing or CNV · <span data-fill="mut-coding"></span></button>
+      <button class="btn" id="mut-coding" aria-pressed="false" title="Change a protein (HIGH or MODERATE impact), or change the copy number of a gene (a CNV row over at least one gene)">Protein-changing or CNV</button>
       {%- endif %}
       <span class="row-count" id="mut-count" title="Rows listed after the buttons and the filters under the column names"></span>
       <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons and empty every column filter; the sort stays">Clear filters</button>
@@ -906,8 +906,6 @@ html.present .cn{font-size:13.5px}
     const isDiff = d => d.differs !== false;
     let sharedOnly = false, differOnly = false, codingOnly = false;
     const nShort = SNV.filter(isShort).length, nSV = SNV.filter(isSV).length, nCNV = SNV.filter(isCNV).length;
-    fill("mut-shared", SNV.filter(isShared).length); fill("mut-differ", SNV.filter(isDiff).length); fill("mut-coding", SNV.filter(isCoding).length);
-    const nDiffShort = SNV.filter(d => isShort(d) && isDiff(d)).length;
     $("#mut-lede").innerHTML = "<strong>" + fmt(nShort) + "</strong> short-variant PASS sites, <strong>" + fmt(nSV) + "</strong> PASS structural variants and <strong>" + fmt(nCNV) + "</strong> changed copy-number " + pl(nCNV, "region", "regions") +
       (SNV_META.single ? "." : ", the strain background every sample shares against the reference included. <strong>" + fmt(SNV.filter(isShared).length) + "</strong> are found in two or more samples; " +
       fmt(SNV.filter(isDiff).length) + " differ between samples.") + (SNV_META.hasAnn ? "" : " No SnpEff annotation in this run, so no gene columns.") +
@@ -916,16 +914,15 @@ html.present .cn{font-size:13.5px}
     // Summary: a line's number is the number of rows its click lists in this table
     const toRows = "Opens the Mutations table on these rows (other filters of the table are cleared).";
     sumRow(fmt(nShort), pl(nShort, "Short variant", "Short variants"), "#snv",
-      "PASS, of " + {{ counts.snv_called | tojson }} + " called" + (SNV_META.single ? "" : " · " + fmt(nDiffShort) + " differ between samples"),
+      "PASS, of " + {{ counts.snv_called | tojson }} + " called",
       { cls: "Short variant" }, toRows + " The called sites that did not pass are in the all-samples IGV overview and in the short-variant CSV.");
     if ({{ (has_sv and true or false) | tojson }}) {
       const nBoth = SNV.filter(d => isSV(d) && (d.merged_from || "").includes("+")).length;
-      sumRow(nBoth, "SV found by both callers", "#snv", "PASS in Manta and TIDDIT · " + nSV + " PASS in at least one caller" +
-        (SNV_META.single ? "" : ", " + SNV.filter(d => isSV(d) && isDiff(d)).length + " of them differ between samples"),
+      sumRow(nBoth, "SV found by both callers", "#snv", "PASS in Manta and TIDDIT · " + nSV + " PASS in at least one caller",
         { cls: "SV", callers: "Manta + TIDDIT" }, toRows);
     }
     if (nCNV) sumRow(nCNV, pl(nCNV, "Changed copy-number region", "Changed copy-number regions"), "#snv",
-      "CNVKit segments" + (SNV_META.single ? "" : " · " + SNV.filter(d => isCNV(d) && isDiff(d)).length + " differ between samples"), { cls: "CNV" }, toRows);
+      "CNVKit segments", { cls: "CNV" }, toRows);
 
     const open = new Set();
     const key = d => d.cls + ":" + d.chrom + ":" + d.pos + ":" + (hasRange(d) ? d.mut_type + ":" + d.end : d.ref + ">" + d.alt);

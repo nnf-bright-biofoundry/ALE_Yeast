@@ -106,11 +106,12 @@
   are seen (459 called, 399 PASS on the 4-sample pilot).
 
 - **The Summary of the mutation report leads to the rows it counts (2026-11-25).** *Short variants* now shows the
-  PASS sites as its number ("399, PASS, of 459 called · 201 differ between samples" on the 4-sample pilot; the
+  PASS sites as its number ("399, PASS, of 459 called" on the 4-sample pilot; the
   number was the differing sites before), *SV found by both callers* and *Changed copy-number regions* follow. A
   click on one of the three opens the *Mutations* table filtered to exactly those rows, after clearing any other
   filter there. The *Copy number* section is headed *Chromosome copy number* (jump bar: *Chromosomes*), since the
-  whole-chromosome table is all it holds.
+  whole-chromosome table is all it holds. The three buttons above the *Mutations* table no longer carry a total:
+  with another filter on it did not match the row count next to them, which is the one live number.
 
 - **The *Mutations* table is a file of the report: `mutation_reports/data/mutations_all.csv` (2026-11-25).** Every
   row of the table in genomic order, short variants, SVs and changed copy-number regions together, with the columns
