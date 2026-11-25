@@ -72,6 +72,11 @@ h3{margin:28px 0 8px;font-size:14px;font-weight:600} h3 .sub{font-weight:400;col
 #win-chr.seg{flex-wrap:wrap}
 .btn{white-space:nowrap;font:13px var(--sans);border:1px solid var(--ink);background:transparent;color:var(--ink);padding:4px 12px;cursor:pointer}
 .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.btn-quiet{border-color:var(--rule);color:var(--ink-2)} .btn[hidden]{display:none}
+.row-count{font-size:13px;color:var(--ink-2);margin:0 4px 0 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.views{border-collapse:collapse;font-size:13px} .views th,.views td{text-align:left;padding:6px 22px 6px 0;border-bottom:1px solid var(--rule);vertical-align:baseline}
+.views thead th{font-weight:600;border-bottom:1px solid var(--ink);white-space:nowrap} .views td{line-height:1.7;white-space:nowrap} .views td:last-child{white-space:normal} .views tbody th{font-weight:400;white-space:nowrap} .views tr.all th{font-weight:600}
+.views td a{margin-right:12px;white-space:nowrap} .views .none{color:var(--faint)}
 a.btn{display:inline-block;text-decoration:none}
 a.btn:hover{background:var(--hover);text-decoration:none}
 .btn.chip{font:12px var(--mono);padding:3px 8px}
@@ -248,7 +253,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
   {%- if has_snv %}<a href="#snv">Mutations</a>{% endif %}
   {%- if has_sv %}<a href="#sv">SV</a>{% endif %}
   {%- if has_cn %}<a href="#cn">Copy number</a>{% endif %}
-  <a href="#methods">Methods</a>
+  <a href="#views">Files and views</a><a href="#methods">Methods</a>
   {%- if multiqc_href %}<a href="{{ multiqc_href }}" target="_blank">MultiQC ↗</a>{% endif %}
   <a href="?present" class="present-link" title="Larger type, full-height tables, no downloads. Press P to toggle.">Present ⤢</a>
 </nav>
@@ -278,20 +283,18 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
   <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Mutations</h2><span class="h2-sub">short variants: HaplotypeCaller joint call · SV: Manta + TIDDIT, merged with SVDB · CNV: CNVKit segments</span></div>
   <p class="lede" id="mut-lede"></p>
   <div class="toolbar">
-    <div class="seg">
-      <button class="btn mut-view" data-view="all" aria-pressed="true" title="Every PASS short variant and SV and every changed copy-number region, the strain background shared by all samples included">All · <span data-fill="mut-all"></span></button>
+    <div class="seg" style="align-items:center">
       {%- if not snv_single %}
-      <button class="btn mut-view" data-view="shared" aria-pressed="false" title="Found in two or more samples">Shared by 2+ · <span data-fill="mut-shared"></span></button>
+      <button class="btn" id="mut-shared" aria-pressed="false" title="Found in two or more samples">Shared by 2+ · <span data-fill="mut-shared"></span></button>
       {%- endif %}
       {%- if snv_ann %}
-      <button class="btn" id="mut-coding" aria-pressed="false" style="margin-left:8px" title="Change a protein (HIGH or MODERATE impact), or change the copy number of a gene (a CNV row over at least one gene); combines with the view on the left">Protein-changing or CNV · <span data-fill="mut-coding"></span></button>
+      <button class="btn" id="mut-coding" aria-pressed="false" title="Change a protein (HIGH or MODERATE impact), or change the copy number of a gene (a CNV row over at least one gene)">Protein-changing or CNV · <span data-fill="mut-coding"></span></button>
       {%- endif %}
-      <a class="btn" href="{{ downloads.cohort_igv | default('cohort_report.html') }}" target="_blank" style="margin-left:8px" title="HaplotypeCaller sites, read pileups for every sample (cohort report)">IGV, short variants ↗</a>
+      <span class="row-count" id="mut-count" title="Rows listed after the two buttons and the filters under the column names"></span>
+      <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the two buttons and empty every column filter; the sort stays">Clear filters</button>
     </div>
     <div class="dl-row">
-      <a href="{{ downloads.snv_csv | default('data/snv_indel_sites.csv') }}" download>↓ CSV, short variants</a>
-      <a href="{{ downloads.snv_vcf | default('vcf/haplotypecaller/cohort_haplotypecaller_annotated.vcf.gz') }}" download>↓ VCF, short variants</a>
-      <a href="#" id="snv-csv" title="The rows listed right now, after the toggles and any column filter, in the current sort">↓ CSV, rows shown</a>
+      <a href="#" id="snv-csv" title="The rows listed right now, after the buttons and any column filter, in the current sort. Every other file: Files and read-level views, below">↓ CSV of this table</a>
     </div>
   </div>
   <div id="snv-table"></div>
@@ -374,6 +377,25 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
   {%- endif %}
 </section>
 {%- endif %}
+
+{%- set ns.n = ns.n + 1 %}
+<section id="views">
+  <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Files and read-level views</h2><span class="h2-sub">the tables and VCFs behind this page · the reads behind a call, per caller</span></div>
+  <p class="note">Every file holds all samples. A view is named by its caller and by the viewer it opens in: an IGV page lists that caller's calls and shows the reads at the one you click. The overview does this for every sample side by side. A row of the Mutations table links the same views at its own position: click the row.</p>
+  <div style="overflow-x:auto"><table class="views">
+    <thead><tr><th></th>{% if has_snv %}<th>Mutations table</th>{% endif %}<th>Short variants</th><th>SV</th><th>CNV</th></tr></thead>
+    <tbody id="views-body">
+      <tr class="all"><th>All samples, files</th>
+        {%- if has_snv %}<td class="dl"><a href="#" id="mut-csv-all" title="Every row of the Mutations table, whatever is filtered there; written by this page, not a file of the output folder">↓ CSV</a></td>{% endif %}
+        <td class="dl">{% if has_snv %}<a href="{{ downloads.snv_csv | default('data/snv_indel_sites.csv') }}" download title="Every PASS site, one set of columns per sample">↓ CSV</a> <a href="{{ downloads.snv_vcf | default('vcf/haplotypecaller/cohort_haplotypecaller_annotated.vcf.gz') }}" download title="The joint call with SnpEff annotation, every FILTER status">↓ VCF</a>{% endif %}</td>
+        <td class="dl">{% if has_sv %}<a href="{{ downloads.sv_csv | default('data/sv_cohort_matrix_union_pass.csv') }}" download title="One row per PASS SV, the caller(s) per sample">↓ CSV</a> <a href="{{ downloads.sv_vcf | default('data/sv_cohort_merged_union_pass.vcf.gz') }}" download title="The merged PASS record per SV">↓ VCF</a>{% endif %}</td>
+        <td class="dl">{% if has_cn %}{% if downloads.cn_reg_csv %}<a href="{{ downloads.cn_reg_csv }}" download title="One row per changed region, every sample's fold change, log2, call and interval">↓ Regions CSV</a> {% endif %}{% if downloads.cn_full_csv %}<a href="{{ downloads.cn_full_csv }}" download title="Every CNVKit bin for every sample">↓ All bins CSV</a> {% endif %}{% if downloads.cn_chr_csv %}<a href="{{ downloads.cn_chr_csv }}" download title="Whole chromosomes from CNVKit, one value per contig and sample">↓ Chromosomes CSV (CNVKit)</a> {% endif %}{% if downloads.contig_cn_csv %}<a href="{{ downloads.contig_cn_csv }}" download title="Whole contigs from TIDDIT's coverage, the mitochondrial contig included">↓ Chromosomes CSV (TIDDIT)</a>{% endif %}{% endif %}</td></tr>
+      <tr class="all"><th>All samples, overview</th>{% if has_snv %}<td></td>{% endif %}
+        <td>{% if downloads.cohort_igv or has_snv %}<a href="{{ downloads.cohort_igv | default('cohort_report.html') }}" target="_blank" title="One page for the cohort: a list of the HaplotypeCaller sites; click a site to see the reads of every sample there">HaplotypeCaller (IGV) ↗</a>{% endif %}</td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+  <div class="dl-row" style="margin-top:6px"></div>
+</section>
 
 {%- set ns.n = ns.n + 1 %}
 <section id="methods" class="methods">
@@ -483,11 +505,11 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         row per ALT allele), every PASS site. <em>SV</em> rows are the PASS view of the cohort SV merge
         (<code>data/sv_cohort_merged_union_pass.vcf.gz</code>, one row per merged event, as in the Structural variants section
         below). <em>Found in</em> counts the samples that carry a row: for a short variant, carriers among the samples with
-        reads at the site; for an SV, the samples where Manta or TIDDIT found it. The table opens on <em>All</em>, the strain
+        reads at the site; for an SV, the samples where Manta or TIDDIT found it. The table lists every row, the strain
         background every sample shares against the reference included; <em>Shared by 2+</em> keeps the rows found in two or
         more samples. With SnpEff annotation, <em>Protein-changing or CNV</em> keeps the rows of HIGH or MODERATE impact (a short
         variant: the first ANN entry for the row's allele; an SV: the highest impact over the genes it hits) and the CNV rows that cover at least one gene, and combines
-        with either view. With one sample in the run every PASS site it carries is kept. Without SnpEff the table has no gene
+        with <em>Shared by 2+</em>. With one sample in the run every PASS site it carries is kept. Without SnpEff the table has no gene
         columns. Rows are in genomic order (contig, then position); no row is left out, whatever the number.
         An SV's <em>Gene</em> cell lists the genes it hits (SnpEff's upstream, downstream and intergenic entries are not
         hits) up to 15, else the first and last and the count; the row detail has the full list. In a list of two or more,
@@ -509,8 +531,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         VCF), shown as a percent and independent of the genotype call. The depth next to it is the caller's
         <code>FORMAT/DP</code> for that sample; it turns amber below {{ qc_thresholds.min_dp }}&times;. A sample with no reads at
         the site reads <em>no reads</em> (the CSV keeps its genotype and leaves the VAF empty) and counts as neither carrier nor
-        reference, so a carried site where every other sample has no reads is not a differing site and appears under
-        <em>All PASS sites</em> only. That pattern is usually a junction between the genome and a foreign sequence, which
+        reference, so a carried site where every other sample has no reads is not a differing site. That pattern is usually a junction between the genome and a foreign sequence, which
         HaplotypeCaller assembled from soft-clipped reads in one sample and recorded as a zero-depth reference block in the
         others; on an engineered strain it marks the deletion cassettes and marker alleles every sample shares, not a
         mutation. On a multi-allelic site (&Dagger;) the split leaves one row per allele, so a sample carrying the other
@@ -883,6 +904,15 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     const t = passField ? (r[passField] == null ? "–" : r[passField]) + " / " + v : v;
     return r[linkField] ? '<a href="' + esc(r[linkField]) + '" target="_blank">' + t + "</a>" : t;
   };
+  // Read-level views: one row per sample in the order of the table columns, the same pages the counts of the Samples table link
+  {
+    const link = (href, label) => href ? '<a href="' + esc(href) + '" target="_blank">' + label + " (IGV) ↗</a> " : "";
+    const none = '<span class="none">–</span>';
+    $("#views-body").insertAdjacentHTML("beforeend", QC.slice().sort((a, b) => SAMPLES.indexOf(a.sample) - SAMPLES.indexOf(b.sample)).map(r =>
+      "<tr><th>" + esc(r.sample) + "</th>" + ($("#mut-csv-all") ? "<td></td>" : "") + "<td>" + (link(r.igv_link, "HaplotypeCaller") || none) + "</td><td>" +
+      ((link(r.manta_igv_link, "Manta") + link(r.tiddit_igv_link, "TIDDIT")) || none) + "</td><td>" + (link(r.cnvkit_igv_link, "CNVKit") || none) + "</td></tr>").join(""));
+  }
+
   new Tabulator("#samples-table", {
     data: QC, layout: "fitDataFill", headerSortTristate: true, initialSort: [{ column: "sample", dir: "asc" }],
     placeholder: "No samples",
@@ -909,9 +939,9 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     const isShared = d => (d.found_n || 0) >= 2;
     const isCoding = d => d.impact === "HIGH" || d.impact === "MODERATE" || (isCNV(d) && (!d.genes_known || (d.genes || []).length > 0));   // a copy-number change over a gene changes its dosage; without a GFF3 the genes are unknown and the row is kept
     const isDiff = d => d.differs !== false;
-    let view = "all", codingOnly = false;
+    let sharedOnly = false, codingOnly = false;
     const nShort = SNV.filter(isShort).length, nSV = SNV.filter(isSV).length, nCNV = SNV.filter(isCNV).length;
-    fill("mut-all", SNV.length); fill("mut-shared", SNV.filter(isShared).length); fill("mut-coding", SNV.filter(isCoding).length);
+    fill("mut-shared", SNV.filter(isShared).length); fill("mut-coding", SNV.filter(isCoding).length);
     const nDiffShort = SNV.filter(d => isShort(d) && isDiff(d)).length;
     $("#mut-lede").innerHTML = "<strong>" + fmt(nShort) + "</strong> short-variant PASS sites, <strong>" + fmt(nSV) + "</strong> PASS structural variants and <strong>" + fmt(nCNV) + "</strong> changed copy-number " + pl(nCNV, "region", "regions") +
       (SNV_META.single ? "." : ", the strain background every sample shares against the reference included. <strong>" + fmt(SNV.filter(isShared).length) + "</strong> are found in two or more samples; " +
@@ -1125,13 +1155,25 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     });
     const applyFilter = () => {
       const f = [];
-      if (view === "shared") f.push(isShared);
+      if (sharedOnly) f.push(isShared);
       if (codingOnly) f.push(isCoding);
       f.length ? snvTable.setFilter(d => f.every(fn => fn(d))) : snvTable.clearFilter();
     };
-    $$(".mut-view").forEach(b => b.addEventListener("click", () => { press($$(".mut-view"), b); view = b.dataset.view; applyFilter(); }));
-    const cb = $("#mut-coding");
+    const sb = $("#mut-shared"), cb = $("#mut-coding");
+    if (sb) sb.addEventListener("click", () => { sharedOnly = !sharedOnly; sb.setAttribute("aria-pressed", String(sharedOnly)); applyFilter(); });
     if (cb) cb.addEventListener("click", () => { codingOnly = !codingOnly; cb.setAttribute("aria-pressed", String(codingOnly)); applyFilter(); });
+    // the rows listed, and one way back to all of them
+    const showCount = n => {
+      const some = sharedOnly || codingOnly || snvTable.getHeaderFilters().length > 0;
+      $("#mut-count").textContent = n === SNV.length ? fmt(n) + " " + pl(n, "row", "rows") : fmt(n) + " of " + fmt(SNV.length) + " rows";
+      $("#mut-clear").hidden = !some;
+    };
+    snvTable.on("dataFiltered", (filters, rows) => showCount(rows.length));
+    showCount(SNV.length);
+    $("#mut-clear").addEventListener("click", () => {
+      sharedOnly = codingOnly = false; [sb, cb].forEach(b => b && b.setAttribute("aria-pressed", "false"));
+      snvTable.clearHeaderFilter(); applyFilter();
+    });
     // --- CSV export: the rows listed right now, one typed column per value (a column a class does not have stays empty).
     // Positions are 1-based and inclusive, as in the VCFs; an SV's are the priority caller's (sv_position_from).
     function mutationsCsv(rows) {
@@ -1160,9 +1202,11 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       const q = v => { v = v == null ? "" : ascii(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
       return [colsCsv.map(c => q(c[0])).join(",")].concat(rows.map(d => colsCsv.map(c => q(c[1](d))).join(","))).join("\n") + "\n";
     }
-    $("#snv-csv").addEventListener("click", e => { e.preventDefault();
-      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([mutationsCsv(snvTable.getData("active"))], { type: "text/csv;charset=utf-8" }));
-      a.download = "mutations.csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); });
+    const saveCsv = (rows, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([mutationsCsv(rows)], { type: "text/csv;charset=utf-8" }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    $("#snv-csv").addEventListener("click", e => { e.preventDefault(); saveCsv(snvTable.getData("active"), "mutations.csv"); });
+    // every row in genomic order, whatever the table is filtered or sorted by (Files and read-level views)
+    $("#mut-csv-all").addEventListener("click", e => { e.preventDefault(); saveCsv(SNV, "mutations_all.csv"); });
   }
 
   // ---------- SV ----------
@@ -1368,7 +1412,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       h.textContent = "Inside this preview frame a click cannot download. Right-click and choose \u201cOpen link in new tab\u201d, or use the same file in the run\u2019s Outputs tab.";
       row.appendChild(h);
     });
-    const v = $("#snv-csv"); if (v) v.style.display = "none";
+    ["#snv-csv", "#mut-csv-all"].forEach(s => { const v = $(s); if (v) v.style.display = "none"; });
   }
 })();
 </script>

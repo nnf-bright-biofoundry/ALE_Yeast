@@ -183,6 +183,17 @@ CNVKit's scatter plot (check first that the page can reach it); read counts in m
 
 ## 3. Sections
 
+**Files and read-level views** (built 2026-11-25, with the user on the preview). The cohort IGV button sat among
+the buttons that filter the table and served short variants only; the cohort files were spread over three
+sections. One table before Methods now holds both, a column per class plus one for the merged table. Choices of
+that day: files first, since every file is cohort-level (the per-sample files of the outdir are not listed: a long
+list for calls the cohort files hold); the per-sample IGV pages are listed although the Samples table's counts link
+them too, because a link behind a number is easy to miss; a view is named `caller (viewer)`, because all four are
+IGV pages today and the CNVKit view may move to a coverage viewer; the cohort page's row is "overview" (a list of
+sites with every sample's reads on click), not "preview". The *Mutations table* CSV there is all rows and is
+written by the page; making it a file of the run would be a renderer change with a new output name, not done.
+The toolbar keeps what acts on the table: two toggles, the row count, *Clear filters*, the table's CSV.
+
 The whole-chromosome section stays separate (decided 2026-11-17). The separate SV and changed-window sections stay
 until the user has reviewed the merged table; before they are dropped, check what they show that the merged table
 does not (per-caller support, the union / PASS choice) and move it into the row detail first. The cohort CSVs in

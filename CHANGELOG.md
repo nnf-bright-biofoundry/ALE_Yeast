@@ -77,6 +77,16 @@
   mutation report (`docs/dev-practices/merged_mutation_table.md`). The contract test pins the number of records and
   of records with `ANN` per view.
 
+- **A *Files and read-level views* section, and a shorter *Mutations* toolbar (2026-11-25).** New section before
+  *Methods*: one table with a column per class (*Short variants*, *SV*, *CNV*) and one for the *Mutations* table.
+  Its first row holds every cohort file the page links (short-variant CSV and VCF, SV CSV and VCF, the four
+  copy-number CSVs, and a CSV of all rows of the *Mutations* table, which the page writes itself), its second the
+  cohort IGV page, then one row per sample with that sample's IGV pages. A view is named by its caller and viewer
+  (*Manta (IGV)*). The per-sample pages are the ones the *Samples* table's counts already link. The toolbar above
+  the *Mutations* table loses the *All* button, the IGV button and the two short-variant links: it now has the two
+  toggles *Shared by 2+* and *Protein-changing or CNV*, the number of rows listed ("34 of 458 rows"), a *Clear
+  filters* button while anything is filtered, and *CSV of this table* (was *CSV, rows shown*).
+
 - **A *Callers* column in the *Mutations* table (2026-11-25).** Every row names what called it. An SV row says
   which caller(s) found it, over all samples: *Manta*, *TIDDIT* or *Manta + TIDDIT*, with a list filter, so "the SV
   rows both callers found" is one click. Short-variant rows read *HaplotypeCaller*, CNV rows *CNVKit*. On the 4-sample pilot: 31 TIDDIT, 17 Manta, 5 both (in all 5
