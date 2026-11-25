@@ -196,7 +196,7 @@ written by the renderer with the same columns as the page's own export, so that 
 page (Excel, Python, a coding agent).
 The toolbar keeps what acts on the table: two toggles, the row count, *Clear filters*, the table's CSV.
 
-The whole-chromosome section stays separate (decided 2026-11-17). The separate SV section and the *Changed regions*
+The whole-chromosome section stays separate (decided 2026-11-17; headed *Chromosome copy number* since 2026-11-25). The separate SV section and the *Changed regions*
 table were taken out on 2026-11-25, after a comparison with the merged table shown to the user. One gap was closed
 first (*Differ between samples*, a toggle of the toolbar). Moved: the two Summary lines (now counted from the merged
 rows) and the resolution note of the regions (legend, CNV row detail, Methods). Given up with the user's agreement:

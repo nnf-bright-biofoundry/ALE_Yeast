@@ -242,7 +242,7 @@ html.present .cn{font-size:13.5px}
 <nav class="jump" aria-label="Sections">
   <a href="#summary">Summary</a><a href="#samples">Samples</a>
   {%- if has_snv %}<a href="#snv">Mutations</a>{% endif %}
-  {%- if has_cn %}<a href="#cn">Copy number</a>{% endif %}
+  {%- if contig_cn_rows or cn_chr_rows %}<a href="#cn">Chromosomes</a>{% endif %}
   <a href="#views">Files and views</a><a href="#methods">Methods</a>
   {%- if multiqc_href %}<a href="{{ multiqc_href }}" target="_blank">MultiQC ↗</a>{% endif %}
   <a href="?present" class="present-link" title="Larger type, full-height tables, no downloads. Press P to toggle.">Present ⤢</a>
@@ -299,7 +299,7 @@ html.present .cn{font-size:13.5px}
     <span class="k"><span class="multi-mark">‡</span>multi-allelic site, one row per allele</span>
     <span class="k"><span class="vaf-none">no reads</span>no informative reads there; neither carrier nor reference</span>
     <span>Filter under a sample's name: <em>found</em>, <em>not found</em> or <em>no reads</em>; the filters of several samples combine.</span>
-    <span>A CNV row needs a change of about 10 to 20 kb or more (5 kb bins); the mitochondrial contig is never a CNV row, see <em>Whole chromosomes</em>.</span>
+    <span>A CNV row needs a change of about 10 to 20 kb or more (5 kb bins); the mitochondrial contig is never a CNV row, see <em>Chromosome copy number</em>.</span>
     <span>A row found in every sample is usually the strain background against the reference, not a mutation.</span>
     <span>Hover a cell for detail; click a row for every sample. Up- and downstream: within 5 kb of a gene (SnpEff's window); intergenic: no gene that close</span>
   </p>
@@ -309,7 +309,7 @@ html.present .cn{font-size:13.5px}
 {%- if contig_cn_rows or cn_chr_rows %}
 {%- set ns.n = ns.n + 1 %}
 <section id="cn">
-  <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Copy number</h2><span class="h2-sub">read depth relative to each sample's genome-wide median</span></div>
+  <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Chromosome copy number</h2><span class="h2-sub">read depth relative to each sample's genome-wide median</span></div>
   <p class="lede"><strong id="cn-changed-n"></strong> <span id="cn-summary"></span></p>
   <div class="toolbar">
     <div class="group">
@@ -330,7 +330,7 @@ html.present .cn{font-size:13.5px}
     </div>
   </div>
 
-  <h3 id="cn-chr">Whole chromosomes <span class="sub" id="cn-chr-sub"></span></h3>
+  <p class="note" id="cn-chr" style="margin:14px 0 8px"><span id="cn-chr-sub"></span></p>
   <div id="cn-chr-table"></div>
   <p class="legend">
     <span class="k"><span class="sw" style="background:var(--loss-bg)"></span>loss, fold change &lt; {{ '%.2f' | format(2 ** cn_thresholds.loss) }}</span>
@@ -628,7 +628,7 @@ html.present .cn{font-size:13.5px}
         <strong>Changed regions</strong>: the number of CNV rows of the Mutations table; the note gives how many differ
         between samples.</p>
       <h4>Display values</h4>
-      <p>Default: <strong>fold change</strong> = 2<sup>log2</sup> (depth ratio against the reference; 1.0 = baseline). The Whole chromosomes table can be switched
+      <p>Default: <strong>fold change</strong> = 2<sup>log2</sup> (depth ratio against the reference; 1.0 = baseline). The Chromosome copy number table can be switched
         to the <strong>log2 ratio</strong> (segmented depth against the flat reference); a CNV row of the Mutations table shows
         fold change, and its log2 is in the Regions CSV. Colours always track log2: light red
         below {{ cn_thresholds.loss }} (loss), dark red below {{ cn_thresholds.deep_loss }} (deep loss), light blue above
@@ -636,8 +636,8 @@ html.present .cn{font-size:13.5px}
       <h4>CN source</h4>
       <p>Segments from <code>*.germline.call.cns</code>: the stringent tier (germline mode, CI-filtered, stricter
         segmentation).</p>
-      <h4>Whole chromosomes and changed regions</h4>
-      <p><strong>Whole chromosomes</strong>: one row per sample. The source toggle switches between TIDDIT's whole-contig
+      <h4>Chromosome copy number and changed regions</h4>
+      <p><strong>Chromosome copy number</strong>: one row per sample. The source toggle switches between TIDDIT's whole-contig
         depth ratio (see the next entry) and CNVKit's chromosome value, the weighted-average log2 across its segments, with
         fold change derived from that average (2<sup>log2</sup>).<br>
         <strong>Changed regions</strong> (the CNV rows of the Mutations table): built from CNVKit's segments. In each sample, a segment of <code>*.md.cns</code>
@@ -658,7 +658,7 @@ html.present .cn{font-size:13.5px}
         short gain into a long neutral neighbour; CBS can split a gain around a low-reading stretch). A change shorter than about
         three bins (15 kb) is usually not cut out as a segment and so is not a region: a single-gene deletion, like the
         deleted transporter genes of an engineered strain, shows in the <em>All bins CSV</em>, not as a CNV row. A region's ends are good to about one bin (5 kb). <em>Only samples with a change</em> narrows the
-        Whole chromosomes table to the samples it flags.</p>
+        Chromosome copy number table to the samples it flags.</p>
       <h4>Missing chromosomes</h4>
       <p>A contig absent from the CNVKit tables was <strong>not evaluated</strong>; absence is not a "no change" call. Two
         known causes:</p>
@@ -667,7 +667,7 @@ html.present .cn{font-size:13.5px}
           content is outside a hard-coded 0.30&ndash;0.70 window (<code>cnvlib/params.py</code>; no CLI override, and
           <code>--no-gc</code> does not lift it), and yeast mtDNA is about 17 % GC. The mask acts upstream of segmentation, so
           it removes Mito from <em>every</em> CNVKit view: the changed regions, the chromosome values, the CNV VCF and the IGV log2
-          track. Read Mito from the TIDDIT source of the Whole chromosomes table. The mask is not Mito-specific: any region
+          track. Read Mito from the TIDDIT source of the Chromosome copy number table. The mask is not Mito-specific: any region
           outside 30&ndash;70 % GC vanishes the same silent way (none exist on S288C nuclear chromosomes).</li>
         <li><strong>Very short contigs (below about 150 kb)</strong> may additionally be dropped by CNVKit's WGS binning
           heuristics (telomeric skip during antitarget generation).</li>
@@ -852,8 +852,10 @@ html.present .cn{font-size:13.5px}
   $("#qc-fail-lines").innerHTML = fails.map(f => '<div class="fail-line"><b>' + esc(f.sample) + "</b> " + esc(f.reason) + ". Treat its calls as unreliable.</div>").join("");
 
   const sumRows = [];
-  function sumRow(n, label, href, note) {
-    sumRows.push('<div class="sum-row"><div class="sum-n">' + n + '</div><div class="sum-label"><a href="' + href + '">' + esc(label) + '</a></div><div class="sum-note">' + esc(note) + "</div></div>");
+  // mut: the header filters of the Mutations table that list exactly the n rows of the line ({ field: value }); the click sets them
+  function sumRow(n, label, href, note, mut, tip) {
+    sumRows.push('<div class="sum-row"><div class="sum-n">' + n + '</div><div class="sum-label"><a href="' + href + '"' +
+      (mut ? " data-mut='" + esc(JSON.stringify(mut)) + "'" : "") + (tip ? ' title="' + esc(tip) + '"' : "") + '>' + esc(label) + '</a></div><div class="sum-note">' + esc(note) + "</div></div>");
   }
 
   // ---------- Samples ----------
@@ -911,15 +913,19 @@ html.present .cn{font-size:13.5px}
       fmt(SNV.filter(isDiff).length) + " differ between samples.") + (SNV_META.hasAnn ? "" : " No SnpEff annotation in this run, so no gene columns.") +
       " SV rows are an overview, not a final call set: verify loci against <code>vcf/manta/</code> and <code>vcf/tiddit/</code>." +
       (SNV_META.single ? "" : " <em>Found in</em> is weaker for SV rows than for short variants: a sample missing from an SV row can have the event with a call that did not pass that sample's filter.");
-    sumRow(nDiffShort, SNV_META.single ? pl(nDiffShort, "short-variant PASS site", "short-variant PASS sites")
-                                       : pl(nDiffShort, "short-variant site differs", "short-variant sites differ"), "#snv",
-      "of " + {{ counts.snv_called | tojson }} + " called · " + {{ counts.snv_pass | tojson }} + " PASS");
+    // Summary: a line's number is the number of rows its click lists in this table
+    const toRows = "Opens the Mutations table on these rows (other filters of the table are cleared).";
+    sumRow(fmt(nShort), pl(nShort, "Short variant", "Short variants"), "#snv",
+      "PASS, of " + {{ counts.snv_called | tojson }} + " called" + (SNV_META.single ? "" : " · " + fmt(nDiffShort) + " differ between samples"),
+      { cls: "Short variant" }, toRows + " The called sites that did not pass are in the all-samples IGV overview and in the short-variant CSV.");
     if ({{ (has_sv and true or false) | tojson }}) {
       const nBoth = SNV.filter(d => isSV(d) && (d.merged_from || "").includes("+")).length;
-      sumRow(nBoth, pl(nBoth, "SV event", "SV events"), "#snv", "PASS in both Manta and TIDDIT · " + nSV + " in at least one · Class SV of the Mutations table");
+      sumRow(nBoth, "SV found by both callers", "#snv", "PASS in Manta and TIDDIT · " + nSV + " PASS in at least one caller" +
+        (SNV_META.single ? "" : ", " + SNV.filter(d => isSV(d) && isDiff(d)).length + " of them differ between samples"),
+        { cls: "SV", callers: "Manta + TIDDIT" }, toRows);
     }
-    if (nCNV) sumRow(nCNV, pl(nCNV, "Changed region", "Changed regions"), "#snv",
-      SNV.filter(d => isCNV(d) && isDiff(d)).length + " differ between samples · CNVKit segments · Class CNV of the Mutations table");
+    if (nCNV) sumRow(nCNV, pl(nCNV, "Changed copy-number region", "Changed copy-number regions"), "#snv",
+      "CNVKit segments" + (SNV_META.single ? "" : " · " + SNV.filter(d => isCNV(d) && isDiff(d)).length + " differ between samples"), { cls: "CNV" }, toRows);
 
     const open = new Set();
     const key = d => d.cls + ":" + d.chrom + ":" + d.pos + ":" + (hasRange(d) ? d.mut_type + ":" + d.end : d.ref + ">" + d.alt);
@@ -1047,7 +1053,7 @@ html.present .cn{font-size:13.5px}
         "<div>The dotted lines are the same two thresholds. A blue or red bar is a single bin beyond one of them.</div>" +
         "<div>A coloured bar alone is not a call. Regions come from CNVKit's segmentation, which starts a new segment only where the change in depth is statistically clear (p &lt; 0.000001, CNVKit's default for whole-genome data); one bin on its own usually is not.</div>" +
         "<div>A thick vertical line is the end of the chromosome.</div>" +
-        "<div><b>Resolution:</b> at 5 kb bins a region needs a change of about 10 to 20 kb or more, and its ends are good to about 5 kb. Shorter changes are in the All bins CSV only. The mitochondrial contig is never a CNV row (see Whole chromosomes).</div></div></div>";
+        "<div><b>Resolution:</b> at 5 kb bins a region needs a change of about 10 to 20 kb or more, and its ends are good to about 5 kb. Shorter changes are in the All bins CSV only. The mitochondrial contig is never a CNV row (see Chromosome copy number).</div></div></div>";
     }
     const detailHtml = d => isCNV(d) ? cnvDetail(d) : isSV(d) ? svDetail(d) : shortDetail(d);
 
@@ -1149,6 +1155,12 @@ html.present .cn{font-size:13.5px}
     };
     snvTable.on("dataFiltered", (filters, rows) => showCount(rows.length));
     showCount(SNV.length);
+    // a Summary line: clear what is set, then the line's own filters; the link itself scrolls to the table
+    $("#sum-rows").addEventListener("click", e => {
+      const a = e.target.closest("a[data-mut]"); if (!a) return;
+      $("#mut-clear").click();
+      Object.entries(JSON.parse(a.dataset.mut)).forEach(([field, value]) => snvTable.setHeaderFilterValue(field, value));
+    });
     $("#mut-clear").addEventListener("click", () => {
       sharedOnly = differOnly = codingOnly = false; [sb, db, cb].forEach(b => b && b.setAttribute("aria-pressed", "false"));
       snvTable.clearHeaderFilter(); applyFilter();
@@ -1248,7 +1260,7 @@ html.present .cn{font-size:13.5px}
     // Summary rows: aneuploid chromosomes always from TIDDIT (incl. Mito) when available
     const sumM = (() => { const keep = source; source = CN_CONTIG.length ? "tiddit" : "cnvkit"; const m = matrix(); source = keep; return m; })();
     const nAneu = sumM.chrs.filter((c, ci) => sumM.rows.some(r => r["c" + ci] && isChange(r["c" + ci].eff))).length;
-    sumRow(nAneu, pl(nAneu, "Aneuploid chromosome", "Aneuploid chromosomes"), "#cn-chr",
+    sumRow(nAneu, pl(nAneu, "Aneuploid chromosome", "Aneuploid chromosomes"), "#cn",
       "of " + sumM.chrs.length + " · " + sumM.label + " fold change < " + Math.pow(2, CN_T.loss).toFixed(2) + " or > " + Math.pow(2, CN_T.gain).toFixed(2));
 
     $$(".cn-src").forEach(b => {

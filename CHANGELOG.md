@@ -100,6 +100,13 @@
   (use the *Callers* column). Every file is unchanged and linked in *Files and read-level views*. On the 4-sample
   pilot the page shrinks from 1,038 KB to 1,014 KB (*ad hoc*).
 
+- **The Summary of the mutation report leads to the rows it counts (2026-11-25).** *Short variants* now shows the
+  PASS sites as its number ("399, PASS, of 459 called · 201 differ between samples" on the 4-sample pilot; the
+  number was the differing sites before), *SV found by both callers* and *Changed copy-number regions* follow. A
+  click on one of the three opens the *Mutations* table filtered to exactly those rows, after clearing any other
+  filter there. The *Copy number* section is headed *Chromosome copy number* (jump bar: *Chromosomes*), since the
+  whole-chromosome table is all it holds.
+
 - **The *Mutations* table is a file of the report: `mutation_reports/data/mutations_all.csv` (2026-11-25).** Every
   row of the table in genomic order, short variants, SVs and changed copy-number regions together, with the columns
   of the page's *CSV of this table* (class, type, position, size, gene, details, effect, impact, found in, the

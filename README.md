@@ -324,8 +324,8 @@ names the **run that produced the bundle** (run name, start time, pipeline versi
 the session id that `-resume` takes and, on a Seqera Platform run, the Seqera run id) and prints the
 **complete-output folder** (the run's resolved `outdir`, an `az://` URL on a cloud run) with a Copy button, so a
 viewer in Seqera or of a downloaded copy knows where everything else lives. The Summary table below it counts
-samples (with their QC verdicts: the thresholds are the hidden `report_qc_*` parameters), differing SNV / InDel
-sites, SV events, aneuploid chromosomes and changed copy-number regions, each a link to its section. The Mutations
+samples (with their QC verdicts: the thresholds are the hidden `report_qc_*` parameters), PASS short variants,
+SVs found by both callers, changed copy-number regions and aneuploid chromosomes. A mutation line opens the Mutations table on exactly the rows it counts. The Mutations
 table lists every PASS short variant (SNV / InDel, Class `Short variant`), every PASS structural variant (Class
 `SV`) and every changed copy-number region (Class `CNV`) in genomic order, each with its type (SNP, INS, DEL, SUB;
 DEL, DUP, INV, BND, INS; gain, loss, mixed), change or size, genes,
