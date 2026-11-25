@@ -100,6 +100,11 @@
   (use the *Callers* column). Every file is unchanged and linked in *Files and read-level views*. On the 4-sample
   pilot the page shrinks from 1,038 KB to 1,014 KB (*ad hoc*).
 
+- **The all-samples IGV page opens on every called site (2026-11-25).** `cohort_report.html` opened with its
+  *VCF_FILTER* column set to *PASS*; it now lists every site of the joint call, and *PASS* can be chosen in that
+  column. The index's *Mutations* table lists PASS sites only, so this page is where the sites that did not pass
+  are seen (459 called, 399 PASS on the 4-sample pilot).
+
 - **The Summary of the mutation report leads to the rows it counts (2026-11-25).** *Short variants* now shows the
   PASS sites as its number ("399, PASS, of 459 called · 201 differ between samples" on the 4-sample pilot; the
   number was the differing sites before), *SV found by both callers* and *Changed copy-number regions* follow. A
