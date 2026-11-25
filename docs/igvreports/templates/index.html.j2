@@ -919,9 +919,7 @@ html.present .cn{font-size:13.5px}
     const isDiff = d => d.differs !== false;
     let sharedOnly = false, differOnly = false, codingOnly = false, geneHitOnly = false;
     const nShort = SNV.filter(isShort).length, nSV = SNV.filter(isSV).length, nCNV = SNV.filter(isCNV).length;
-    $("#mut-lede").innerHTML = "<strong>" + fmt(nShort) + "</strong> short-variant PASS sites, <strong>" + fmt(nSV) + "</strong> PASS structural variants and <strong>" + fmt(nCNV) + "</strong> changed copy-number " + pl(nCNV, "region", "regions") +
-      (SNV_META.single ? "." : ", the strain background every sample shares against the reference included. <strong>" + fmt(SNV.filter(isShared).length) + "</strong> are found in two or more samples; " +
-      fmt(SNV.filter(isDiff).length) + " differ between samples.") + (SNV_META.hasAnn ? "" : " No SnpEff annotation in this run, so no gene columns.") +
+    $("#mut-lede").innerHTML = "<strong>" + fmt(nShort) + "</strong> short-variant PASS sites, <strong>" + fmt(nSV) + "</strong> PASS structural variants and <strong>" + fmt(nCNV) + "</strong> changed copy-number " + pl(nCNV, "region", "regions") + "." + (SNV_META.hasAnn ? "" : " No SnpEff annotation in this run, so no gene columns.") +
       " SV rows are an overview, not a final call set: verify loci against <code>vcf/manta/</code> and <code>vcf/tiddit/</code>." +
       (SNV_META.single ? "" : " <em>Found in</em> is weaker for SV rows than for short variants: a sample missing from an SV row can have the event with a call that did not pass that sample's filter.");
     // Summary: a line's number is the number of rows its click lists in this table

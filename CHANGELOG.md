@@ -138,6 +138,11 @@
   of a block). On the 4-sample pilot (*ad hoc*, `mutations_all.csv` against the Samples table) the median share
   of carrier calls is 48 to 81 % per sample, of non-carrier calls 5 to 16 %.
 
+- **A shorter sentence above the *Mutations* table (2026-11-25).** It gives the three counts (short-variant PASS
+  sites, PASS structural variants, changed copy-number regions) and the two remarks on SV rows. The clause on the
+  strain background and the totals of rows found in two or more samples and of rows that differ between samples
+  are gone: the toggles and the row count give them, and the Methods say that the background is listed.
+
 - **The row count and *Clear filters* of the *Mutations* table have their own line (2026-11-25).** They followed
   the toggles on one line, which four toggles fill on a laptop screen; they now sit under them, above the table.
 
