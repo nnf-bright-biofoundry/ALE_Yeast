@@ -148,6 +148,12 @@
   end's being in the mate record, which the merge does not keep. Positions, genes and impact are unchanged, as is
   every VCF. Found by the user on the preview.
 
+- **Text in the *Mutations* table can be selected and copied (2026-11-25).** Any click opened or closed the row,
+  the release of a drag over text and a double-click on a word included, and the redraw dropped the selection. A
+  click that selects text no longer toggles the row; a single click still does, after a fifth of a second. An
+  opened row has a *Copy locus* button that copies the position as tools take it (`I:25519-27092`; both positions
+  of a breakend).
+
 - **A shorter sentence above the *Mutations* table (2026-11-25).** It gives the three counts (short-variant PASS
   sites, PASS structural variants, changed copy-number regions) and the two remarks on SV rows. The clause on the
   strain background and the totals of rows found in two or more samples and of rows that differ between samples

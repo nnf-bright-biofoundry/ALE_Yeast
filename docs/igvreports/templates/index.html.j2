@@ -164,7 +164,7 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .tabulator .tabulator-placeholder .tabulator-placeholder-contents{color:var(--muted);font-weight:400;font-size:13px}
 @media (hover:hover) and (pointer:fine){
   .tabulator .tabulator-row.tabulator-selectable:hover,.tabulator .tabulator-row:hover{background:var(--hover);cursor:default}
-  #snv-table .tabulator-row{cursor:pointer}
+  #snv-table .tabulator-row{cursor:pointer} #snv-table .loc-copy{user-select:none}
 }
 .tabulator-tooltip{font:12px var(--mono);background:#fff;color:var(--ink);border:1px solid var(--ink);border-radius:0;box-shadow:none;padding:4px 8px}
 
@@ -1090,7 +1090,11 @@ html.present .cn{font-size:13.5px}
         "<div>A thick vertical line is the end of the chromosome.</div>" +
         "<div><b>Resolution:</b> at 5 kb bins a region needs a change of about 10 to 20 kb or more, and its ends are good to about 5 kb. Shorter changes are in the All bins CSV only. The mitochondrial contig is never a CNV row (see Chromosome copy number).</div></div></div>";
     }
-    const detailHtml = d => isCNV(d) ? cnvDetail(d) : isSV(d) ? svDetail(d) : shortDetail(d);
+    // the locus as tools take it: no thousands separators, a range as chr:start-end, a breakend as its two positions
+    const locusPlain = d => d.chrom + ":" + d.pos + (!hasRange(d) ? "" : isSV(d) && d.mut_type === "BND" ? " " + d.chrom2 + ":" + d.end : "-" + d.end);
+    const locusCopy = d => '<button class="copy-btn loc-copy" type="button" data-copy="' + esc(locusPlain(d)) + '" title="Copy ' + esc(locusPlain(d)) + '">Copy locus</button>';
+    // the button goes at the end of the detail's first line (its .meta, which holds spans only)
+    const detailHtml = d => (isCNV(d) ? cnvDetail(d) : isSV(d) ? svDetail(d) : shortDetail(d)).replace("</div>", locusCopy(d) + "</div>");
 
     // class-only fields (alleles, HGVS, per-sample GT / AD / DP; SV breakpoint, merge, support) are in the row
     // detail on the page and are columns of the CSV export (mutationsCsv below), not of this table
@@ -1166,11 +1170,25 @@ html.present .cn{font-size:13.5px}
       const holder = $("#snv-table .tabulator-tableholder"), setW = () => $("#snv-table").style.setProperty("--mut-w", holder.clientWidth + "px");
       setW(); new ResizeObserver(setW).observe(holder);
     });
+    // A click opens or closes the row, but not when it selects text: the mouse-up of a drag over text and the two clicks
+    // of a double-click (which selects a word) are clicks too, and redrawing the row would drop the selection. The short
+    // wait is what tells a single click from the first of two.
+    let rowClickTimer = null;
     snvTable.on("rowClick", (e, row) => {
       if (e.target.closest("a, .snv-detail")) return;
-      const k = key(row.getData()); open.has(k) ? open.delete(k) : open.add(k);
-      row.reformat(); row.normalizeHeight();
-      if (snvAuto) snvTable.redraw(true);
+      clearTimeout(rowClickTimer);
+      if (e.detail > 1 || String(getSelection()).length) return;
+      rowClickTimer = setTimeout(() => {
+        const k = key(row.getData()); open.has(k) ? open.delete(k) : open.add(k);
+        row.reformat(); row.normalizeHeight();
+        if (snvAuto) snvTable.redraw(true);
+      }, 220);
+    });
+    $("#snv-table").addEventListener("click", e => {
+      const b = e.target.closest(".loc-copy"); if (!b) return;
+      const t = b.dataset.copy;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy locus"; }, 1500); },
+        () => { b.textContent = t; const r = document.createRange(); r.selectNodeContents(b); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });   // no clipboard (a sandboxed preview): show the text, selected
     });
     const applyFilter = () => {
       const f = [];
