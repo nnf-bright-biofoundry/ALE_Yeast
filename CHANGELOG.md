@@ -122,6 +122,13 @@
   one new name in the contract test's snapshot. On the 4-sample pilot (*ad hoc*) the file is identical to the CSV
   the page wrote: 458 rows, 111 KB.
 
+- **The *Mutations* toggles: new order, two new names; a narrower *Gene* column (2026-11-25).** The buttons read
+  *Gene hit in 2+ samples*, *Shared by 2+ samples* (was *Shared by 2+*), *Changes a protein or gene copy number*
+  (was *Protein-changing or CNV*: a CNV row is kept only when it covers a gene, which the old name did not say) and
+  *Differ between samples*. What each keeps is unchanged. The frozen *Gene* column opens 130 px wide instead of
+  200, so that more of the table scrolls on a laptop screen; it can still be dragged wider, and the full gene
+  list of an SV or CNV row is in its hover text and its opened row.
+
 - **A *Gene hit in 2+ samples* toggle in the *Mutations* table (2026-11-25).** It lists the rows of the genes
   that samples changed in different ways: short variants of any effect and SVs that hit one gene, not found in
   every sample, where the gene has two or more such rows carried by different sets of samples. With

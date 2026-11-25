@@ -274,15 +274,17 @@ html.present .cn{font-size:13.5px}
   <p class="lede" id="mut-lede"></p>
   <div class="toolbar">
     <div class="seg" style="align-items:center">
+      {%- if snv_ann and not snv_single %}
+      <button class="btn" id="mut-genehit" aria-pressed="false" title="Genes changed in different ways in different samples. Counted: short variants (under the gene of their Gene cell, so an upstream variant counts for the gene it is next to) and SVs that hit one gene, not found in every sample. A gene is kept when it has two or more such rows carried by different sets of samples. Each sample is taken as its own lineage; CNV rows and SVs over several genes are not counted. Combine with Changes a protein or gene copy number to keep the protein-changing rows">Gene hit in 2+ samples</button>
+      {%- endif %}
       {%- if not snv_single %}
-      <button class="btn" id="mut-shared" aria-pressed="false" title="Found in two or more samples">Shared by 2+</button>
-      <button class="btn" id="mut-differ" aria-pressed="false" title="Found in at least one sample and not found in at least one other. A sample with no reads at a short-variant site counts as neither">Differ between samples</button>
+      <button class="btn" id="mut-shared" aria-pressed="false" title="Found in two or more samples">Shared by 2+ samples</button>
       {%- endif %}
       {%- if snv_ann %}
-      <button class="btn" id="mut-coding" aria-pressed="false" title="Change a protein (HIGH or MODERATE impact), or change the copy number of a gene (a CNV row over at least one gene)">Protein-changing or CNV</button>
+      <button class="btn" id="mut-coding" aria-pressed="false" title="Change a protein (HIGH or MODERATE impact), or change the copy number of a gene (a CNV row over at least one gene)">Changes a protein or gene copy number</button>
       {%- endif %}
-      {%- if snv_ann and not snv_single %}
-      <button class="btn" id="mut-genehit" aria-pressed="false" title="Genes changed in different ways in different samples. Counted: short variants (under the gene of their Gene cell, so an upstream variant counts for the gene it is next to) and SVs that hit one gene, not found in every sample. A gene is kept when it has two or more such rows carried by different sets of samples. Each sample is taken as its own lineage; CNV rows and SVs over several genes are not counted. Combine with Protein-changing or CNV to keep the protein-changing rows">Gene hit in 2+ samples</button>
+      {%- if not snv_single %}
+      <button class="btn" id="mut-differ" aria-pressed="false" title="Found in at least one sample and not found in at least one other. A sample with no reads at a short-variant site counts as neither">Differ between samples</button>
       {%- endif %}
       <span class="row-count" id="mut-count" title="Rows listed after the buttons and the filters under the column names"></span>
       <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons and empty every column filter; the sort stays">Clear filters</button>
@@ -472,15 +474,15 @@ html.present .cn{font-size:13.5px}
         row per ALT allele), every PASS site. <em>SV</em> rows are the PASS view of the cohort SV merge
         (<code>data/sv_cohort_merged_union_pass.vcf.gz</code>, one row per merged event). <em>Found in</em> counts the samples that carry a row: for a short variant, carriers among the samples with
         reads at the site; for an SV, the samples where Manta or TIDDIT found it. The table lists every row, the strain
-        background every sample shares against the reference included; <em>Shared by 2+</em> keeps the rows found in two or
+        background every sample shares against the reference included; <em>Shared by 2+ samples</em> keeps the rows found in two or
         more samples, and <em>Differ between samples</em> the rows found in at least one sample and not found in at least one other
-        (a sample with no reads at a short-variant site counts as neither). With SnpEff annotation, <em>Protein-changing or CNV</em> keeps the rows of HIGH or MODERATE impact (a short
+        (a sample with no reads at a short-variant site counts as neither). With SnpEff annotation, <em>Changes a protein or gene copy number</em> keeps the rows of HIGH or MODERATE impact (a short
         variant: the first ANN entry for the row's allele; an SV: the highest impact over the genes it hits) and the CNV rows that cover at least one gene, and combines
         with the other two. <em>Gene hit in 2+ samples</em> (with SnpEff annotation and two or more samples) keeps the rows of the genes
         that samples changed in different ways: it counts the short variants of any effect (under the gene of their <em>Gene</em> cell, so an upstream variant counts for the gene it is next to) and the SVs that hit one gene,
         leaves out the rows every sample carries, and keeps a gene that has two or more such rows carried by different sets of samples.
         The report does not know which samples belong to one lineage or which one is the parent, so each sample counts as a lineage:
-        a parent's own mutations and two clones of one lineage can make a gene appear here. CNV rows and SVs over several genes are not counted. Together with <em>Protein-changing or CNV</em> it lists the protein-changing rows of those genes.
+        a parent's own mutations and two clones of one lineage can make a gene appear here. CNV rows and SVs over several genes are not counted. Together with <em>Changes a protein or gene copy number</em> it lists the protein-changing rows of those genes.
         With one sample in the run every PASS site it carries is kept. Without SnpEff the table has no gene
         columns. Rows are in genomic order (contig, then position); no row is left out, whatever the number.
         An SV's <em>Gene</em> cell lists the genes it hits (SnpEff's upstream, downstream and intergenic entries are not
@@ -1103,7 +1105,7 @@ html.present .cn{font-size:13.5px}
         headerFilter: "list", headerFilterPlaceholder: "contig or text", headerFilterFunc: locusFilter,
         headerFilterParams: { values: MUT_CONTIGS, autocomplete: true, freetext: true, allowEmpty: true, listOnEmpty: true, clearable: true },
         headerTooltip: "Pick a contig to keep every row with an end on it (a breakend is kept under both of its contigs), or type any part of a locus" },
-      { frozen: true, title: "Gene", field: "gene", width: 200, headerFilter: "input", cssClass: "gene",
+      { frozen: true, title: "Gene", field: "gene", width: 130, headerFilter: "input", cssClass: "gene",
         headerFilterFunc: (t, v, d) => (hasRange(d) ? (d.genes || []).join(" ") : (d.gene || "")).toLowerCase().includes(String(t).toLowerCase()),
         formatter: c => esc(geneText(c.getRow().getData())),
         tooltip: (e, c) => { const d = c.getRow().getData(); return isCNV(d) ? ((d.genes || []).length ? d.genes.length + " " + pl(d.genes.length, "gene", "genes") + " overlap the region; its ends are bin edges" : "") : isSV(d) && (d.genes || []).length ? d.genes.length + " " + pl(d.genes.length, "gene", "genes") + ((d.genes_cut || []).length && d.genes.length > 1 ? "; [ ] = the event starts or ends inside it (reported breakpoint; " + (d.precision || "") + ")" : "") : ""; } },
