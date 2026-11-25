@@ -27,6 +27,14 @@ because it also holds substitutions (`SUB`, several bases replaced), which are n
 variants". A short deletion and an SV deletion near 50 bp can name the same event in two rows; not merged, to be
 counted on the pilot.
 
+**Callers** (decided 2026-11-25). One row-level column for SV rows, not caller choices in each sample's filter:
+the question asked is "which SV rows have two callers behind them", and on the pilot the row-level and the
+per-sample answer are the same (5 two-caller rows, both callers in the same sample in each; no row with Manta in
+one sample and TIDDIT in another). The other classes have one caller each; the column names it (`HaplotypeCaller`, `CNVKit`) rather than staying
+empty, so that a reader need not know which tool is behind a Class (user, 2026-11-25).
+A toolbar toggle was the alternative: no width, but one more button and no "Manta only". With this column the
+separate *Structural variants* section has no filter of its own left.
+
 **Columns that stay when scrolling** (decided 2026-11-25). The sample columns make the table wider than the page
 from four samples on. Class, Type, Locus and Gene are frozen, with Gene moved in front of Change (frozen columns
 must be the leftmost; freezing Change too would leave room for fewer than three sample columns on the pilot page).

@@ -1055,6 +1055,11 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     // detail on the page and are columns of the CSV export (mutationsCsv below), not of this table
     // the columns that say which row it is stay in place while the sample columns scroll under them; a style rule
     // lets them scroll again in a narrow window, where they would leave no room
+    // the caller(s) behind a row: one per class, except an SV row, which names those of its merged record over all
+    // samples (SVDB origin), as the cells name them
+    const callerNames = { manta: "Manta", tiddit: "TIDDIT" };
+    SNV.forEach(d => { d.callers = isCNV(d) ? "CNVKit" : !isSV(d) ? "HaplotypeCaller" : (d.merged_from || "").split("+").map(x => callerNames[x.trim()] || x.trim()).filter(Boolean).join(" + "); });
+    const MUT_CALLERS = [...new Set(SNV.map(d => d.callers).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const cols = [
       { frozen: true, title: "", field: "_caret", width: 28, headerSort: false, hozAlign: "center", download: false,
         formatter: c => '<span class="caret">' + (open.has(key(c.getRow().getData())) ? "▼" : "▶") + "</span>" },
@@ -1085,6 +1090,8 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       { title: "Found in", field: "found_n", width: 100, hozAlign: "center", sorter: "number", headerFilter: "list", headerFilterParams: { valuesLookup: true },
         formatter: c => { const d = c.getRow().getData(); return '<span class="mono">' + d.found_n + " / " + d.found_of + "</span>"; },
         tooltip: (e, c) => { const d = c.getRow().getData(); return isCNV(d) ? "samples called a " + (d.mut_type === "mixed" ? "gain or a loss" : d.mut_type) + " over the region" : isSV(d) ? "samples where a caller found it" : "carriers among the " + d.found_of + " samples with reads at the site"; } },
+      { title: "Callers", field: "callers", width: 134, headerFilter: "list", headerFilterParams: { values: MUT_CALLERS, clearable: true },
+        tooltip: (e, c) => isSV(c.getRow().getData()) && c.getValue() ? "the SV caller(s) behind this row, over all samples; each sample's cell names its own" : "" },
     ];
     // a sample's state in a row, the same reading as its cell and as Found in: found / not found, and for a
     // short variant "no reads", which is neither

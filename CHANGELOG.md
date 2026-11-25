@@ -77,6 +77,12 @@
   mutation report (`docs/dev-practices/merged_mutation_table.md`). The contract test pins the number of records and
   of records with `ANN` per view.
 
+- **A *Callers* column in the *Mutations* table (2026-11-25).** Every row names what called it. An SV row says
+  which caller(s) found it, over all samples: *Manta*, *TIDDIT* or *Manta + TIDDIT*, with a list filter, so "the SV
+  rows both callers found" is one click. Short-variant rows read *HaplotypeCaller*, CNV rows *CNVKit*. On the 4-sample pilot: 31 TIDDIT, 17 Manta, 5 both (in all 5
+  the two callers agree in the same sample). The value was already in the row detail ("merged from") and in the
+  CSV (`sv_merged_from`).
+
 - **The *Mutations* table keeps Class, Type, Locus and Gene in place when scrolled sideways (2026-11-25).** With
   one column per sample the table is wider than the page (2,273 px in a 1,101 px view on the 4-sample pilot), and
   scrolling to the samples lost the columns that say which row it is. *Gene* moves in front of *Change* so that it
