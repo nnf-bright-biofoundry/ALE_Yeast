@@ -130,6 +130,14 @@
   list of an SV or CNV row is in its hover text and its opened row. The frozen *Locus* column is narrower as well
   (136 px minimum instead of 190): a range is written on two lines, start then end, as a breakend already was.
 
+- **A short variant's opened row shows its depth against the sample's coverage (2026-11-25).** New column *Depth
+  vs sample* after DP: the site's DP as a share of the sample's median coverage ("31% of 85×"), amber for a sample
+  that carries the variant when it is under 30 % (few reads behind the call) or over 200 % (a repeat or an
+  amplified region). A line under the table says that DP counts only the reads HaplotypeCaller kept, so values
+  well below 100 % are normal, and that a sample without the variant reads lower still (its DP is the lowest depth
+  of a block). On the 4-sample pilot (*ad hoc*, `mutations_all.csv` against the Samples table) the median share
+  of carrier calls is 48 to 81 % per sample, of non-carrier calls 5 to 16 %.
+
 - **The row count and *Clear filters* of the *Mutations* table have their own line (2026-11-25).** They followed
   the toggles on one line, which four toggles fill on a laptop screen; they now sit under them, above the table.
 
