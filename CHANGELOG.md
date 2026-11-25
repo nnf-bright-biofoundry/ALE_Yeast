@@ -77,6 +77,14 @@
   mutation report (`docs/dev-practices/merged_mutation_table.md`). The contract test pins the number of records and
   of records with `ANN` per view.
 
+- **A filter on each sample column of the *Mutations* table (2026-11-25).** Under a sample's name, a list with
+  *found*, *not found* and *no reads* keeps the rows where that sample is in that state, for the three classes alike:
+  carrier (short variant), found by a caller (SV), called gain or loss (CNV). The filters of several samples combine,
+  so "found in this clone and not found in that sample" is two clicks, and no sample has to be declared the parent.
+  A short variant with no reads in a sample is *no reads*, not *not found*. *CSV, rows shown* follows the filters as
+  before. On the 4-sample pilot, *found* in CBR110-15-R3a keeps 243 of the 458 rows; with *not found* in NODRUG-GM2,
+  34 (30 short variants, 1 SV, 3 CNV); with *no reads* in NODRUG-GM2 instead, 4.
+
 - **A contig filter on the *Mutations* table's Locus column (2026-11-23).** The filter under *Locus* is a list of
   the contigs that have rows, in reference order, and can still be typed into. Picking or typing a contig name
   keeps every row with an end on that contig: a breakend between two contigs is kept under both, where the table's

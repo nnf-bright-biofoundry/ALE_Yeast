@@ -300,6 +300,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     <span class="k"><span class="mono">[ADH1]</span>SV starts or ends inside this gene (reported breakpoint)</span>
     <span class="k"><span class="multi-mark">‡</span>multi-allelic site, one row per allele</span>
     <span class="k"><span class="vaf-none">no reads</span>no informative reads there; neither carrier nor reference</span>
+    <span>Filter under a sample's name: <em>found</em>, <em>not found</em> or <em>no reads</em>; the filters of several samples combine.</span>
     <span>Hover a cell for detail; click a row for every sample. Up- and downstream: within 5 kb of a gene (SnpEff's window); intergenic: no gene that close</span>
   </p>
 </section>
@@ -1079,7 +1080,17 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         formatter: c => { const d = c.getRow().getData(); return '<span class="mono">' + d.found_n + " / " + d.found_of + "</span>"; },
         tooltip: (e, c) => { const d = c.getRow().getData(); return isCNV(d) ? "samples called a " + (d.mut_type === "mixed" ? "gain or a loss" : d.mut_type) + " over the region" : isSV(d) ? "samples where a caller found it" : "carriers among the " + d.found_of + " samples with reads at the site"; } },
     ];
-    SAMPLES.forEach(s => cols.push({ title: th(nb(s), "VAF · depth / SV caller / CN fold change"), titleFormatter: "html", field: s + "_vaf", hozAlign: "center", sorter: "number", minWidth: 130, formatter: sampleCell, tooltip: sampleTip }));
+    // a sample's state in a row, the same reading as its cell and as Found in: found / not found, and for a
+    // short variant "no reads", which is neither
+    const sampleState = (d, s) => {
+      if (isCNV(d)) return d[s + "_cn_call"] && d[s + "_cn_call"] !== "none" ? "found" : "not found";
+      if (isSV(d)) return d[s + "_sv"] && d[s + "_sv"] !== "-" ? "found" : "not found";
+      if (/^[0,]*$/.test(d[s + "_ad"] || "")) return "no reads";
+      return /[1-9]/.test(d[s + "_gt"] || "") ? "found" : "not found";
+    };
+    SAMPLES.forEach(s => cols.push({ title: th(nb(s), "VAF · depth / SV caller / CN fold change"), titleFormatter: "html", field: s + "_vaf", hozAlign: "center", sorter: "number", minWidth: 130, formatter: sampleCell, tooltip: sampleTip,
+      headerFilter: "list", headerFilterPlaceholder: "any", headerFilterParams: { values: ["found", "not found", "no reads"], clearable: true },
+      headerFilterFunc: (t, v, d) => sampleState(d, s) === t }));
     if (!SNV_META.hasAnn) ["gene", "details", "impact"].forEach(f => cols.splice(cols.findIndex(c => c.field === f), 1));
 
     const snvAuto = !sized(SNV.length).height;

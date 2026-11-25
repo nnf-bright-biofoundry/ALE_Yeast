@@ -186,6 +186,10 @@ does not (per-caller support, the union / PASS choice) and move it into the row 
   built that day.
 - **"Present in a sample"** per class, for the filter "only mutations in selected samples" (with the table controls):
   SNV non-reference genotype with reads; SV any caller; CNV beyond the fold-change threshold. To confirm there.
+  **Closed 2026-11-25:** built as a list filter on each sample column (*found* / *not found* / *no reads*), the
+  same reading as *Found in*. No "selected samples" control and no parent: a run does not always have a parent,
+  and the page cannot know which sample it is (user, 2026-11-25), so the reader sets the columns. Not covered, by
+  choice: "found in A or B" (the filters combine with "and"; the CSV in Excel or Python does the rest).
 - **A Methods sentence on the changed-window rows** (bin-level, small fold changes near 1 are often noise): reviewed
   once the copy-number event is settled, not before (user, 2026-11-17).
 - **Page size:** measured 2026-11-20 on the pilot: 958 KB before step 3, 1,074 KB with the 53 SV rows (most of it
