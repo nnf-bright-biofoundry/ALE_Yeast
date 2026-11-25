@@ -155,6 +155,10 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .tabulator .tabulator-row .tabulator-cell{border-right:0;padding:7px 10px}
 .tabulator .tabulator-row .tabulator-cell.tabulator-frozen{background:inherit}
 .tabulator .tabulator-row .tabulator-frozen.tabulator-frozen-left{border-right:1px solid var(--rule)}
+@media (max-width:899px){
+  #snv-table .tabulator-frozen{position:relative!important;left:auto!important}
+  #snv-table .tabulator-frozen.tabulator-frozen-left{border-right:0}
+}
 .tabulator .tabulator-cell.mono{font-family:var(--mono);font-size:12.5px}
 .tabulator .tabulator-cell.cn-col{padding:2px 1.5px}
 .tabulator .tabulator-cell.strip-col{padding:4px 10px}
@@ -1049,15 +1053,17 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
 
     // class-only fields (alleles, HGVS, per-sample GT / AD / DP; SV breakpoint, merge, support) are in the row
     // detail on the page and are columns of the CSV export (mutationsCsv below), not of this table
+    // the columns that say which row it is stay in place while the sample columns scroll under them; a style rule
+    // lets them scroll again in a narrow window, where they would leave no room
     const cols = [
-      { title: "", field: "_caret", width: 28, headerSort: false, hozAlign: "center", download: false,
+      { frozen: true, title: "", field: "_caret", width: 28, headerSort: false, hozAlign: "center", download: false,
         formatter: c => '<span class="caret">' + (open.has(key(c.getRow().getData())) ? "▼" : "▶") + "</span>" },
-      { title: "Class", field: "cls", width: 126, headerFilter: "list", headerFilterParams: { valuesLookup: true },
+      { frozen: true, title: "Class", field: "cls", width: 126, headerFilter: "list", headerFilterParams: { valuesLookup: true },
         tooltip: (e, c) => isCNV(c.getRow().getData()) ? "Changed copy-number region: CNVKit segments, read depth" : isSV(c.getRow().getData()) ? "Structural variant: Manta + TIDDIT, merged with SVDB" : "GATK HaplotypeCaller: SNPs, insertions, deletions and substitutions of a few bases",
         formatter: c => '<span class="cls cls-' + (isCNV(c.getRow().getData()) ? "cnv" : isSV(c.getRow().getData()) ? "sv" : "short") + '">' + esc(c.getValue()) + "</span>" },
-      { title: "Type", field: "mut_type", width: 84, headerFilter: "list", headerFilterParams: { valuesLookup: true }, tooltip: changeText,
+      { frozen: true, title: "Type", field: "mut_type", width: 84, headerFilter: "list", headerFilterParams: { valuesLookup: true }, tooltip: changeText,
         formatter: c => { const v = c.getValue(); return v ? '<span class="mut-type mut-' + esc(v) + '">' + esc(v) + "</span>" : ""; } },
-      { title: "Locus", field: "pos", minWidth: 190, cssClass: "mono",
+      { frozen: true, title: "Locus", field: "pos", minWidth: 190, cssClass: "mono",
         sorter: (a, b, ar, br) => (chrIdx(ar.getData().chrom) - chrIdx(br.getData().chrom)) || a - b,
         tooltip: (e, c) => locusText(c.getRow().getData()),
         formatter: c => { const d = c.getRow().getData();   // a breakend on two lines; the filter and the hover use the full text
@@ -1066,12 +1072,12 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         headerFilter: "list", headerFilterPlaceholder: "contig or text", headerFilterFunc: locusFilter,
         headerFilterParams: { values: MUT_CONTIGS, autocomplete: true, freetext: true, allowEmpty: true, listOnEmpty: true, clearable: true },
         headerTooltip: "Pick a contig to keep every row with an end on it (a breakend is kept under both of its contigs), or type any part of a locus" },
-      { title: "Change", field: "seq_change", width: 110, cssClass: "mono", tooltip: changeText, headerFilter: "input",
-        formatter: c => { const d = c.getRow().getData(); return hasRange(d) ? esc(d.seq_change || "") : (d.orig_alt ? '<span class="multi-mark">‡</span> ' : "") + esc(d.seq_change || (shortAllele(d.ref) + " › " + shortAllele(d.alt))); } },
-      { title: "Gene", field: "gene", width: 200, headerFilter: "input", cssClass: "gene",
+      { frozen: true, title: "Gene", field: "gene", width: 200, headerFilter: "input", cssClass: "gene",
         headerFilterFunc: (t, v, d) => (hasRange(d) ? (d.genes || []).join(" ") : (d.gene || "")).toLowerCase().includes(String(t).toLowerCase()),
         formatter: c => esc(geneText(c.getRow().getData())),
         tooltip: (e, c) => { const d = c.getRow().getData(); return isCNV(d) ? ((d.genes || []).length ? d.genes.length + " " + pl(d.genes.length, "gene", "genes") + " overlap the region; its ends are bin edges" : "") : isSV(d) && (d.genes || []).length ? d.genes.length + " " + pl(d.genes.length, "gene", "genes") + ((d.genes_cut || []).length && d.genes.length > 1 ? "; [ ] = the event starts or ends inside it (reported breakpoint; " + (d.precision || "") + ")" : "") : ""; } },
+      { title: "Change", field: "seq_change", width: 110, cssClass: "mono", tooltip: changeText, headerFilter: "input",
+        formatter: c => { const d = c.getRow().getData(); return hasRange(d) ? esc(d.seq_change || "") : (d.orig_alt ? '<span class="multi-mark">‡</span> ' : "") + esc(d.seq_change || (shortAllele(d.ref) + " › " + shortAllele(d.alt))); } },
       { title: "Details", field: "details", width: 230, headerFilter: "input", tooltip: true,
         formatter: c => { const d = c.getRow().getData(); return esc(c.getValue() || [(d.effect || "").replace(/ variant$/, ""), d.hgvs_p].filter(Boolean).join(" · ")); } },
       { title: "Impact", field: "impact", width: 100, headerFilter: "list", headerFilterParams: { valuesLookup: true }, tooltip: (e, c) => c.getValue() === "n/a" ? "Not graded: copy number is not annotated by SnpEff, and a region over several genes does not say which gene matters" : "",

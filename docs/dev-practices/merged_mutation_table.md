@@ -27,6 +27,12 @@ because it also holds substitutions (`SUB`, several bases replaced), which are n
 variants". A short deletion and an SV deletion near 50 bp can name the same event in two rows; not merged, to be
 counted on the pilot.
 
+**Columns that stay when scrolling** (decided 2026-11-25). The sample columns make the table wider than the page
+from four samples on. Class, Type, Locus and Gene are frozen, with Gene moved in front of Change (frozen columns
+must be the leftmost; freezing Change too would leave room for fewer than three sample columns on the pilot page).
+Nothing is frozen in a window under 900 px. A tick list to hide sample columns was considered the same day and not
+built: it answers a cohort of 20 or more samples, which has not been looked at yet.
+
 **Locus and the chromosome** (decided 2026-11-23). No separate chromosome column on the page: it would repeat Locus,
 and one column cannot hold both contigs of a breakend. Built: the filter under Locus is a list of the contigs with
 rows that still takes free text; a contig name keeps the rows with either end on it, so a breakend is found from

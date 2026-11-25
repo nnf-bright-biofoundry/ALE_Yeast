@@ -77,6 +77,12 @@
   mutation report (`docs/dev-practices/merged_mutation_table.md`). The contract test pins the number of records and
   of records with `ANN` per view.
 
+- **The *Mutations* table keeps Class, Type, Locus and Gene in place when scrolled sideways (2026-11-25).** With
+  one column per sample the table is wider than the page (2,273 px in a 1,101 px view on the 4-sample pilot), and
+  scrolling to the samples lost the columns that say which row it is. *Gene* moves in front of *Change* so that it
+  can be one of the columns that stay (they have to be the leftmost ones). In a window narrower than 900 px nothing
+  is frozen, since the fixed part would leave no room to scroll; the page follows the window as it is resized. The CSV export's columns are unchanged.
+
 - **A filter on each sample column of the *Mutations* table (2026-11-25).** Under a sample's name, a list with
   *found*, *not found* and *no reads* keeps the rows where that sample is in that state, for the three classes alike:
   carrier (short variant), found by a caller (SV), called gain or loss (CNV). The filters of several samples combine,
