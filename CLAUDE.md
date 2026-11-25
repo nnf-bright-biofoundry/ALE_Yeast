@@ -282,6 +282,15 @@ non-obvious rules, each learned by running it — full detail in the same doc:
   `docs/benchmarking/ottilie_xenobiotic_ale/01_data_retrieval/release/generate_test_data.sh`; on a fresh machine
   fetch from the public blob (no creds) with `download_test_data.sh`. Full lineage/prep:
   [`docs/benchmarking/ottilie_xenobiotic_ale/DATA_PROVENANCE.md`](docs/benchmarking/ottilie_xenobiotic_ale/DATA_PROVENANCE.md).
+- **Which dataset answers which question** (written down 2026-11-25): the **2-sample test set** answers "does the
+  code run and give the same output" (the contract test, CI, an install check) and nothing about quality: it is a
+  read subsample on five contigs with 5 truth events, so never judge a caller, a filter or a threshold on it. The
+  **4-sample full-depth pilot** (43 published truth events, all chromosomes, depth as sequenced) is where a caller,
+  filter or threshold is judged and where the report is reviewed on real data; a pilot run is evidence, not
+  validation (it has no snapshot). More samples than four: Tier 2 (86 samples, archived), nothing staged for a
+  large-cohort layout check. More reads do not make a filter review unnecessary: the weak PASS calls behind the
+  open HaplotypeCaller filter review were found on the full-depth pilot. Table:
+  [`docs/benchmarking/ottilie_xenobiotic_ale/README.md` → *Which dataset for which question*](docs/benchmarking/ottilie_xenobiotic_ale/README.md#which-dataset-for-which-question).
 - **Launchers**: `bin/test_ottilie.sh` (minimal 2-sample test) · `bin/test_ottilie_blob.sh` (same test, `ottilie_test_ci` profile — inputs streamed from the public blob, **no local `data/ottilie/`** and, since 2026-11-11, no pre-launch step: the reference is the one test GenBank, a single file; a pre-built `snpeff_cache` is a directory and cannot come from an https URL, which is why the script untarred `snpeff_cache.tar.gz` before) · `docs/benchmarking/ottilie_xenobiotic_ale/03_pipeline/run_ottilie_pilot.sh` (full-depth **4-sample** run, same S288C data). The 2-sample test set is a **contig subset and a read subsample** of 2 of the pilot's 4 libraries (same S288C data), cut by `generate_test_data.sh` from the SRA FASTQs. Both use `-profile azureD4as,docker`.
 - **Resources config**: [`conf/azured4as.config`](conf/azured4as.config) (the `azureD4as` local-VM profile;
   use `-profile azureD4as`, no `-c` needed). See [`docs/dev-practices/compute_resources.md`](docs/dev-practices/compute_resources.md).

@@ -19,6 +19,28 @@ profile); the **4-sample full-depth pilot** is staged on Azure (`az://aletest/ot
 the near-term target for cloud-scale runs. Tier 2 is pushed out accordingly and may be retired —
 its retrieval/selection scripts below remain functional but are not on the active path.
 
+### Which dataset for which question
+
+| Question | Dataset | Why |
+|---|---|---|
+| Does the code run, and does it give the same output as before? | 2-sample test set (`ottilie_test`, the e2e contract test, CI) | small (267 MB), public, snapshot-pinned |
+| Is a caller, a filter or a threshold good? Does a change gain or lose real mutations? | 4-sample pilot (Tier 1) | full depth, all chromosomes, 43 published truth events (`pilot_truth_set.csv`) |
+| Does the mutation report read well on real data? | 4-sample pilot | a parent and three evolved clones, the engineered strain background included |
+| The same on more samples, or with a larger truth set | Tier 2 (86 samples) | archived; results in `04_validate/tier2_results/` |
+| Does the report scale to a large cohort (20 or more samples)? | none staged | open; Tier 2 would have to be restored |
+
+Two rules that follow:
+
+- **Never judge sensitivity, a filter or a threshold on the test set.** It is a read subsample (0.67 of the pairs)
+  on five contigs with 5 truth events (4 SNVs and the chromosome I duplication). It is cut to keep those 5 events
+  callable and the run short, not to represent a real run.
+- **A pilot run is evidence, not validation.** It has no snapshot and cannot fail; a change that can move outputs
+  is validated by the contract test on the test set, and its value is shown on the pilot. Deeper data does not
+  remove the need to review a filter: coverage is uneven at any average depth, and the weak PASS calls that opened
+  the HaplotypeCaller filter review were found on the full-depth pilot.
+
+Where the files of the two sets live and how to tell them apart: [`blob_layout.md`](blob_layout.md).
+
 ## Quick Start
 
 ```bash
