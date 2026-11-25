@@ -845,3 +845,68 @@ on an exact span, `.fai` order. Neither the test set nor the pilot has a `mixed`
 **Not changed:** the two segment files, the cut-off rule, the CSV's columns and name, the *All bins CSV*, the
 *Whole chromosomes* table. The per-sample stretches of step 2 are not published; whether they are the unit
 to register in a database is left to the registration work (user, 2026-11-23).
+
+### 5.11 Bins of 500 and 100 bp (measured 2026-11-25; the choice of one bin size is open)
+
+**Why.** ALEdb's copy-number view is said to use 100 bp bins (the user, 2026-11-25; which caller ALEdb runs
+today was not checked, *assumed* to differ from CNVKit, the older ALE pipeline used CNVnator). The question:
+what do CNVKit and the report's region rule give at that size, and is there one fixed bin size that serves
+every experiment. The user prefers one fixed size over a size picked from depth.
+
+**Runs.** [`bin_size_test.sh`](cn_event_definition/bin_size_test.sh) on the 4-sample pilot outdir
+(`output_ottilie_pilot_2026-09-09`, CRAMs of trimmed reads, median coverage 43 to 163x) at 5,000, 1,000, 500 and
+100 bp, 27 min on the 4-vCPU dev VM; scored by [`score_bin_sizes.py`](cn_event_definition/score_bin_sizes.py).
+Outputs: `bin_sizes_pilot_2026-09-09_run_2026-11-25.txt` (rule A+, as the pipeline) and
+`..._run_2026-11-25_cns_only.txt` (rule A0). The 5,000 bp run is again byte-identical to the pipeline's 16
+CNVKit files. No pipeline run, no test-set run.
+
+**These numbers do not continue the table of §5.9.** The CNVKit files of the 1,000 and 5,000 bp runs are the
+same as on 2026-11-19 (same noise, same bins), but the regions are built by the builder of 2026-11-23, which cuts
+rows at every sample's ends (§5.10): 1,000 bp gave 38 regions and 16 differing rows then, 61 and 25 now. Compare
+sizes within one table only.
+
+| Pilot, 4 samples | 5,000 bp (now) | 1,000 bp | 500 bp | 100 bp |
+|---|---|---|---|---|
+| nuclear bins per sample | 2,414 | 12,039 | 23,800 | 111,020 |
+| regions, A+ | 6 | 61 | 118 | 774 |
+| known deletions found / clean, A+ (of 16, every sample) | 0 / 0 | 14 / 10 | 16 / 8 | 16 / 9 |
+| the same, A0 | 0 / 0 | 14 / 12 | 16 / 16 | 16 / 16 |
+| chr I gain in CBR110, A+ | 1 region, whole | 1 region, whole | 1 region, whole | 20 regions, 122 of 230 kb |
+| the same, A0 | 1 region, whole | 2 regions, 130 kb | 2 regions, 139 kb | 20 regions, 123 kb |
+| other regions shared / differ, A+ | 3 / 2 | 23 / 23 | 48 / 56 | 221 / 518 |
+| rows that differ between samples, A+ | 3 | 25 | 57 | 536 |
+| bin noise, evolved / parent | 0.115 to 0.146 / 0.051 | 0.184 to 0.249 / 0.097 | 0.199 to 0.284 / 0.117 | 0.176 to 0.297 / 0.151 |
+| Mito bins that pass the GC mask | 0 of 17 | 1 of 86 | 3 of 172 | 147 of 858 |
+| size of one sample's `.cnr` | 0.1 MB | | | 4.9 MB |
+
+("Clean", "other" and noise as in §5.9. One known real change differs between samples: the chr I gain.)
+
+- **100 bp does not work with CNVKit's segmentation and this rule** (*measured*): 774 regions, 536 of them
+  differing between four samples, and the one known gain broken into 20 pieces that cover half of the
+  chromosome. Two thirds of the differing regions are losses or mixed (339 of 518; 11 of 56 at 500 bp, none at 1,000). A caller built for
+  100 bp bins may do better; that says nothing about CNVKit at 100 bp.
+- **500 bp finds all 16 deletions**, cleanly in every sample under A0 (3.0 to 4.9 kb at fold change 0.00).
+  Under A+ 8 of them are swallowed by a long merged loss, the fault of `call --filter ci` described in §5.9.
+- **1,000 bp misses 2 of the 16** (NFT1, YOL075C: no loss region in any sample) and merges 2 to 4 more.
+- **The price is rows that differ between samples**: 3, 25, 57, 536. At 1,000 bp all 23 "other" differing
+  regions are gains; at 500 bp 45 of 56. That is the pattern §5.9 read as the evolved libraries' shared profile
+  (*inferred*, still not confirmed with a GC-corrected depth).
+- **A fold-change rule for short regions would remove most of them**
+  ([`strict_rule_probe.py`](cn_event_definition/strict_rule_probe.py), output
+  `strict_rule_probe_pilot_2026-09-09_run_2026-11-25.txt`; a count on the scored regions, not a rule that was
+  built or run): keeping an "other" region only when a called sample reaches fold change 0.5 or less, or 2.0 or
+  more, leaves 1 differing region of 23 at 1,000 bp (XII:11,001-13,002, a gain of 2.02 in CBR110) and 6 of 56 at
+  500 bp, while every known deletion reads 0.00 and stays. Applied to every region it would also drop the chr I
+  gain (1.27), so such a rule has to depend on the region's length: the present thresholds for long regions, a
+  strict one for short ones. Where "long" starts, and what it does on the test set, is not measured.
+- **Noise** grows little below 1,000 bp in the evolved libraries (0.18 to 0.25, then 0.20 to 0.28, then 0.18 to
+  0.30) and keeps growing in the parent (0.10, 0.12, 0.15).
+- **Mito**: 147 of 858 bins pass the GC mask at 100 bp; `cnvkit_gc_bin_mask.md` has the row.
+- **The report**: the bins CSV and the bin plot of a CNV row scale with the number of bins (5 times at 1,000 bp,
+  10 at 500, 46 at 100).
+
+**Limits.** One strain, four libraries, one sequencing run, 43 to 163x. A size chosen here is evidence for clonal
+samples at this depth, not for a population sample or a low-coverage one. The scorer needed one fix for the 100 bp
+run (a region in which a sample has no bin left printed an empty fold change).
+
+**Decision: open.** To be reviewed with the user; §5.9's decision (5,000 bp) stands until then.

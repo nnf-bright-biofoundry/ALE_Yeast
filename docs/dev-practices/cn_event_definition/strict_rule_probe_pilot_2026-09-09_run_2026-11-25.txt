@@ -1,0 +1,8 @@
+A+   100 bp: other regions 739, differ 518 | fc<=0.5 or >=1.5: all 245, differ 190 | fc<=0.5 or >=2.0: all 133, differ 103 | fc<=0.25 or >=2.0: all 54, differ 29 | differ length median 1201 bp, gains 179 losses 231 mixed 108
+A+   500 bp: other regions 104, differ 56 | fc<=0.5 or >=1.5: all 55, differ 28 | fc<=0.5 or >=2.0: all 18, differ 6 | fc<=0.25 or >=2.0: all 17, differ 5 | differ length median 2001 bp, gains 45 losses 2 mixed 9
+A+  1000 bp: other regions 46, differ 23 | fc<=0.5 or >=1.5: all 30, differ 16 | fc<=0.5 or >=2.0: all 7, differ 1 | fc<=0.25 or >=2.0: all 7, differ 1 | differ length median 5000 bp, gains 23 losses 0 mixed 0
+A+  5000 bp: other regions 5, differ 2 | fc<=0.5 or >=1.5: all 3, differ 0 | fc<=0.5 or >=2.0: all 1, differ 0 | fc<=0.25 or >=2.0: all 1, differ 0 | differ length median 54966 bp, gains 2 losses 0 mixed 0
+A0   100 bp: other regions 655, differ 524 | fc<=0.5 or >=1.5: all 277, differ 211 | fc<=0.5 or >=2.0: all 150, differ 114 | fc<=0.25 or >=2.0: all 65, differ 36 | differ length median 1200 bp, gains 252 losses 250 mixed 22
+A0   500 bp: other regions 92, differ 54 | fc<=0.5 or >=1.5: all 56, differ 26 | fc<=0.5 or >=2.0: all 19, differ 6 | fc<=0.25 or >=2.0: all 18, differ 5 | differ length median 1501 bp, gains 50 losses 2 mixed 2
+A0  1000 bp: other regions 43, differ 23 | fc<=0.5 or >=1.5: all 30, differ 16 | fc<=0.5 or >=2.0: all 7, differ 1 | fc<=0.25 or >=2.0: all 7, differ 1 | differ length median 5000 bp, gains 23 losses 0 mixed 0
+A0  5000 bp: other regions 5, differ 2 | fc<=0.5 or >=1.5: all 3, differ 0 | fc<=0.5 or >=2.0: all 1, differ 0 | fc<=0.25 or >=2.0: all 1, differ 0 | differ length median 54966 bp, gains 2 losses 0 mixed 0

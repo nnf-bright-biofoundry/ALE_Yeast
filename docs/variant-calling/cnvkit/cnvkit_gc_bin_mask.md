@@ -49,7 +49,8 @@ pipeline keeps 5 kb; `docs/dev-practices/cn_event_definition.md` §5.9, outputs
 | 5,000 bp (the pipeline) | 0 of 17 |
 | 2,500 bp | 0 of 34 |
 | 1,000 bp | 1 of 86 (Mito:15,958-16,956, GC 0.318) |
-| 500 bp (test set only) | 3 of 172 (GC 0.303 to 0.381) |
+| 500 bp (test set 2026-11-19, pilot 2026-11-25) | 3 of 172 (GC 0.303 to 0.381) |
+| 100 bp (pilot, 2026-11-25; `cn_event_definition.md` §5.11) | 147 of 858 |
 
 The one bin that passes reads fold change 9 to 20, the mtDNA's copy number against the nuclear genome, and it
 becomes a "gain" in every sample. It says nothing about mtDNA as a whole. So the rule below holds for the
