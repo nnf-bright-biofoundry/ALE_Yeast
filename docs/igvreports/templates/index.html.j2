@@ -1045,7 +1045,7 @@ html.present .cn{font-size:13.5px}
         (d[s + "_vaf"] == null ? "" : " · VAF " + d[s + "_vaf"].toFixed(2)) + (dp != null && dp < QC_T.min_dp ? " · depth below " + QC_T.min_dp + "×" : "");
     }
 
-    // Depth vs sample: the site's DP as a share of the sample's median coverage (Samples table). Marked for carriers only:
+    // Depth vs sample median cov.: the site's DP as a share of the sample's median coverage (Samples table). Marked for carriers only:
     // a sample without the variant has the lowest depth of a reference block as its DP, which is low at most sites.
     const MED_COV = Object.fromEntries(QC.map(r => [r.sample, r.median_coverage]));
     const DEPTH_LOW = 0.3, DEPTH_HIGH = 2;
@@ -1065,8 +1065,8 @@ html.present .cn{font-size:13.5px}
       return '<div class="snv-detail"><div class="meta"><span>Short variant</span><span>FILTER <b class="mono">' + esc(d.filter || "PASS") + '</b></span><span class="mono" style="overflow-wrap:anywhere">' +
         esc(d.ref) + " &gt; " + esc(d.alt) + "</span>" + (d.hgvs_c ? '<span class="mono">' + esc(d.hgvs_c) + "</span>" : "") + (d.hgvs_p ? '<span class="mono">' + esc(d.hgvs_p) + "</span>" : "") +
         (d.orig_alt ? "<span>Multi-allelic site: " + esc(d.orig_alt) + "</span>" : "") +
-        '</div><div class="tbl"><table><thead><tr><th>Sample</th><th>GT</th><th class="r">AD ref,alt</th><th class="r">DP</th><th class="r" title="DP as a share of the median coverage of the sample">Depth vs sample</th><th class="r">VAF</th><th>IGV</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
-        '<div class="foot" style="max-width:1000px;line-height:1.5"><b>Depth vs sample</b> is DP as a share of the sample\'s median coverage (Samples table). DP counts only the reads HaplotypeCaller kept after its own read filters and local reassembly, ' +
+        '</div><div class="tbl"><table><thead><tr><th>Sample</th><th>GT</th><th class="r">AD ref,alt</th><th class="r">DP</th><th class="r" title="DP as a share of the median coverage of the sample">Depth vs sample median cov.</th><th class="r">VAF</th><th>IGV</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+        '<div class="foot" style="max-width:1000px;line-height:1.5"><b>Depth vs sample median cov.</b> is DP as a share of the sample\'s median coverage (Samples table). DP counts only the reads HaplotypeCaller kept after its own read filters and local reassembly, ' +
         "so it is usually well below 100%. Amber, for samples that carry the variant: under " + DEPTH_LOW * 100 + "% (few reads behind the call) or over " + DEPTH_HIGH * 100 + "% (a repeat or an amplified region). " +
         "For a sample without the variant, DP is the lowest depth over a block of positions and reads lower still.</div></div>";
     }
