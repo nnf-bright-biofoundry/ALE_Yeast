@@ -73,6 +73,9 @@ QC_THRESHOLD_DEFAULTS = {
     "min_dp": 8,                             # amber depth in the SNV / InDel events table
 }
 CN_THRESHOLDS = {"loss": -0.4, "gain": 0.3, "amp": 2.3, "deep_loss": -1.0}  # log2; the page's colours and the counts here
+# Fold changes at which the Mutations table calls a CNV row strong, the filter it opens with (the reader can change
+# both). A haploid's one-copy change reads 0 and 2.0; the regions between these and CN_THRESHOLDS stay in the CSVs.
+CN_STRONG = {"loss": 0.5, "gain": 2.0}
 # Contig manifest types (reference/<db>/contig_manifest.csv, written by the --genbank route's extract task from the
 # file's qualifiers) that are NOT multi-copy. Every other type (an /organelle value such as mitochondrion, plasmid)
 # is graded in the Whole chromosomes table against the cohort median of its fold change, not against 1. Without a
@@ -1418,6 +1421,7 @@ def template_context(ctx: dict, run: dict | None, outdir: str | None, report_dir
         "igv_locus_template": IGV_LOCUS_TEMPLATE,
         "qc_thresholds": qc_thresholds,
         "cn_thresholds": CN_THRESHOLDS,
+        "cn_strong": CN_STRONG,
         "cn_bin_bp": ctx.get("cn_bin_bp"),
         "counts": {
             "snv_called": snv["total"] if snv else None, "snv_pass": snv["pass"] if snv else None,

@@ -76,6 +76,7 @@ h3{margin:28px 0 8px;font-size:14px;font-weight:600} h3 .sub{font-weight:400;col
 .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
 .btn-quiet{border-color:var(--rule);color:var(--ink-2)} .btn[hidden]{display:none}
 .row-count{font-size:13px;color:var(--ink-2);margin:0 4px 0 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cn-strong{align-items:center} .cn-strong label{font:12px var(--sans);color:var(--muted);white-space:nowrap} .cn-strong input{width:58px;font:12px var(--mono);padding:3px 4px;border:1px solid var(--rule);background:transparent;color:var(--ink)}
 .mut-status{display:flex;align-items:center;gap:6px;min-height:28px;margin:-2px 0 8px} .mut-status .row-count{margin-left:0}
 .views{border-collapse:collapse;font-size:13px} .views th,.views td{text-align:left;padding:6px 22px 6px 0;border-bottom:1px solid var(--rule);vertical-align:baseline}
 .views thead th{font-weight:600;border-bottom:1px solid var(--ink);white-space:nowrap} .views td{line-height:1.7;white-space:nowrap} .views td:last-child{white-space:normal} .views tbody th{font-weight:400;white-space:nowrap} .views tr.all th{font-weight:600}
@@ -290,13 +291,20 @@ html.present .cn{font-size:13.5px}
       <button class="btn" id="mut-differ" aria-pressed="false" title="Found in at least one sample and not found in at least one other. A sample with no reads at a short-variant site counts as neither">Differ between samples</button>
       {%- endif %}
     </div>
+    {%- if cn_reg_rows %}
+    <div class="seg cn-strong">
+      <button class="btn" id="mut-strong" aria-pressed="true" title="Hide a CNV row unless a sample called on it reaches one of the two fold changes beside this button. Short-variant and SV rows are not touched. Whole chromosomes: see Chromosome copy number">Strong copy-number changes only</button>
+      <label title="A loss is strong at this fold change or below. The loosest value is the cut-off of a changed region">loss ≤ <input type="number" id="mut-strong-lo" value="{{ cn_strong.loss }}" min="0" max="{{ '%.2f' | format(2 ** cn_thresholds.loss) }}" step="0.05"></label>
+      <label title="A gain is strong at this fold change or above. The loosest value is the cut-off of a changed region">gain ≥ <input type="number" id="mut-strong-hi" value="{{ cn_strong.gain }}" min="{{ '%.2f' | format(2 ** cn_thresholds.gain) }}" step="0.05"></label>
+    </div>
+    {%- endif %}
     <div class="dl-row">
       <a href="#" id="snv-csv" title="The rows listed right now, after the buttons and any column filter, in the current sort. Every other file: Files and read-level views, below">↓ CSV of this table</a>
     </div>
   </div>
   <div class="mut-status">
     <span class="row-count" id="mut-count" title="Rows listed after the buttons and the filters under the column names"></span>
-    <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons and empty every column filter; the sort stays">Clear filters</button>
+    <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons, Strong copy-number changes only included, and empty every column filter; the sort stays">Clear filters</button>
   </div>
   <div id="snv-table"></div>
   <p class="legend">
@@ -309,6 +317,7 @@ html.present .cn{font-size:13.5px}
     <span class="k"><span class="multi-mark">‡</span>multi-allelic site, one row per allele</span>
     <span class="k"><span class="vaf-none">no reads</span>no informative reads there; neither carrier nor reference</span>
     <span>Filter under a sample's name: <em>found</em>, <em>not found</em> or <em>no reads</em>; the filters of several samples combine.</span>
+    {%- if cn_reg_rows %}<span>The table opens on the strong copy-number changes: fold change ≤ {{ cn_strong.loss }} or ≥ {{ cn_strong.gain }} in a sample called on the row. Switch <em>Strong copy-number changes only</em> off for every changed region, or change the two values (a one-copy change is weaker the higher the ploidy, see Methods).</span>{% endif %}
     <span>A CNV row needs a change of about {{ bp(3 * cn_bin) }} or more ({{ bp(cn_bin) }} bins); the mitochondrial contig is never a CNV row, see <em>Chromosome copy number</em>.</span>
     <span>A row found in every sample is usually the strain background against the reference, not a mutation.</span>
     <span>Hover a cell for detail; click a row for every sample. Up- and downstream: within 5 kb of a gene (SnpEff's window); intergenic: no gene that close</span>
@@ -488,6 +497,13 @@ html.present .cn{font-size:13.5px}
         leaves out the rows every sample carries, and keeps a gene that has two or more such rows carried by different sets of samples.
         The report does not know which samples belong to one lineage or which one is the parent, so each sample counts as a lineage:
         a parent's own mutations and two clones of one lineage can make a gene appear here. CNV rows and SVs over several genes are not counted. Together with <em>Changes a protein or gene copy number</em> it lists the protein-changing rows of those genes.
+        {% if cn_reg_rows %}<em>Strong copy-number changes only</em> is on when the page opens. It touches CNV rows only: a
+        changed region is listed when a sample called on it has a fold change of {{ cn_strong.loss }} or less, or of
+        {{ cn_strong.gain }} or more. The other changed regions are mostly weak gains that follow the library and not the
+        genome; they are one click away (switch the button off, or <em>Clear filters</em>), and no file is filtered: the
+        Regions CSV and the Mutations CSV hold every changed region, the All bins CSV and the Segments CSV every bin and
+        every segment with no cut-off at all. The two values can be changed, down to the cut-offs of a changed region.
+        The numbers of the Summary and of the sentence above the table are counted at the values the page opens with.{% endif %}
         With one sample in the run every PASS site it carries is kept. Without SnpEff the table has no gene
         columns. Rows are in genomic order (contig, then position); no row is left out, whatever the number.
         An SV's <em>Gene</em> cell lists the genes it hits (SnpEff's upstream, downstream and intergenic entries are not
@@ -675,7 +691,15 @@ html.present .cn{font-size:13.5px}
         three bins ({{ bp(3 * cn_bin) }}) is usually not cut out as a segment and so is not a region; it shows in the
         <em>All bins CSV</em> only. A region's ends are good to about one bin ({{ bp(cn_bin) }}). A contig on which CNVKit
         keeps bins over less than half of its length (it drops bins outside 0.30 to 0.70 GC, which is nearly all of a
-        mitochondrial genome) gives no region. <em>Only samples with a change</em> narrows the
+        mitochondrial genome) gives no region.<br>
+        <strong>Ploidy.</strong> Fold change is depth against the sample's own baseline, so one copy more or less
+        reads 0 and 2.0 in a haploid, 0.5 and 1.5 in a diploid, 0.67 and 1.33 in a triploid, 0.75 and 1.25 in a
+        tetraploid. The cut-offs of a changed region ({{ '%.2f' | format(2 ** cn_thresholds.loss) }} and
+        {{ '%.2f' | format(2 ** cn_thresholds.gain) }}) keep a one-copy change up to triploid and sit on it at
+        tetraploid; the values <em>Strong copy-number changes only</em> opens with are a haploid's, so set them for
+        other samples (about 0.6 and 1.4 for a diploid). From tetraploid up, and for a population sample in which only
+        part of the cells carry a change, look in the All bins CSV and the Segments CSV for now. Strains up to
+        tetraploid are fairly common; a pentaploid is rare and usually unstable. <em>Only samples with a change</em> narrows the
         Chromosome copy number table to the samples it flags.</p>
       <h4>Missing chromosomes</h4>
       <p>A contig absent from the CNVKit tables was <strong>not evaluated</strong>; absence is not a "no change" call. Two
@@ -924,8 +948,19 @@ html.present .cn{font-size:13.5px}
     const isCoding = d => d.impact === "HIGH" || d.impact === "MODERATE" || (isCNV(d) && (!d.genes_known || (d.genes || []).length > 0));   // a copy-number change over a gene changes its dosage; without a GFF3 the genes are unknown and the row is kept
     const isDiff = d => d.differs !== false;
     let sharedOnly = false, differOnly = false, codingOnly = false, geneHitOnly = false;
+    // Strong copy-number changes: a sample called on the row at or beyond one of two fold changes. The page opens
+    // with the filter on and the default cut-offs; the counts in the sentence and the Summary use those defaults.
+    const CN_STRONG = {{ cn_strong | tojson }}, CN_FLOOR = { loss: Math.pow(2, CN_T.loss), gain: Math.pow(2, CN_T.gain) };
+    const strongAt = (lo, hi) => d => !isCNV(d) || SAMPLES.some(s => d[s + "_cn_call"] && d[s + "_cn_call"] !== "none" && d[s + "_cn_fc"] != null && (d[s + "_cn_fc"] <= lo || d[s + "_cn_fc"] >= hi));
+    const sLo = $("#mut-strong-lo"), sHi = $("#mut-strong-hi"), tb = $("#mut-strong");
+    let strongOnly = !!tb;
+    const fcTxt = v => Number.isInteger(v) ? v.toFixed(1) : String(v);
+    CN_FLOOR.loss = Math.ceil(CN_FLOOR.loss * 100) / 100; CN_FLOOR.gain = Math.floor(CN_FLOOR.gain * 100) / 100;   // two decimals, never tighter than the regions' own rule
+    const cut = (el, dflt, lo, hi) => { const v = el ? parseFloat(el.value) : NaN; return isNaN(v) ? dflt : Math.min(hi, Math.max(lo, v)); };
+    const isStrong = d => strongAt(cut(sLo, CN_STRONG.loss, 0, CN_FLOOR.loss), cut(sHi, CN_STRONG.gain, CN_FLOOR.gain, Infinity))(d);
     const nShort = SNV.filter(isShort).length, nSV = SNV.filter(isSV).length, nCNV = SNV.filter(isCNV).length;
-    $("#mut-lede").innerHTML = "<strong>" + fmt(nShort) + "</strong> short-variant PASS sites, <strong>" + fmt(nSV) + "</strong> PASS structural variants and <strong>" + fmt(nCNV) + "</strong> changed copy-number " + pl(nCNV, "region", "regions") + "." + (SNV_META.hasAnn ? "" : " No SnpEff annotation in this run, so no gene columns.") +
+    const nStrong = SNV.filter(d => isCNV(d) && strongAt(CN_STRONG.loss, CN_STRONG.gain)(d)).length;
+    $("#mut-lede").innerHTML = "<strong>" + fmt(nShort) + "</strong> short-variant PASS sites, <strong>" + fmt(nSV) + "</strong> PASS structural variants and " + (tb ? "<strong>" + fmt(nStrong) + "</strong> strong copy-number " + pl(nStrong, "change", "changes") + ", of " + fmt(nCNV) + " changed " + pl(nCNV, "region", "regions") : "<strong>" + fmt(nCNV) + "</strong> changed copy-number " + pl(nCNV, "region", "regions")) + "." + (SNV_META.hasAnn ? "" : " No SnpEff annotation in this run, so no gene columns.") +
       " SV rows are an overview, not a final call set: verify loci against <code>vcf/manta/</code> and <code>vcf/tiddit/</code>." +
       (SNV_META.single ? "" : " <em>Found in</em> is weaker for SV rows than for short variants: a sample missing from an SV row can have the event with a call that did not pass that sample's filter.");
     // Summary: a line's number is the number of rows its click lists in this table
@@ -938,8 +973,8 @@ html.present .cn{font-size:13.5px}
       sumRow(nBoth, "SV found by both callers", "#snv", "PASS in Manta and TIDDIT · " + nSV + " PASS in at least one caller",
         { cls: "SV", callers: "Manta + TIDDIT" }, toRows);
     }
-    if (nCNV) sumRow(nCNV, pl(nCNV, "Changed copy-number region", "Changed copy-number regions"), "#snv",
-      "CNVKit segments", { cls: "CNV" }, toRows);
+    if (nCNV) sumRow(nStrong, pl(nStrong, "Strong copy-number change", "Strong copy-number changes"), "#snv",
+      "fold change ≤ " + fcTxt(CN_STRONG.loss) + " or ≥ " + fcTxt(CN_STRONG.gain) + " · of " + fmt(nCNV) + " changed " + pl(nCNV, "region", "regions") + " (CNVKit segments)", { cls: "CNV", _strong: true }, toRows);
 
     const open = new Set();
     const key = d => d.cls + ":" + d.chrom + ":" + d.pos + ":" + (hasRange(d) ? d.mut_type + ":" + d.end : d.ref + ">" + d.alt);
@@ -1202,6 +1237,7 @@ html.present .cn{font-size:13.5px}
       if (differOnly) f.push(isDiff);
       if (codingOnly) f.push(isCoding);
       if (geneHitOnly) f.push(isGeneHit);
+      if (strongOnly) f.push(isStrong);
       f.length ? snvTable.setFilter(d => f.every(fn => fn(d))) : snvTable.clearFilter();
     };
     const sb = $("#mut-shared"), db = $("#mut-differ"), cb = $("#mut-coding"), gb = $("#mut-genehit");
@@ -1209,9 +1245,17 @@ html.present .cn{font-size:13.5px}
     if (db) db.addEventListener("click", () => { differOnly = !differOnly; db.setAttribute("aria-pressed", String(differOnly)); applyFilter(); });
     if (cb) cb.addEventListener("click", () => { codingOnly = !codingOnly; cb.setAttribute("aria-pressed", String(codingOnly)); applyFilter(); });
     if (gb) gb.addEventListener("click", () => { geneHitOnly = !geneHitOnly; gb.setAttribute("aria-pressed", String(geneHitOnly)); applyFilter(); });
+    const setStrong = on => { strongOnly = on; if (tb) tb.setAttribute("aria-pressed", String(on)); };
+    if (tb) {
+      tb.addEventListener("click", () => { setStrong(!strongOnly); applyFilter(); });
+      [sLo, sHi].forEach(el => el.addEventListener("change", () => {   // a value outside the range is brought back into it
+        el.value = el === sLo ? cut(sLo, CN_STRONG.loss, 0, CN_FLOOR.loss) : cut(sHi, CN_STRONG.gain, CN_FLOOR.gain, Infinity);
+        setStrong(true); applyFilter(); }));
+      snvTable.on("tableBuilt", applyFilter);   // the page opens with the filter on
+    }
     // the rows listed, and one way back to all of them
     const showCount = n => {
-      const some = sharedOnly || differOnly || codingOnly || geneHitOnly || snvTable.getHeaderFilters().length > 0;
+      const some = sharedOnly || differOnly || codingOnly || geneHitOnly || strongOnly || snvTable.getHeaderFilters().length > 0;
       $("#mut-count").textContent = n === SNV.length ? fmt(n) + " " + pl(n, "row", "rows") : fmt(n) + " of " + fmt(SNV.length) + " rows";
       $("#mut-clear").hidden = !some;
     };
@@ -1221,10 +1265,14 @@ html.present .cn{font-size:13.5px}
     $("#sum-rows").addEventListener("click", e => {
       const a = e.target.closest("a[data-mut]"); if (!a) return;
       $("#mut-clear").click();
-      Object.entries(JSON.parse(a.dataset.mut)).forEach(([field, value]) => snvTable.setHeaderFilterValue(field, value));
+      const mut = JSON.parse(a.dataset.mut);
+      if (mut._strong && tb) { sLo.value = fcTxt(CN_STRONG.loss); sHi.value = fcTxt(CN_STRONG.gain); setStrong(true); applyFilter(); }   // the line's number is counted at the default cut-offs
+      delete mut._strong;
+      Object.entries(mut).forEach(([field, value]) => snvTable.setHeaderFilterValue(field, value));
     });
     $("#mut-clear").addEventListener("click", () => {
       sharedOnly = differOnly = codingOnly = geneHitOnly = false; [sb, db, cb, gb].forEach(b => b && b.setAttribute("aria-pressed", "false"));
+      setStrong(false);
       snvTable.clearHeaderFilter(); applyFilter();
     });
     // --- CSV export: the rows listed right now, one typed column per value (a column a class does not have stays empty).

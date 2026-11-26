@@ -11,6 +11,17 @@
 
 ### Changed
 
+- **The Mutations table opens on the strong copy-number changes (2026-11-26).** New toggle *Strong copy-number
+  changes only*, on when the page opens: a CNV row is listed when a sample called on it has a fold change of 0.5 or
+  less, or of 2.0 or more. Both values can be changed in the page (never looser than the cut-offs of a changed
+  region, 0.76 and 1.23), and one click shows every region. It is a filter of the page: `cn_changed_regions.csv` and
+  `mutations_all.csv` hold every changed region as before. The sentence above the table and the Summary give the
+  strong count and the total ("35 strong copy-number changes, of 110 changed regions" on the 4-sample pilot at
+  500 bp bins; 7 of the 57 regions that differ between samples are strong). Why: at 500 bp bins most changed regions
+  are weak gains in the evolved libraries, while the changes known to be real read 0.00 or well above 2. A whole
+  chromosome gained in part of the cells (the pilot's chr I, 1.3) is not strong and is read from *Chromosome copy
+  number*. Methods say what a one-copy change reads at each ploidy: the default values are a haploid's, and from
+  tetraploid up the bins and segments files are the place to look for now.
 - **CNVKit runs at 500 bp bins, and the changed regions come from the plain segments (2026-11-26).** New hidden
   parameter `cnvkit_bin_size` (default 500, `--target-avg-size`; CNVKit's own default of 5,000 was used before).
   `cn_changed_regions.csv`, and with it the CNV rows of the report, are built from `.md.cns` alone:
