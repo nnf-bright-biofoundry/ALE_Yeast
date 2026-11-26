@@ -123,8 +123,8 @@ nextflow_process {
             assertAll(
                 { assert process.success },
                 // ext.prefix applied, so the selector matched: a miss would ALSO read 100 PASS.
-                { assert vcf.endsWith('/HaplotypeCaller_joint_calling_soft_filtered.vcf.gz') },
-                { assert process.out.tbi[0][1].endsWith('/HaplotypeCaller_joint_calling_soft_filtered.vcf.gz.tbi') },
+                { assert vcf.endsWith('/HaplotypeCaller_joint_calling_gatk_filters.vcf.gz') },
+                { assert process.out.tbi[0][1].endsWith('/HaplotypeCaller_joint_calling_gatk_filters.vcf.gz.tbi') },
 
                 // Soft filter: every record kept, in input order.
                 { assert recs.size() == 100 },

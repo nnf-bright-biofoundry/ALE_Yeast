@@ -11,6 +11,7 @@ nextflow_workflow {
     // Guards the three-tier output selection at the end of our joint-calling subworkflow
     // (main.nf lines 133-161): `vcf_out = recal_vcf ?: fallback_vcf ?: joint_vcf`, i.e. the VQSR
     // VCF when known-variant resources exist, else the soft-filtered VCF of VARIANTFILTRATION_FALLBACK
+    // followed by LOW_ALT_SUPPORT_FILTER (since 2026-11-26 the second writes the fallback tier's file)
     // (the ALE route: the custom yeast genome has no known sites), else the raw merged VCF. Every
     // ALE run takes the middle tier, so the e2e exercises exactly one of the three and nothing in the
     // suite would notice if the VQSR tier stopped winning or the joins stopped emitting.
@@ -108,10 +109,11 @@ nextflow_workflow {
             assert workflow.success
 
             // The VQSR arm never launched; the fallback did. (The control for the next case.)
-            assert launched(workflow) == (CORE + [ 'VARIANTFILTRATION_FALLBACK' ]).sort()
+            assert launched(workflow) == (CORE + [ 'LOW_ALT_SUPPORT_FILTER', 'VARIANTFILTRATION_FALLBACK' ]).sort()
 
             // Exactly one VCF, and it is the fallback's - not joint_germline.vcf.gz (raw merge) and
-            // not a VQSR file. The name is the ext.prefix of VARIANTFILTRATION_FALLBACK in
+            // not a VQSR file. The name is the ext.prefix of LOW_ALT_SUPPORT_FILTER (the second soft-filter
+            // step, which reads VARIANTFILTRATION_FALLBACK's unpublished output and writes the delivered file) in
             // conf/modules/joint_germline.config, so a selector that stopped resolving fails here too.
             assert workflow.out.genotype_vcf.size() == 1
             assert file(workflow.out.genotype_vcf[0][1]).name == 'HaplotypeCaller_joint_calling_soft_filtered.vcf.gz'
@@ -142,7 +144,7 @@ nextflow_workflow {
 
             // Both arms launched: the fallback still runs (it is unconditional), VQSR runs because
             // the resource channels carry files. The selection, not the launch, decides the output.
-            assert launched(workflow) == (CORE + VQSR + [ 'VARIANTFILTRATION_FALLBACK' ]).sort()
+            assert launched(workflow) == (CORE + VQSR + [ 'LOW_ALT_SUPPORT_FILTER', 'VARIANTFILTRATION_FALLBACK' ]).sort()
 
             // First tier: the APPLYVQSR_INDEL output (ext.prefix 'joint_germline_recalibrated'),
             // although a fallback VCF exists. A swapped `?:` order emits the fallback name here.

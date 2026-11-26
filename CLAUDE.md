@@ -499,10 +499,10 @@ The Tier-1 SNV/INDEL caller. Two ALE-specific customizations on the joint-germli
 #### Soft-filter fallback (VQSR unavailable)
 
 VQSR is unavailable for the custom yeast genome (no known-sites resources). As a fallback, GATK
-`VARIANTFILTRATION_FALLBACK` **soft-filters** the joint VCF — it populates the FILTER column
+`VARIANTFILTRATION_FALLBACK` (then `LOW_ALT_SUPPORT_FILTER`) **soft-filters** the joint VCF — it populates the FILTER column
 (`PASS` or named tags like `QD_filter`) but **does not remove variants**. Output:
 `HaplotypeCaller_joint_calling_soft_filtered.vcf.gz`. Extract PASS-only downstream with
-`bcftools view -f PASS`. Thresholds are GATK's stock values with one ALE deviation: the SNP
+`bcftools view -f PASS`. **Since 2026-11-26 a second step, `LOW_ALT_SUPPORT_FILTER`, adds `LowAltSupport`** to a site none of whose carriers shows the change in at least 5 reads (`hc_min_alt_reads`, hidden; `0` = off; a rule over genotypes, which GATK's site expressions cannot write; pilot 38 of 391 PASS records and Tier 2 255 of 1,286, no truth mutation among them; set on clonal haploid samples). GATK's own thresholds are its stock values with one ALE deviation: the SNP
 strand-bias filter is FS-gated (`SOR_FS_filter`, 2026-09; plain `SOR > 3.0` tagged real mutations
 with zero Fisher-strand bias at deep clonal coverage — Tier 2, 86 samples / 343 truth mutations).
 Details, filter thresholds, and trigger conditions:

@@ -30,7 +30,7 @@ for f in main.nf nextflow.config nextflow_schema.json workflows/sarek/main.nf; d
 | Root files | — | `main.nf`, `nextflow.config`, `nextflow_schema.json` |
 | Core workflow | — | `workflows/sarek/main.nf` ⚠️ heaviest |
 | `subworkflows/local/` | 5 | 10 |
-| `modules/local/` | 21 | 0 |
+| `modules/local/` | 22 | 0 |
 | `modules/nf-core/` | 5 (installed) | **4 patched** ⚠️ |
 | `conf/` | 19 | 9 |
 
@@ -163,6 +163,7 @@ for f in main.nf nextflow.config nextflow_schema.json workflows/sarek/main.nf; d
 `qc_only` (2026-09-24; first field of upstream's `main_options` group since 2026-10-05, until then in a fork-owned group `qc_first_run`), `joint_manta` (upstream-shaped, PR candidate), `manta_high_sensitivity`, `generate_reports`, `split_haplotypecaller_joint_vcf`, `hard_filter_haplotypecaller_joint`,
 `report_gff3`, `report_filter_config`, `report_cohort_template`, `report_sample_template`,
 `report_index_script`, `report_templates_dir`, `report_outdir`, `report_multiqc_path`,
+`hc_min_alt_reads` (2026-11-26; hidden, next to `hard_filter_haplotypecaller_joint`: the ALT reads the best carrier of a site must show, else `LowAltSupport`; default 5, 0 = off),
 `cnvkit_bin_size` (2026-11-26; hidden, next to upstream's `cnvkit_reference`: CNVKit's `--target-avg-size` for whole-genome data, default 500),
 `seqera_workspace_url` (2026-10-01; hidden, schema group `generic_options` — the report index's link to its Seqera run);
 the ten `report_qc_*` thresholds of the report index's Samples-table QC grading (2026-10-06; hidden, `generic_options`:
@@ -199,7 +200,7 @@ read preprocessing (2026-09-02): `trim_adapter` (upstream `trim_fastq` kept as d
 | `bam_variant_calling_somatic_mutect2` | FilterMutectCalls placeholder-channel fix (runs without germline resource/PoN). |
 | `annotation_cache_initialisation` | Skip `exists()/isDirectory()` for `az|s3|gs://` cache paths (blob prefixes are not directories). ⚠️ **File deleted upstream in 3.9.0** (#2194), replaced by nf-core `utils_annotation_cache`, which also applies the `<db>/<db>/` key to every cloud URL — our flat `az://` cache dirs fail under it. Port as a subworkflow patch, or make it moot with a tarball cache: `ale_sarek_upgrade_runbook.md` → *Known Rebase Hazards: SnpEff cache*. |
 
-## `modules/local/` — ADDED (21, additive)
+## `modules/local/` — ADDED (22, additive)
 
 One row per directory. `bin/check_doc_drift.sh` (run by the commit gate) keeps this table, the two
 other ADDED tables and the counts in their headings and in the Summary equal to the tree — the rebase
@@ -212,6 +213,7 @@ own `modules/local/` (`add_info_to_vcf`, `create_intervals_bed`, `samtools`) is 
 | `build_cn_matrix` | Per-sample CN matrices from CNVKit output (`bin/build_cn_matrix.py`) and the cohort's changed regions (`bin/cn_changed_regions.py`): the CSV and, since 2026-11-26, one VCF per sample of the regions it is called on (`cn_regions_vcf/`, genes from the run's GFF3, a third input), which is the row list of the sample's CNVKit page. Mutation report. |
 | `build_cn_cohort` | Cohort CN matrix of every bin, all samples (`bin/cn_cohort_matrix.py`; the collapsed windows were dropped 2026-11-18). Mutation report. |
 | `build_contig_cn` | Contig-level copy number from TIDDIT's per-contig coverage (`bin/contig_copy_number.py`) — the one place Mito is quantified. Rows in the reference's `.fai` order (2026-11-09). `tests/build_contig_cn.nf.test`. |
+| `low_alt_support_filter` | Second soft filter on the joint HaplotypeCaller VCF (2026-11-26): tags a site `LowAltSupport` when no carrier shows it in `params.hc_min_alt_reads` (5) reads or more; one bcftools expression over genotypes, after `VARIANTFILTRATION_FALLBACK`; writes the published `HaplotypeCaller_joint_calling_soft_filtered.vcf.gz`. Test `tests/low_alt_support_filter.nf.test`. |
 | `build_sv_matrix` | SV cohort matrix from the SVDB cross-caller cohort VCF (`bin/sv_cohort_matrix.py`). Rows in the reference's `.fai` order (2026-11-09). `tests/build_sv_matrix.nf.test`. |
 | `check_sv_sample_order` | Guard for `SVDB_MERGE --same_order`: svdb never checks sample-column names and would assign genotypes by position, silently. |
 | `cnr_to_bedgraph` | CNVKit `.cnr` → BedGraph coverage tracks for igv-reports. |

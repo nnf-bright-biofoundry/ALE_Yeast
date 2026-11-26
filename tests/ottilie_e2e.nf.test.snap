@@ -1,7 +1,7 @@
 {
     "ottilie 2-sample: full ALE workflow + mutation report": {
         "content": [
-            161,
+            162,
             {
                 "BCFTOOLS_FILTER": {
                     "bcftools": 1.21
@@ -54,6 +54,9 @@
                 "GENBANK_REFERENCE": {
                     "python": "3.12.0",
                     "biopython": 1.81
+                },
+                "LOW_ALT_SUPPORT_FILTER": {
+                    "bcftools": 1.2
                 },
                 "MANTA_GERMLINE": {
                     "manta": "1.6.0"
@@ -1206,8 +1209,8 @@
                 "cn_segments_call.csv:md5,311c3dd01dbf61f2fd091dcee996aa74",
                 "cn_segments_germline.csv:md5,d7491fee67d98120ebbfce0f65e39522",
                 "contig_copy_number.csv:md5,3a68a9596a390f136e511723cca8d7a8",
-                "mutations_all.csv:md5,49421fb22ea17812155d057e2912a9c7",
-                "snv_indel_sites.csv:md5,30f5f6eaa0ca3c8095ea790a68b5fe24",
+                "mutations_all.csv:md5,4787f38b7d1668b3906de69aef68f4a3",
+                "snv_indel_sites.csv:md5,018457079d7b0fe300665c6ce23a8fc7",
                 "sv_cohort_matrix_union.csv:md5,224751ffe037c8db970ba361e31c50c3",
                 "sv_cohort_matrix_union_pass.csv:md5,a810b5af152e870b73b75a7f42760383",
                 "README.md:md5,f46c725f204c3d147146b151ceea31f7",
@@ -1253,9 +1256,9 @@
                 "CBR110-15-R3a.cnvcall.TsTv.count:md5,fa27f678965b7cba6a92efcd039f802a",
                 "NODRUG-GM2.cnvcall.FILTER.summary:md5,861622924e20fb18aba17a035e78b0a4",
                 "NODRUG-GM2.cnvcall.TsTv.count:md5,fa27f678965b7cba6a92efcd039f802a",
-                "CBR110-15-R3a.haplotypecaller.from_joint_calling.FILTER.summary:md5,dcaa537df3d6e3e1b86b805644a84f06",
+                "CBR110-15-R3a.haplotypecaller.from_joint_calling.FILTER.summary:md5,2b9f5a22ddbcf469119bc762cf6b09f9",
                 "CBR110-15-R3a.haplotypecaller.from_joint_calling.TsTv.count:md5,b89744e78dbc25847fb6d89ef86d6891",
-                "NODRUG-GM2.haplotypecaller.from_joint_calling.FILTER.summary:md5,fc04f88fddf382a2807b29a7ccf68fda",
+                "NODRUG-GM2.haplotypecaller.from_joint_calling.FILTER.summary:md5,11e1bacdefd9b14e72f28a19c132ec2b",
                 "NODRUG-GM2.haplotypecaller.from_joint_calling.TsTv.count:md5,a0ea2c154d4b3cadc074a94c66b4a822",
                 "CBR110-15-R3a.manta.diploid_sv.FILTER.summary:md5,b225408025dd12a8d08c1f40888a6147",
                 "CBR110-15-R3a.manta.diploid_sv.TsTv.count:md5,fa27f678965b7cba6a92efcd039f802a",
@@ -1293,17 +1296,17 @@
                 "NODRUG-GM2.tiddit.ploidies.tab:md5,d69ebfda3ad9342482d3d3ccd643a012"
             ],
             {
-                "cohort_report.html": "1138a2b27876f59cb0d44ae6503f2703",
+                "cohort_report.html": "7eeaf80b3717b95427bd42ca22b2844f",
                 "samples/CBR110-15-R3a_cnvkit_report.html": "3060fe5868c96bd14a692d0b115ce806",
-                "samples/CBR110-15-R3a_hc_report.html": "912a520aa75bdad35a3d48e4140d742e",
+                "samples/CBR110-15-R3a_hc_report.html": "b64daf21fb7e90998ab2ec4987d34c54",
                 "samples/CBR110-15-R3a_manta_report.html": "c6c656557e4f0fe456c0b969a7c0348f",
                 "samples/CBR110-15-R3a_tiddit_report.html": "0c28b3341d01f66afacd9d81e7fdeeda",
                 "samples/NODRUG-GM2_cnvkit_report.html": "b44f4645c52d7ada7f35a31a5f54720a",
-                "samples/NODRUG-GM2_hc_report.html": "80c5cd557ee234bd6b4f7daa3a926805",
+                "samples/NODRUG-GM2_hc_report.html": "e8cad15fee62561145e0fe70767b138b",
                 "samples/NODRUG-GM2_manta_report.html": "02e1b4c3327cf60c74fd0457d7a72eac",
                 "samples/NODRUG-GM2_tiddit_report.html": "3eefea510965d2f9b309dd369712bb13"
             },
-            "26684adf74b02e52116f36af97005b6d",
+            "591ec88fcff8e5ed3ee11912097ec72a",
             {
                 "union": [
                     107,
@@ -1318,7 +1321,7 @@
                 {
                     "SV": 45,
                     "CNV": 29,
-                    "Short variant": 94
+                    "Short variant": 85
                 },
                 [
                     "DUP I:1-I:58 |  | downstream of PAU8 (1.8 kb) | MODIFIER | 1/2 | TIDDIT read-pair windows I:1\u201372 (71 bp) and I:2\u201358 (56 bp) | position from tiddit",
@@ -1404,6 +1407,6 @@
             "nf-test": "0.9.3",
             "nextflow": "25.10.4"
         },
-        "timestamp": "2026-11-26T12:57:01.410816058"
+        "timestamp": "2026-11-26T13:54:44.152793251"
     }
 }

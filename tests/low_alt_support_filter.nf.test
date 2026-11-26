@@ -1,0 +1,88 @@
+nextflow_process {
+
+    name "LOW_ALT_SUPPORT_FILTER soft filter"
+    script "../modules/local/low_alt_support_filter/main.nf"
+    process "LOW_ALT_SUPPORT_FILTER"
+    tag "ottilie"
+    tag "module"
+
+    // Run with: nf-test test -c tests/nf-test-ottilie.config tests/low_alt_support_filter.nf.test
+    //
+    // The rule is one bcftools expression over genotypes, and a wrong one fails silently: the VCF is
+    // well-formed either way. The contract test cannot see it (VCFs are not md5-pinned), so the FILTER
+    // column is pinned here on a hand-made VCF (tests/fixtures/low_alt_support/, see the fixtures README):
+    //   - the boundary: a carrier with 5 ALT reads keeps the site, 4 does not;
+    //   - carriers are not added up (4 + 3 reads in two carriers is tagged), and a sample that does not
+    //     carry the site is not looked at, whatever its ALT reads (9 in sample C at c1:300);
+    //   - the tag is added to a tag that is there (MQ_filter;LowAltSupport) and a well-supported site
+    //     keeps its own (MQ_filter);
+    //   - ALT reads are summed over the ALT alleles of a record (1/2 with 2 + 3 reads keeps the site);
+    //   - a diploid heterozygous carrier counts as a carrier, a missing genotype does not;
+    //   - a record nobody carries is tagged (none exists in a joint VCF of the pipeline);
+    //   - min_alt 0 changes nothing, not even that record; min_alt 3 moves the boundary.
+
+    def VCF = "\$projectDir/tests/fixtures/low_alt_support/joint_soft_filtered.vcf"
+    def filters = { vcf -> path(vcf).linesGzip.findAll { !it.startsWith('#') }.collect { it.split('\t')[6] } }
+
+    test("min_alt 5: the recipe's value") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = [ [ id:'joint_variant_calling' ], file("$VCF"), [] ]
+                input[1] = 5
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert filters(process.out.vcf[0][1]) == [
+                    'PASS', 'LowAltSupport', 'LowAltSupport', 'MQ_filter;LowAltSupport', 'MQ_filter',
+                    'PASS', 'LowAltSupport', 'PASS', 'LowAltSupport' ] },
+                { assert path(process.out.vcf[0][1]).linesGzip.any { it.startsWith('##FILTER=<ID=LowAltSupport,') } },
+                { assert file(process.out.tbi[0][1]).exists() },
+                // nothing but the FILTER column and the header moves
+                { assert path(process.out.vcf[0][1]).linesGzip.findAll { !it.startsWith('#') }.collect { def f = it.split('\t') as List; (f[0..5] + f[7..-1]).join('\t') } ==
+                         path(VCF.replace('\$projectDir', "$projectDir")).readLines().findAll { !it.startsWith('#') }.collect { def f = it.split('\t') as List; (f[0..5] + f[7..-1]).join('\t') } }
+            )
+        }
+    }
+
+    test("min_alt 0: no rule, the FILTER column is unchanged") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = [ [ id:'joint_variant_calling' ], file("$VCF"), [] ]
+                input[1] = 0
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert filters(process.out.vcf[0][1]) == [ 'PASS', 'PASS', 'PASS', 'MQ_filter', 'MQ_filter', 'PASS', 'PASS', 'PASS', 'PASS' ] }
+            )
+        }
+    }
+
+    test("min_alt 3: the boundary moves") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = [ [ id:'joint_variant_calling' ], file("$VCF"), [] ]
+                input[1] = 3
+                """
+            }
+        }
+        then {
+            assertAll(
+                { assert process.success },
+                { assert filters(process.out.vcf[0][1]) == [
+                    'PASS', 'PASS', 'PASS', 'MQ_filter;LowAltSupport', 'MQ_filter', 'PASS', 'PASS', 'PASS', 'LowAltSupport' ] }
+            )
+        }
+    }
+}

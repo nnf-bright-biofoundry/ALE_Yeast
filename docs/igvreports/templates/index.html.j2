@@ -426,7 +426,18 @@ html.present .cn{font-size:13.5px}
         <tr><td><code>ReadPosRankSum_INDEL_filter</code></td><td>vc.isIndel() &amp;&amp; ReadPosRankSum &lt; &minus;20.0</td></tr>
       </table>
       <p><em>No SOR, MQ or MQRankSum filters for INDELs, per GATK recommendation.</em></p>
-      <p>Config: <code>conf/modules/joint_germline.config</code> &rarr; <code>VARIANTFILTRATION_FALLBACK</code></p>
+      <h4>Read support of the carriers (SNPs + INDELs)</h4>
+      <table>
+        <tr><th>Filter name</th><th>Rule</th></tr>
+        <tr><td><code>LowAltSupport</code></td><td>no sample that carries the site shows the change in at least 5 reads (the ALT part of its AD)</td></tr>
+      </table>
+      <p>The filters above read values of the whole cohort, so a site resting on one or two reads could pass them. This
+        rule looks at the samples that carry the site: one carrier with 5 or more reads keeps it for every sample, and
+        samples that do not carry it are not looked at. The value is the pipeline's default (<code>--hc_min_alt_reads</code>,
+        0 switches the rule off) and was set on clonal haploid samples; a mutation in a small part of a population sample can
+        have fewer reads. A tagged site stays in the VCFs, the all-samples IGV page and the short-variant CSV.</p>
+      <p>Config: <code>conf/modules/joint_germline.config</code> &rarr; <code>VARIANTFILTRATION_FALLBACK</code>, then
+        <code>LOW_ALT_SUPPORT_FILTER</code></p>
     </div>
   </details>
 

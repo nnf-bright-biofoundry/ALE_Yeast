@@ -11,6 +11,22 @@
 
 ### Changed
 
+- **A second soft filter on the joint HaplotypeCaller VCF: `LowAltSupport` (2026-11-26).** A site is tagged when
+  no sample that carries it shows the change in at least 5 reads (the ALT part of the carrier's AD; hidden
+  parameter `hc_min_alt_reads`, `0` switches the rule off). One carrier with 5 or more keeps the site as it is for
+  the whole cohort; samples that do not carry it are not looked at. The tag is added to the FILTER column of
+  `HaplotypeCaller_joint_calling_soft_filtered.vcf.gz` by a new step after GATK's VariantFiltration
+  (`LOW_ALT_SUPPORT_FILTER`, one bcftools expression); no record is removed, and everything that reads PASS
+  (the report's Mutations table, PASS counts) follows. Why: GATK's filters look at cohort INFO fields only, so a
+  site resting on one or two reads could be PASS (pilot: a `MATALPHA1` stop gained with one ALT read).
+  Measured with `docs/benchmarking/ottilie_xenobiotic_ale/04_validate/hc_site_rules.py` (outputs in `hc_site_rules/`): the 4-sample pilot goes from 391 to 353
+  PASS records and none of the paper's 40 mutations at a PASS record is tagged (their own ALT reads: at least 9,
+  median 79); Tier 2 (86 samples, old untrimmed-read VCF) 255 of 1,286 PASS records, none of 338. A read-level
+  count on the pilot's 38 (`hc_tagged_rows_reads.py`) labels 32 artefact-like (27 indels, 23 of them next to a
+  run of 15 or more of one base), 3 plausible, 3 unclear; those labels are rules of thumb, not a verdict.
+  Published sensitivity is unchanged by this count (pilot PASS-only 40 of 42); no pipeline run of the pilot or of
+  Tier 2 was made with the rule. Limits: set on clonal haploid samples; an absolute read count bites harder on a
+  shallow run, and a mutation in a small part of a population sample can have fewer reads.
 - **A sample's CNVKit page lists its changed regions, not CNVKit's VCF (2026-11-26).** The row list of
   `samples/<sample>_cnvkit_report.html` came from CNVKit's own VCF export: the calls of its confidence-interval merge
   by integer copy number. At 500 bp bins that is 27 to 48 rows per pilot sample over 22 to 35 % of the genome, with

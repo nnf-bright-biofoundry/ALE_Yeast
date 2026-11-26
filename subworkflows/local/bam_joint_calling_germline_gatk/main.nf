@@ -14,6 +14,7 @@ include { GATK4_MERGEVCFS           as MERGE_VQSR                } from '../../.
 include { GATK4_VARIANTRECALIBRATOR as VARIANTRECALIBRATOR_INDEL } from '../../../modules/nf-core/gatk4/variantrecalibrator/main'
 include { GATK4_VARIANTRECALIBRATOR as VARIANTRECALIBRATOR_SNP   } from '../../../modules/nf-core/gatk4/variantrecalibrator/main'
 include { GATK4_VARIANTFILTRATION   as VARIANTFILTRATION_FALLBACK } from '../../../modules/nf-core/gatk4/variantfiltration/main'
+include { LOW_ALT_SUPPORT_FILTER                                 } from '../../../modules/local/low_alt_support_filter/main'
 
 workflow BAM_JOINT_CALLING_GERMLINE_GATK {
     take:
@@ -73,6 +74,13 @@ workflow BAM_JOINT_CALLING_GERMLINE_GATK {
         fai,
         dict,
         [[:], []])
+
+    // Second soft filter on the same VCF: a site none of whose carriers shows the change in
+    // params.hc_min_alt_reads reads or more is tagged LowAltSupport (a rule over genotypes, which
+    // VariantFiltration's site expressions cannot express). Its output is the published soft-filtered VCF.
+    LOW_ALT_SUPPORT_FILTER(
+        VARIANTFILTRATION_FALLBACK.out.vcf.join(VARIANTFILTRATION_FALLBACK.out.tbi, failOnDuplicate: true),
+        params.hc_min_alt_reads)
 
     // Recalibrate INDELs and SNPs separately
     VARIANTRECALIBRATOR_INDEL(
@@ -138,8 +146,8 @@ workflow BAM_JOINT_CALLING_GERMLINE_GATK {
     vqsr_tbi_for_join = GATK4_APPLYVQSR_INDEL.out.tbi.ifEmpty([[:], []]).map{meta, tbi -> [[id: 'joint_variant_calling'] , tbi]}
 
     // Add filter-annotated VCF as fallback option
-    fallback_vcf_for_join = VARIANTFILTRATION_FALLBACK.out.vcf.map{meta, vcf -> [[id: 'joint_variant_calling'] , vcf]}
-    fallback_tbi_for_join = VARIANTFILTRATION_FALLBACK.out.tbi.map{meta, tbi -> [[id: 'joint_variant_calling'] , tbi]}
+    fallback_vcf_for_join = LOW_ALT_SUPPORT_FILTER.out.vcf.map{meta, vcf -> [[id: 'joint_variant_calling'] , vcf]}
+    fallback_tbi_for_join = LOW_ALT_SUPPORT_FILTER.out.tbi.map{meta, tbi -> [[id: 'joint_variant_calling'] , tbi]}
 
     // Join on metamap with three-tier priority: VQSR > Filter Annotation > Unfiltered.
     // Both joins need remainder: true, or an absent VCF on the right drops the row and nothing is emitted.
@@ -173,6 +181,7 @@ workflow BAM_JOINT_CALLING_GERMLINE_GATK {
     versions = versions.mix(VARIANTRECALIBRATOR_SNP.out.versions)
     versions = versions.mix(GATK4_APPLYVQSR_SNP.out.versions)
     versions = versions.mix(VARIANTFILTRATION_FALLBACK.out.versions)
+    versions = versions.mix(LOW_ALT_SUPPORT_FILTER.out.versions)
 
     emit:
     genotype_index  // channel: [ val(meta), [ tbi ] ]

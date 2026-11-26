@@ -104,6 +104,7 @@ declare -A TESTMAP=(
   ['modules/local/build_cn_matrix/']=build_cn_matrix
   ['bin/cn_changed_regions.py']=build_cn_matrix
   ['modules/local/build_contig_cn/']=build_contig_cn
+  ['modules/local/low_alt_support_filter/']=low_alt_support_filter
   ['bin/contig_copy_number.py']=build_contig_cn
 )
 for path in "${!TESTMAP[@]}"; do

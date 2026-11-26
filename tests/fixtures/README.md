@@ -296,3 +296,12 @@ over 10 to 15 kb in both samples, which must give no region.
 `.md.cns` carries a 50 % interval of the segment's log2 -0.1 to +0.1. `ref.fa.fai` lists `c2` before `c1`, then `c3`.
 `genes.gff3` has one gene on `c1` (`g1`, 25,001 to 35,000) for the `GENES` of the per-sample region VCFs, and one on `c3` that no record can carry.
 What the test pins with them is in its header comment.
+
+## LOW_ALT_SUPPORT_FILTER (`tests/low_alt_support_filter.nf.test`)
+
+`low_alt_support/joint_soft_filtered.vcf`: nine hand-made records on one contig for three samples (`A`, `B`, `C`),
+in the shape of the joint HaplotypeCaller VCF after VariantFiltration (FILTER `PASS` or `MQ_filter`, FORMAT
+`GT:AD:DP`). **Synthetic**: each record is one case of the rule, so the expected FILTER can be read off the AD
+values. A carrier with 5, 4, 2 and 30 ALT reads; two carriers with 4 and 3 next to a non-carrier with 9; two
+multi-allelic records (`1/2` with 2 + 3 reads, `2` with 4); a diploid heterozygous carrier next to a missing
+genotype; a record nobody carries. Haploid and diploid genotypes are mixed on purpose.
