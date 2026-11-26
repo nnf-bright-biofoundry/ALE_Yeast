@@ -1063,6 +1063,10 @@ def load_cnv_sv_data(data_dir: Path) -> dict:
         csv_path = data_dir / csv_name
         if csv_path.exists():
             cn_downloads[key] = link
+    if "regions" in cn_downloads:
+        # every CNVKit segment of every sample, changed or not: written by the task that writes the regions and
+        # published next to the chromosome summary; it is not staged for this script, so it is linked unseen
+        cn_downloads["segments"] = "data/cn_matrices/cn_segments_call.csv"
 
     return {
         "cn_chr": cn_chr,
@@ -1390,7 +1394,8 @@ def template_context(ctx: dict, run: dict | None, outdir: str | None, report_dir
     sv_dl, cn_dl = ctx.get("sv_downloads") or {}, ctx.get("cn_downloads") or {}
     for key, src in (("sv_csv", sv_dl.get("pass_csv")), ("sv_vcf", sv_dl.get("pass_vcf")),
                      ("contig_cn_csv", cn_dl.get("contig")), ("cn_chr_csv", cn_dl.get("chr")),
-                     ("cn_reg_csv", cn_dl.get("regions")), ("cn_full_csv", cn_dl.get("matrix"))):
+                     ("cn_reg_csv", cn_dl.get("regions")), ("cn_full_csv", cn_dl.get("matrix")),
+                     ("cn_seg_csv", cn_dl.get("segments"))):
         if src:
             downloads[key] = src
 

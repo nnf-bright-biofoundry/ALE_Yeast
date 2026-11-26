@@ -11,6 +11,10 @@
 
 ### Changed
 
+- **The report links the Segments CSV (2026-11-26).** *Files and read-level views* gains *Segments CSV*
+  (`data/cn_matrices/cn_segments_call.csv`: every CNVKit segment of every sample, changed or not) next to *All bins
+  CSV*, so the three layers behind the CNV rows can be reached from the page: bins and segments with no cut-off,
+  changed regions, and the strong ones the table opens on. The file was published before, without a link.
 - **The Mutations table opens on the strong copy-number changes (2026-11-26).** New toggle *Strong copy-number
   changes only*, on when the page opens: a CNV row is listed when a sample called on it has a fold change of 0.5 or
   less, or of 2.0 or more. Both values can be changed in the page (never looser than the cut-offs of a changed
