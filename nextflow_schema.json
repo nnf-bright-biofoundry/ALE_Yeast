@@ -804,6 +804,15 @@
                     "description": "Copy-number reference for CNVkit",
                     "hidden": true
                 },
+                "cnvkit_bin_size": {
+                    "type": "integer",
+                    "default": 500,
+                    "minimum": 100,
+                    "fa_icon": "fas fa-ruler-horizontal",
+                    "description": "CNVKit bin size in bp for whole-genome data.",
+                    "help_text": "Passed to `cnvkit.py batch` as `--target-avg-size` (not used with `--wes`). 500 bp shows a change of a few kb, such as one deleted gene, at the depth of a clonal yeast sample (40x and more). CNVKit's own default is 5000, which needs a change of about 10 to 20 kb; a low-coverage library is the reason to go back to it.",
+                    "hidden": true
+                },
                 "joint_germline": {
                     "type": "boolean",
                     "fa_icon": "fas fa-toolbox",

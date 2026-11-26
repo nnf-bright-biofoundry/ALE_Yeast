@@ -281,7 +281,7 @@ Expected rows (union view): chrII:100, chrII:2000, chrI:1000, pA:10; contig tabl
 
 ## BUILD_CN_MATRIX (`tests/build_cn_matrix.nf.test`)
 
-`cn_regions/`: hand-made CNVKit files of two samples on two contigs of 5 kb bins (`c1` 100 kb, `c2` 60 kb), in
+`cn_regions/`: hand-made CNVKit files of two samples on three contigs of 5 kb bins (`c1` 100 kb, `c2` 60 kb, `c3` 40 kb), in
 the columns CNVKit 0.9.10 writes. **Synthetic**: no read data behind them, the values are chosen so that every
 cell of the changed-regions table can be worked out by hand.
 
@@ -290,5 +290,8 @@ cell of the changed-regions table can be worked out by hand.
 | `A` | gain (log2 1.0) over 20 to 60 kb, in both segment files | bins 0.5 / 0.2 / 0.5 over thirds; `.md.cns` has the three pieces (the middle one below the cut-off), `.md.germline.call.cns` one segment at 0.4 |
 | `B` | loss (log2 -1.0) over 30 to 50 kb, inside A's gain | unchanged, one segment |
 
-`.md.cns` carries a 50 % interval of the segment's log2 -0.1 to +0.1. `ref.fa.fai` lists `c2` before `c1`.
+`c3` stands for a contig CNVKit masks nearly all of (a mitochondrial genome): one bin and one segment at log2 3.0
+over 10 to 15 kb in both samples, which must give no region.
+
+`.md.cns` carries a 50 % interval of the segment's log2 -0.1 to +0.1. `ref.fa.fai` lists `c2` before `c1`, then `c3`.
 What the test pins with them is in its header comment.

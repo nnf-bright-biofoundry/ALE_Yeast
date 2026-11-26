@@ -49,7 +49,7 @@ Each matrix therefore carries **two paired columns per sample**: `{sample}_log2`
 | `cn_chr_summary_call.csv` | `.md.call.cns` | one row per chromosome (dominant = largest-span segment) |
 | `cn_chr_summary_germline.csv` | `.md.germline.call.cns` | one row per chromosome |
 | `cn_call_vs_germline.csv` | both | rows where call vs germline `fold_change` differ by > 0.1 (only written if any) |
-| `cn_bins_continuous.csv` | `.md.cnr` | bin-level (~5 kb), all samples share identical bin coords → directly stackable |
+| `cn_bins_continuous.csv` | `.md.cnr` | bin-level (500 bp since 2026-11-26, `cnvkit_bin_size`), all samples share identical bin coords → directly stackable |
 
 Segment CSV columns: `sample, chromosome, start, end, log2, fold_change, depth, probes[, p_ttest]`.
 Chr-summary / bins CSV columns: coords + `{sample}_log2, {sample}_fold_change` per sample.
@@ -72,8 +72,10 @@ The two segment sources come from CNVKit being called twice (a sarek design poin
 ### Changed regions (`cn_changed_regions.csv`)
 
 Written by `bin/cn_changed_regions.py` in the same task (`BUILD_CN_MATRIX`), published as
-`mutation_reports/data/cn_changed_regions.csv`. One row per region: the segments of `.md.cns` **or**
-`.md.germline.call.cns` called changed by the report's rule (log2 < -0.4 loss, > +0.3 gain). A sample's
+`mutation_reports/data/cn_changed_regions.csv`. One row per region: the segments of `.md.cns` called changed by the report's rule (log2 < -0.4 loss, > +0.3 gain;
+until 2026-11-26 the segments of `.md.germline.call.cns` too, dropped with the move to 500 bp bins, where its
+confidence-interval merge joins a short change to its neighbour). A contig whose bins cover less than half of its
+length gives no row (the mitochondrial contig). A sample's
 changed segments are joined when they overlap or touch and change in the same direction; the rows are then cut
 at every sample's ends, so no two rows overlap (since 2026-11-23,
 [`cn_event_definition.md` §5.10](../../dev-practices/cn_event_definition.md)). `direction` is `gain`, `loss`, or
@@ -87,7 +89,7 @@ and `source` (`sample:cns` / `sample:germline`). The report's *Changed regions* 
 
 ### Bin-level `.cnr` matrix
 
-`.md.cnr` bins are uniform (~5 kb) and identical across samples, so they stack into a samples × bins
+`.md.cnr` bins are uniform (about 500 bp) and identical across samples, so they stack into a samples × bins
 matrix with no breakpoint merging. Continuous `fold_change` preserves fractional (subclonal/mosaic)
 signal — best for heatmaps and clustering.
 

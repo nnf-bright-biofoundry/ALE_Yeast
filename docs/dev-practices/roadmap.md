@@ -100,8 +100,8 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   fixed index rule (+0.3 / -0.4) catches a one-copy change up to tetraploid; a ploidy-aware cut-off would be a
   further option. Check first why the test clone's chr I gain reads 1.27 to 1.28 rather than 1.5 (§5.7
   there).
-- **[idea] Short deletions from runs of zero read depth** (2026-11-20, `cn_event_definition.md` §5.9; low priority, kept as an idea for a later improvement, user, 2026-11-20). The
-  *Changed regions* table cannot show a change shorter than about 10 to 20 kb (CNVKit's 5 kb bins and its
+- **[idea] Short deletions from runs of zero read depth** (2026-11-20, `cn_event_definition.md` §5.9; low priority, kept as an idea for a later improvement, user, 2026-11-20). **Largely overtaken on 2026-11-26:** CNVKit now runs at 500 bp bins with regions from `.md.cns` only, and the 16 deletions are 16 changed regions on the pilot (§5.12 there); what stays of the idea is a loss shorter than about 1.5 kb. As written on 2026-11-20: the
+  *Changed regions* table could not show a change shorter than about 10 to 20 kb (CNVKit's 5 kb bins and its
   segmentation). Smaller bins were measured and rejected: at 1 kb they find 11 of the strain's 16 gene
   deletions (3 to 5 kb each) but add 13 regions that differ between samples on the pilot, 12 of them gains in
   evolved libraries only, and the `--filter ci` file merges neighbouring deletions into false 108 to 317 kb
@@ -178,7 +178,7 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   Details: `docs/benchmarking/ottilie_xenobiotic_ale/04_validate/pilot_results_v2/NOTES.md`.
 - **[low] CNVKit excludes the mitochondrial contig by design** — `cnvlib/params.py` GC mask
   0.30–0.70, not overridable; yeast mtDNA is 17 % GC, so all 17 Mito bins are dropped at `fix` in
-  every sample (at the pipeline's 5 kb bins; at 1 kb one higher-GC bin passes, `cnvkit_gc_bin_mask.md`). Options: a dedicated per-kb mtDNA depth-ratio track in the report, or a patched
+  every sample (at 5 kb bins; at the pipeline's 500 bp bins, since 2026-11-26, three higher-GC bins pass and the changed regions leave the contig out, `cnvkit_gc_bin_mask.md`). Options: a dedicated per-kb mtDNA depth-ratio track in the report, or a patched
   `params.py` in a custom container (not recommended). Do not expect CNVKit output for `Mito`.
 - **[low] `delly cnv` as a second read-depth CNV opinion** (companion to the Delly SV item under
   SV below). Segments with per-sample `FORMAT/CN`, emitted as `SVTYPE=CNV` BCF — it belongs beside

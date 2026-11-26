@@ -1,6 +1,6 @@
 // Build per-sample CN matrices from CNVKit output
 // Wraps bin/build_cn_matrix.py (segment and bin-level matrices) and bin/cn_changed_regions.py
-// (the report's changed regions, from .md.cns + .md.germline.call.cns + .md.cnr)
+// (the report's changed regions, from .md.cns + .md.cnr)
 process BUILD_CN_MATRIX {
     tag "$meta.id"
     label 'process_low'
@@ -41,7 +41,7 @@ process BUILD_CN_MATRIX {
     "${task.process}":
         python: \$(python --version 2>&1 | sed 's/Python //')
         build_cn_matrix: "1.0"
-        cn_changed_regions: "1.1"
+        cn_changed_regions: "1.2"
     END_VERSIONS
     """
 }

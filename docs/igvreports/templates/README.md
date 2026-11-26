@@ -45,6 +45,7 @@ ctx = dict(
                      map_pass=95, map_fail=90, dup_pass=20, dup_fail=40,
                      cohort_cov_frac=0.5, min_dp=8),
   cn_thresholds=dict(loss=-0.4, gain=0.3, amp=2.3, deep_loss=-1.0),   # log2
+  cn_bin_bp=500,                                                    # the run's CNVKit bin size in bp, None without the bins CSV
 
   counts=dict(snv_called=100, snv_pass=83,   # sites in the prepared cohort VCF, and PASS among them
               snv_listed=24, snv_coding=5,   # rows of the differing views (PASS sites that differ between samples; with one sample, every PASS site it carries) and the HIGH + MODERATE rows among ALL PASS rows (since 2026-11-12; among the differing rows before)
@@ -122,7 +123,7 @@ Set `snv_rows` / `sv_rows` to `None` (and leave all three CN lists empty) to hid
   - Samples as rows. A source toggle switches between TIDDIT (incl. Mito) and CNVKit. A contig in `multi_copy_contigs` has its column headed *vs median* and its cells graded against the cohort median of its fold change; the event label then names the contig as is (no "chr" prefix).
   - The Fold change / log2 ratio toggle and "Only samples with a change" apply to it.
   - Downloads: TIDDIT CSV, CNVKit CSV and *All bins CSV* (every bin, `data/cn_cohort_full.csv`); the Regions CSV is in *Files and read-level views*.
-  - The resolution note of the regions (a change of about 10 to 20 kb or more, ends good to about 5 kb, never the mitochondrial contig) is in the legend under *Mutations*, in the CNV row detail and in Methods.
+  - The resolution note of the regions (a change of about three bins or more, ends good to about one bin, never the mitochondrial contig) is in the legend under *Mutations*, in the CNV row detail and in Methods. Since 2026-11-26 its sizes are not typed: `cn_bin_bp` is the run's CNVKit bin size, the median bin length of `cn_cohort_full.csv` rounded to two digits (`cn_bin_size()`; 500 when the file is absent), written as `500 bp` / `1.5 kb` by the `bp` macro and as `CN_BIN` / `CN_BIN3` in the script.
 - **Methods:** the QC thresholds text is generated from `qc_thresholds`; the eight sections of the old Methodology follow it (filter tables, counting pipeline, SV merge, CNVKit, TIDDIT contig CN, IGV report generation, Samples table sources), with *Card counts* and *Tabs* rewritten for the new page.
 - The Seqera iframe download hint is kept.
 

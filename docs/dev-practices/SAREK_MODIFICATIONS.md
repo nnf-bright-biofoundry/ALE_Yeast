@@ -163,6 +163,7 @@ for f in main.nf nextflow.config nextflow_schema.json workflows/sarek/main.nf; d
 `qc_only` (2026-09-24; first field of upstream's `main_options` group since 2026-10-05, until then in a fork-owned group `qc_first_run`), `joint_manta` (upstream-shaped, PR candidate), `manta_high_sensitivity`, `generate_reports`, `split_haplotypecaller_joint_vcf`, `hard_filter_haplotypecaller_joint`,
 `report_gff3`, `report_filter_config`, `report_cohort_template`, `report_sample_template`,
 `report_index_script`, `report_templates_dir`, `report_outdir`, `report_multiqc_path`,
+`cnvkit_bin_size` (2026-11-26; hidden, next to upstream's `cnvkit_reference`: CNVKit's `--target-avg-size` for whole-genome data, default 500),
 `seqera_workspace_url` (2026-10-01; hidden, schema group `generic_options` — the report index's link to its Seqera run);
 the ten `report_qc_*` thresholds of the report index's Samples-table QC grading (2026-10-06; hidden, `generic_options`:
 `report_qc_{cov,breadth,map,dup}_{pass,fail}`, `report_qc_cohort_cov_frac`, `report_qc_min_dp`; read by `modules/local/generate_index`
@@ -299,7 +300,7 @@ last at `63eacf9` — the generated Launchpad box in `deploy/azure/seqera-sp/` i
 
 ## `conf/` — MODIFIED (9, in place)
 
-`base.config`, `modules/cnvkit.config` (ploidy on call+export; germline CNVKIT_CALL prefix),
+`base.config`, `modules/cnvkit.config` (ploidy on call+export; germline CNVKIT_CALL prefix; `--target-avg-size ${params.cnvkit_bin_size}` on the whole-genome `CNVKIT_BATCH`, 2026-11-26),
 `modules/mpileup.config` and `modules/prepare_recalibration.config` (`intervals.simpleName` →
 `intervals.baseName` in five `ext.prefix` closures, 2026-11-09: `simpleName` cuts a dotted contig name such as
 `NC_001224.1` at the first dot, so two interval chunks of one contig could collide under a user BED; the other

@@ -4,20 +4,24 @@ CN changed regions: the copy-number rows of the report, one row per region chang
 
 A region is built from CNVKit segments (definition and evidence:
 docs/dev-practices/cn_event_definition.md section 5):
-  1. Per sample, take the segments the cut-off rule calls changed (log2 < LOSS loss, log2 > GAIN gain) in
-     EITHER {sample}.md.cns (CBS segments) OR {sample}.md.germline.call.cns (the same after
-     `call --filter ci`).
-  2. Per sample, join its changed segments (both files) that overlap or touch AND change in the same
-     direction: the sample's own changed stretches.
+  1. Per sample, take the segments of {sample}.md.cns (CBS segments) that the cut-off rule calls changed
+     (log2 < LOSS loss, log2 > GAIN gain). {sample}.md.germline.call.cns (the same after `call --filter ci`)
+     is not read: that filter merges neighbours whose intervals overlap, which at bins of 500 bp joins a
+     deleted gene to the stretch next to it.
+  2. Per sample, join its changed segments that overlap or touch AND change in the same direction: the
+     sample's own changed stretches.
   3. Over all samples, cut at every end of every sample's stretch. The rows are the intervals between
      consecutive cuts that lie inside at least one stretch, so no two rows overlap and each sample's value on
      a row is the level of its own segment there, not an average over another sample's longer event.
   4. Every sample gets a value on every row: fold change = 2^(mean log2 of its .md.cnr bins in the region),
      its call by the same rule on that mean, and the 50 % interval (ci_lo, ci_hi) of its .md.cns segment
      when that segment spans exactly the region (a longer segment's interval describes other bins too).
+  5. A contig is left out when, in some sample, the bins of .md.cnr cover less than MIN_BIN_SHARE of its
+     length: CNVKit drops bins outside 0.30 to 0.70 GC, and the few that stay on an AT-rich contig (a
+     mitochondrial genome) are not a measure of it.
 
 Reads, under --cnvkit-dir, one directory per sample (the published variant_calling/cnvkit layout):
-    {sample}/{sample}.md.cnr, {sample}.md.cns, {sample}.md.germline.call.cns
+    {sample}/{sample}.md.cnr, {sample}.md.cns
 
 Writes --csv, rows in .fai contig order (--fai) then start:
     chromosome,start,end,length,chr_length,bins,direction,
@@ -30,19 +34,21 @@ Writes --csv, rows in .fai contig order (--fai) then start:
   samples_called   number of samples whose call equals the region's direction (mixed: gain or loss)
   differs_between_samples  yes when at least one sample is called in the region's direction and at
                    least one is not, or the row is mixed (no on a one-sample run)
-  source           the segments that made the region, "sample:cns" / "sample:germline", ";"-joined
+  source           the segments that made the region, "sample:cns", ";"-joined
 
 Usage:
     cn_changed_regions.py --cnvkit-dir variant_calling/cnvkit --fai ref.fa.fai --csv cn_changed_regions.csv
 """
 
 import argparse
+import bisect
 import csv
 import sys
 from pathlib import Path
 
 LOSS, GAIN = -0.4, 0.3   # the report's cut-off rule (CNVKit's documented germline thresholds)
-FILES = (("md.cns", "cns"), ("md.germline.call.cns", "germline"))
+FILES = (("md.cns", "cns"),)
+MIN_BIN_SHARE = 0.5      # a contig whose bins cover less of it than this, in some sample, gives no region
 
 
 def read_tsv(path):
@@ -74,7 +80,7 @@ def discover_samples(cnvkit_dir):
 
 
 def changed_segments(cnvkit_dir, samples):
-    """(chrom, start, end, direction, source) of every changed segment, both files, all samples."""
+    """(chrom, start, end, direction, source) of every changed segment, all samples."""
     out = []
     for s in samples:
         for suffix, tag in FILES:
@@ -125,13 +131,26 @@ def main():
     a = ap.parse_args()
 
     samples = discover_samples(a.cnvkit_dir)
-    bins = {s: read_tsv(Path(a.cnvkit_dir) / s / f"{s}.md.cnr") for s in samples}
-    cns = {s: read_tsv(Path(a.cnvkit_dir) / s / f"{s}.md.cns") for s in samples}
-    segments = changed_segments(a.cnvkit_dir, samples)
+    lengths = load_fai(a.fai)
+    # Per sample and contig: the bins' starts, ends and log2 in file order (CNVKit writes them sorted by
+    # start and not overlapping), so that a region's bins are a slice found by bisection.
+    bins, sparse = {}, set()
+    for s in samples:
+        by = {}
+        for b in read_tsv(Path(a.cnvkit_dir) / s / f"{s}.md.cnr"):
+            st, en, lg = by.setdefault(b["chromosome"], ([], [], []))
+            st.append(int(b["start"])); en.append(int(b["end"])); lg.append(float(b["log2"]))
+        bins[s] = by
+        for c, n in lengths.items():
+            st, en, _ = by.get(c, ([], [], []))
+            if sum(e - b for b, e in zip(st, en)) < MIN_BIN_SHARE * n:
+                sparse.add(c)
+    cns = {s: {(g["chromosome"], int(g["start"]), int(g["end"])): g
+               for g in read_tsv(Path(a.cnvkit_dir) / s / f"{s}.md.cns")} for s in samples}
+    segments = [g for g in changed_segments(a.cnvkit_dir, samples) if g[0] not in sparse]
     stretches = [r for s in samples for r in join([g for g in segments if g[4].split(":")[0] == s])]
     regions = split(stretches)
 
-    lengths = load_fai(a.fai)
     order = {c: i for i, c in enumerate(lengths)}
     regions.sort(key=lambda r: (order.get(r["chromosome"], len(order)), r["chromosome"], r["start"], r["end"]))
 
@@ -150,8 +169,8 @@ def main():
                    "chr_length": lengths.get(c, ""), "direction": r["direction"]}
             n_bins, calls = None, []
             for s in samples:
-                v = [float(b["log2"]) for b in bins[s]
-                     if b["chromosome"] == c and int(b["start"]) < end and int(b["end"]) > start]
+                st, en, lg = bins[s].get(c, ([], [], []))
+                v = lg[bisect.bisect_right(en, start):bisect.bisect_left(st, end)]
                 n_bins = len(v) if n_bins is None else n_bins
                 if v:
                     m = sum(v) / len(v)
@@ -162,11 +181,10 @@ def main():
                     row[f"{s}_log2"] = row[f"{s}_fold_change"] = ""
                     row[f"{s}_call"] = "none"
                 calls.append(row[f"{s}_call"])
-                cover = [g for g in cns[s] if g["chromosome"] == c
-                         and int(g["start"]) == start and int(g["end"]) == end]
-                if len(cover) == 1 and cover[0].get("ci_lo") not in (None, ""):
-                    row[f"{s}_ci_lo"] = f"{float(cover[0]['ci_lo']):.4f}"
-                    row[f"{s}_ci_hi"] = f"{float(cover[0]['ci_hi']):.4f}"
+                cover = cns[s].get((c, start, end))
+                if cover and cover.get("ci_lo") not in (None, ""):
+                    row[f"{s}_ci_lo"] = f"{float(cover['ci_lo']):.4f}"
+                    row[f"{s}_ci_hi"] = f"{float(cover['ci_hi']):.4f}"
                 else:
                     row[f"{s}_ci_lo"] = row[f"{s}_ci_hi"] = ""
             row["bins"] = n_bins
@@ -176,7 +194,8 @@ def main():
             row["source"] = ";".join(sorted(r["source"]))
             w.writerow(row)
 
-    print(f"{len(regions)} changed regions from {len(samples)} samples -> {a.csv}")
+    skipped = f"; no region on {', '.join(sorted(sparse, key=lambda c: order[c]))} (bins cover under half)" if sparse else ""
+    print(f"{len(regions)} changed regions from {len(samples)} samples -> {a.csv}{skipped}")
 
 
 if __name__ == "__main__":

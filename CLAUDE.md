@@ -524,12 +524,12 @@ promoted to `FILTER` (`MinGQ`). All per-caller split rules are keyed on `meta.va
 
 ### CNVKit (Tier-1 CNV deliverable)
 
-CNVKit is the **Tier-1 CNV deliverable**. No explicit `--ploidy` is passed (that was reverted
+CNVKit is the **Tier-1 CNV deliverable**. **Bins are 500 bp since 2026-11-26** (hidden `cnvkit_bin_size`, one fixed size for every experiment, user decision; CNVKit's default of 5,000 before): a change of a few kb, such as one deleted gene, is a changed region, at the price of more weak rows, which the report's *Strong copy-number changes only* filter hides when the page opens ([`cn_event_definition.md` §5.12](docs/dev-practices/cn_event_definition.md)). No explicit `--ploidy` is passed (that was reverted
 May 2026 — CNVKit defaults to 2); CN matrices use `fold_change = 2^log2` (ploidy-agnostic depth
 ratio). **Caveat**: CNVKit's integer `cn` always uses `cn=2` as baseline regardless of ploidy,
 so use `fold_change`/`log2` for the true signal. **Second caveat**: `cnvkit.py fix` drops every bin
 outside 0.30–0.70 GC (hard-coded, no override) — the whole mitochondrial contig (~17 % GC) is
-therefore absent from ALL CNVKit output at the pipeline's 5 kb bins (a bin of about 1 kb can pass, measured 2026-11-19); read Mito from the TIDDIT contig copy-number table instead
+therefore all but absent from CNVKit output (3 of its 172 bins pass at the pipeline's 500 bp bins, none at 5 kb; the changed regions leave out a contig with bins over less than half of its length); read Mito from the TIDDIT contig copy-number table instead
 ([`cnvkit_gc_bin_mask.md`](docs/variant-calling/cnvkit/cnvkit_gc_bin_mask.md)). **Third caveat**: CNVKit
 treats a contig literally named `X`/`chrX` as the sex chromosome; only the diagram PDF and the CNVKit VCF export
 see the guess, never `.cnr`/`.cns` or the matrices ([`cnvkit_sex_chromosome_heuristic.md`](docs/variant-calling/cnvkit/cnvkit_sex_chromosome_heuristic.md)). Details:
@@ -587,7 +587,7 @@ in sarek's somatic/tumor-only modes, which an all-germline ALE samplesheet never
 `summarize_variants.py`, `organize_results.sh`, `quick_variant_check.sh`, `create_variant_dashboard.py`)
 were removed during the v1.0.0 code cleanup. Their role — cross-sample / multi-tool variant tables, cohort matrices, and gene /
 tool-comparison views — is now delivered by the **`MUTATION_REPORT` subworkflow + `GENERATE_INDEX`**
-(igv-reports HTML dashboard backed by `cn_changed_regions.csv` (the *Changed regions* table from 2026-11-18, the CNV rows of *Mutations* only since 2026-11-25, when the separate SV section and that table were taken out of the page: CNVKit segments of `.md.cns` or `.md.germline.call.cns` past the -0.4 / +0.3 log2 rule, joined per sample by direction and, since 2026-11-23, cut at every sample's ends so that rows never overlap, direction `gain` / `loss` / `mixed`; [`cn_event_definition.md` §5](docs/dev-practices/cn_event_definition.md)) / `cn_cohort_full.csv` / `sv_cohort_matrix_*.csv` /
+(igv-reports HTML dashboard backed by `cn_changed_regions.csv` (the *Changed regions* table from 2026-11-18, the CNV rows of *Mutations* only since 2026-11-25, when the separate SV section and that table were taken out of the page: CNVKit segments of `.md.cns` (until 2026-11-26 also of `.md.germline.call.cns`) past the -0.4 / +0.3 log2 rule, joined per sample by direction and, since 2026-11-23, cut at every sample's ends so that rows never overlap, direction `gain` / `loss` / `mixed`; [`cn_event_definition.md` §5](docs/dev-practices/cn_event_definition.md)) / `cn_cohort_full.csv` / `sv_cohort_matrix_*.csv` /
 `cn_segments_*.csv` / `contig_copy_number.csv` — the last from TIDDIT's per-contig coverage table,
 plus the prepared cohort VCF read in pure Python for the *Mutations* table (*SNV / InDel events* until 2026-11-20; since then it also holds
 the PASS SV rows of the annotated cohort SV VCF and, since 2026-11-23, the changed copy-number regions with a per-sample bin plot in the row detail, Class `Short variant` / `SV` / `CNV`, genomic order, *Shared by 2+ samples* and *Differ between samples* toggles (the first a view next to *All* until 2026-11-25), a *Gene hit in 2+ samples* toggle (2026-11-25: genes with short-variant or one-gene SV rows of different carrier sets, each sample taken as a lineage) and a *Found in*

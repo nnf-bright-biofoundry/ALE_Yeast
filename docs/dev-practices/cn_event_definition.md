@@ -846,7 +846,7 @@ on an exact span, `.fai` order. Neither the test set nor the pilot has a `mixed`
 *Whole chromosomes* table. The per-sample stretches of step 2 are not published; whether they are the unit
 to register in a database is left to the registration work (user, 2026-11-23).
 
-### 5.11 Bins of 500 and 100 bp (measured 2026-11-25; the choice of one bin size is open)
+### 5.11 Bins of 500 and 100 bp (measured 2026-11-25; decided 2026-11-26, see §5.12)
 
 **Why.** ALEdb's copy-number view is said to use 100 bp bins (the user, 2026-11-25; which caller ALEdb runs
 today was not checked, *assumed* to differ from CNVKit, the older ALE pipeline used CNVnator). The question:
@@ -909,4 +909,57 @@ sizes within one table only.
 samples at this depth, not for a population sample or a low-coverage one. The scorer needed one fix for the 100 bp
 run (a region in which a sample has no bin left printed an empty fold change).
 
-**Decision: open.** To be reviewed with the user; §5.9's decision (5,000 bp) stands until then.
+**Decision: open.** To be reviewed with the user; §5.9's decision (5,000 bp) stands until then. *(Decided on
+2026-11-26: §5.12.)*
+
+### 5.12 Decision: 500 bp bins, regions from `.md.cns`, a strong filter in the page (user, 2026-11-26)
+
+Reviewed with the user on the pilot rendered at 500 and at 100 bp. Decided:
+
+1. **One bin size for every experiment: 500 bp** (`cnvkit_bin_size`, hidden; no size picked from depth). 100 bp was
+   the alternative asked about (ALEdb's view): it finds the same 16 deletions and nothing known beyond them, and
+   gives 774 regions, the chr I gain in 20 pieces, 147 Mito bins through the GC mask, and a page of 4.5 MB for
+   1.6 MB (§5.11; page sizes from the two preview renders, *ad hoc*).
+2. **Regions from `.md.cns` only** (rule A0 of §5.9). At 500 bp the `--filter ci` file swallows 8 of the 16
+   deletions into long losses (§5.11); with `.md.cns` alone all 16 are clean in every sample, and the regions cover
+   6 % of the genome where both files gave 31 % (pilot, the builder run on the 500 bp CNVKit files of §5.11 with one
+   and with two files; *ad hoc*, no committed script). At 5,000 bp the two rules give the same 6 rows on the pilot.
+3. **Whole chromosomes are read from TIDDIT's table**, not from the regions. With `.md.cns` alone the chr I gain of
+   CBR110-15-R3a is two regions (63 and 76 kb of 230; CBS cuts the weak gain around a low-reading middle), where the
+   two-file rule gave one row for the contig. TIDDIT's number is a ratio of medians over 50 bp bins (contig over
+   genome, times the sample's ploidy; `tiddit_coverage_analysis.determine_ploidy`, read in 3.6.1): 1.28 for chr I
+   there, no correction and no test behind it, and because it is a median it does not move for a change over less
+   than half of a contig.
+4. **The cut-off rule stays** (-0.4 / +0.3 log2, fold change 0.76 / 1.23) for the regions and the CSVs. Looser
+   cut-offs were counted on the same files: 0.81 / 1.15 gives 133 regions over 44 % of the genome, 0.93 / 1.07 gives
+   141 over 73 % (two-file rule; *ad hoc*). Bins and segments are published without any rule for whoever needs
+   weaker signals.
+5. **The page opens on the strong changes**: a CNV row is listed when a sample called on it reaches fold change 0.5
+   or less, or 2.0 or more; a filter of the page, switched off by one click, with both values editable (never looser
+   than the cut-off rule). Nothing is filtered in the files. Pilot: 35 of the 110 regions, 7 of the 57 that differ
+   between samples.
+6. **A contig with bins over less than half of its length gives no region**: at 500 bp three Mito bins pass CNVKit's
+   GC mask and would be a "gain" of 7 to 19 in every sample (`cnvkit_gc_bin_mask.md`).
+
+**What the strong rows of the pilot are** (the 35, read from the region list; *inferred* from the loci, no
+read-level check): the 16 deletions plus two more losses at 0.00 in every sample, the rDNA array (XII:451-469 kb,
+32 to 61), CUP1 (VIII:212-216 kb, 4.5 to 7.2), subtelomeric and Ty stretches near 2, and among the 7 that differ
+one loss at 0.00 in Doxorubicin16-R2b only (III:308-317 kb, 8 kb at the right end of the chromosome).
+
+**Ploidy.** Fold change is depth against the sample's own baseline, so one copy more or less reads 0 / 2.0 in a
+haploid, 0.5 / 1.5 in a diploid, 0.67 / 1.33 in a triploid and 0.75 / 1.25 in a tetraploid: the cut-off rule keeps
+a one-copy change up to triploid and sits on it at tetraploid, and the page's default strong values are a
+haploid's. The pilot and the test set are haploid; nothing here was measured on another ploidy. For a diploid the
+reader sets the two values (about 0.6 and 1.4); from tetraploid up, and for a population sample, the bins and
+segments files are the place to look for now. Strains up to tetraploid are fairly common; a pentaploid is rare and
+usually unstable (the user, 2026-11-26).
+
+**The SV callers do not cover what smaller bins would** (asked on 2026-11-26): none of the 16 deletions is a PASS
+`DEL` of its gene in the pilot's SV table (§5.9 and `sv_at_known_deletions.py`; recounted on the current table:
+10 have a breakend at one edge only, 1 lies in a 33 kb `DEL` of one sample, 5 have no row). Deletions of up to about
+300 bp are the SV callers' range (26 of the 32 PASS `DEL` rows are 75 to 309 bp).
+
+**Limits.** One strain, four haploid clonal libraries, 43 to 163x. The test set (about 30x and 60x, five contigs)
+gives 29 regions for 1; it says the code runs, not how 500 bp behaves at low depth, and no low-coverage library was
+tried. Not built: a rule that depends on the length of a region, strong values derived from the samplesheet's
+ploidy.

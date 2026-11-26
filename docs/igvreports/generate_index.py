@@ -577,7 +577,7 @@ def multi_copy_contigs(manifest: list[dict] | None) -> list[str]:
 def load_cn_regions(path: Path) -> dict | None:
     """Load the changed-regions CSV (bin/cn_changed_regions.py). Display value is the fold change / log2 ratio.
 
-    One row per region: CNVKit segments (.md.cns or .md.germline.call.cns) changed by the shared thresholds,
+    One row per region: CNVKit segments (.md.cns) changed by the shared thresholds,
     joined per sample by direction, then cut at every sample's ends so rows do not overlap (direction gain,
     loss or mixed); every sample's value is the mean of its bins over the region.
     """
@@ -865,6 +865,21 @@ def load_sv_events(vcf_path: Path, matrix: dict | None, genes: dict) -> list[dic
 
 
 CN_PLOT_FLANK = 10   # bins drawn on either side of a region in its row detail
+
+
+def cn_bin_size(bins_csv: Path) -> int | None:
+    """The CNVKit bin size of the run in bp: the median bin length in cn_cohort_full.csv (the last bin of a
+    contig is shorter, and CNVKit evens the bins of a contig out, so few are exactly the size asked for),
+    rounded to two digits. None without the file. The page words its resolution notes with it."""
+    if not bins_csv.exists():
+        return None
+    with open(bins_csv) as f:
+        sizes = sorted(int(r["end"]) - int(r["start"]) for r in csv.DictReader(f))
+    if not sizes:
+        return None
+    m = sizes[len(sizes) // 2]
+    unit = 10 ** max(len(str(m)) - 2, 0)
+    return round(m / unit) * unit
 
 
 def load_cn_region_events(cn_reg: dict | None, bins_csv: Path, genes: dict) -> list[dict]:
@@ -1213,11 +1228,12 @@ def build_context(
     # --- The merged table: SV rows from the annotated cohort SV VCF next to the short-variant rows,
     # in genomic order (contig order, then position), as breseq and ALEdb list mutations
     # and the changed copy-number regions (class CNV)
-    sv_events, cn_events = None, []
+    sv_events, cn_events, cn_bin_bp = None, [], None
     if cnv_sv_data_dir and cnv_sv_data_dir.is_dir():
         genes = load_gff3_genes(gff3)
         sv_events = load_sv_events(cnv_sv_data_dir / "sv_cohort_merged_union_pass.vcf.gz", cnv_sv.get("sv_pass"), genes)
         cn_events = load_cn_region_events(cnv_sv.get("cn_reg"), cnv_sv_data_dir / "cn_cohort_full.csv", genes)
+        cn_bin_bp = cn_bin_size(cnv_sv_data_dir / "cn_cohort_full.csv")
     if snv is not None and (sv_events or cn_events):
         order = {c: i for i, c in enumerate(snv["contigs"])}
         rank = {"Short variant": 0, "SV": 1, "CNV": 2}
@@ -1248,6 +1264,7 @@ def build_context(
         "cn_chr": cnv_sv.get("cn_chr"),
         "cn_reg": cnv_sv.get("cn_reg"),
         "contig_cn": cnv_sv.get("contig_cn"),
+        "cn_bin_bp": cn_bin_bp,
         "sv_pass": cnv_sv.get("sv_pass"),
         "sv_all": cnv_sv.get("sv_all"),
         "sv_downloads": cnv_sv.get("sv_downloads", {}),
@@ -1401,6 +1418,7 @@ def template_context(ctx: dict, run: dict | None, outdir: str | None, report_dir
         "igv_locus_template": IGV_LOCUS_TEMPLATE,
         "qc_thresholds": qc_thresholds,
         "cn_thresholds": CN_THRESHOLDS,
+        "cn_bin_bp": ctx.get("cn_bin_bp"),
         "counts": {
             "snv_called": snv["total"] if snv else None, "snv_pass": snv["pass"] if snv else None,
             "snv_listed": snv["listed"] if snv else None, "snv_coding": snv["candidate"] if snv else None,

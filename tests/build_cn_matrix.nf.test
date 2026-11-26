@@ -15,15 +15,18 @@ nextflow_process {
     //     the rows are 20-30, 30-50 and 50-60 kb, each sample with its own level on each;
     //   - the middle row is `mixed` (one sample gains where the other loses) and differs between
     //     samples although both are called;
-    //   - a sample's own segments are joined first: on c2 CBS cuts A's gain in three with the middle
-    //     piece below the cut-off, the germline file has one segment, and the row is the whole contig;
+    //   - only .md.cns makes regions: on c2 CBS cuts A's gain in three with the middle piece below the
+    //     cut-off, the germline file has one segment over the contig, and the rows are the two outer
+    //     pieces, not the whole contig;
     //   - the 50 % interval is written only where the sample's .md.cns segment spans exactly the row
-    //     (B on c1:30-50 kb and on c2, called or not; never A, whose segments are longer or shorter);
+    //     (B on c1:30-50 kb, A on the two c2 rows; not A on c1, whose segment is longer than each row);
+    //   - a contig whose bins cover under half of it gives no row: c3 (40 kb) has one 5 kb bin and one
+    //     segment at log2 3.0 in both samples;
     //   - rows follow the .fai order (c2 before c1).
 
     def FX = "\$projectDir/tests/fixtures/cn_regions"
 
-    test("changed regions: no overlap, mixed row, a sample's own segments joined, .fai order") {
+    test("changed regions: no overlap, mixed row, .md.cns only, sparse contig left out, .fai order") {
         when {
             params { outdir = "$outputDir" }
             process {
@@ -40,12 +43,13 @@ nextflow_process {
                 { assert process.success },
                 { assert path(process.out.regions[0]).readLines() == [
                     'chromosome,start,end,length,chr_length,bins,direction,A_fold_change,A_log2,A_call,A_ci_lo,A_ci_hi,B_fold_change,B_log2,B_call,B_ci_lo,B_ci_hi,samples_called,differs_between_samples,source',
-                    'c2,0,60000,60000,60000,12,gain,1.320,0.4000,gain,,,1.000,0.0000,none,-0.1000,0.1000,1,yes,A:cns;A:germline',
-                    'c1,20000,30000,10000,100000,2,gain,2.000,1.0000,gain,,,1.000,0.0000,none,,,1,yes,A:cns;A:germline',
-                    'c1,30000,50000,20000,100000,4,mixed,2.000,1.0000,gain,,,0.500,-1.0000,loss,-1.1000,-0.9000,2,yes,A:cns;A:germline;B:cns;B:germline',
-                    'c1,50000,60000,10000,100000,2,gain,2.000,1.0000,gain,,,1.000,0.0000,none,,,1,yes,A:cns;A:germline',
+                    'c2,0,20000,20000,60000,4,gain,1.414,0.5000,gain,0.4000,0.6000,1.000,0.0000,none,,,1,yes,A:cns',
+                    'c2,40000,60000,20000,60000,4,gain,1.414,0.5000,gain,0.4000,0.6000,1.000,0.0000,none,,,1,yes,A:cns',
+                    'c1,20000,30000,10000,100000,2,gain,2.000,1.0000,gain,,,1.000,0.0000,none,,,1,yes,A:cns',
+                    'c1,30000,50000,20000,100000,4,mixed,2.000,1.0000,gain,,,0.500,-1.0000,loss,-1.1000,-0.9000,2,yes,A:cns;B:cns',
+                    'c1,50000,60000,10000,100000,2,gain,2.000,1.0000,gain,,,1.000,0.0000,none,,,1,yes,A:cns',
                 ] },
-                { assert path(process.out.versions[0]).readLines().any { it.contains('cn_changed_regions: "1.1"') } }
+                { assert path(process.out.versions[0]).readLines().any { it.contains('cn_changed_regions: "1.2"') } }
             )
         }
     }

@@ -11,6 +11,22 @@
 
 ### Changed
 
+- **CNVKit runs at 500 bp bins, and the changed regions come from the plain segments (2026-11-26).** New hidden
+  parameter `cnvkit_bin_size` (default 500, `--target-avg-size`; CNVKit's own default of 5,000 was used before).
+  `cn_changed_regions.csv`, and with it the CNV rows of the report, are built from `.md.cns` alone:
+  `.md.germline.call.cns` is no longer read for them, because its confidence-interval merge joins a short change to
+  the stretch beside it at this bin size. A contig on which CNVKit keeps bins over less than half of its length
+  (the mitochondrial contig: 3 of 172 bins pass its GC mask at 500 bp) gives no region. What it buys: a change of a
+  few kb is a region. On the 4-sample pilot the strain's 16 deleted transporter genes (3 to 5 kb each) are 16 rows
+  at fold change 0.00 in every sample; at 5,000 bp none was (`cn_event_definition.md` §5.11 and §5.12). What it
+  costs: more rows, most of them weak gains in the evolved libraries (pilot: 110 regions for 6, 57 that differ
+  between samples for 3; test set: 29 for 1), and a gained chromosome can come out as two or more regions (the
+  chr I gain of CBR110-15-R3a: two regions over 139 of 230 kb, where it was one row for the whole contig), so
+  whole chromosomes are read from the TIDDIT table. Every CNVKit file, the bins CSV (about 10 times the rows) and
+  the per-sample CNVKit IGV pages change; `--cnvkit_bin_size 5000` gives the bins of before, for a low-coverage
+  library. One output name is new on the test set, `mutation_reports/data/cn_matrices/cn_call_vs_germline.csv`
+  (written only when the two segment files disagree somewhere, which they now do). The page's notes on resolution
+  take the bin size from the bins CSV.
 - **The mutation report's SNV / InDel table becomes the *Mutations* table, with the structural variants in it
   (2026-11-20).** `index.html` lists every PASS short variant and every PASS SV of the merged cohort SV VCF in one
   table, in genomic order (it opened differing sites first, by impact, before). New columns *Class* (`Short variant`,
