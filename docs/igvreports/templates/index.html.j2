@@ -332,10 +332,7 @@ html.present .cn{font-size:13.5px}
   <p class="lede"><strong id="cn-changed-n"></strong> <span id="cn-summary"></span></p>
   <div class="toolbar">
     <div class="group">
-      <div class="seg">
-        {%- if contig_cn_rows %}<button class="btn cn-src" data-src="tiddit">TIDDIT · whole contig</button>{% endif %}
-        {%- if cn_chr_rows %}<button class="btn cn-src" data-src="cnvkit">CNVKit · segments</button>{% endif %}
-      </div>
+      {#- one source: TIDDIT's whole-contig table; CNVKit's chromosome value only in a run without it (see Methods) #}
       <div class="seg">
         <button class="btn cn-metric" data-metric="fold" aria-pressed="true">Fold change</button>
         <button class="btn cn-metric" data-metric="log2" aria-pressed="false">log2 ratio</button>
@@ -344,7 +341,7 @@ html.present .cn{font-size:13.5px}
     </div>
     <div class="dl-row">
       {%- if contig_cn_rows %}<a href="{{ downloads.contig_cn_csv | default('data/contig_copy_number.csv') }}" download>↓ TIDDIT CSV</a>{% endif %}
-      {%- if cn_chr_rows %}<a href="{{ downloads.cn_chr_csv | default('data/cn_matrices/cn_chr_summary_germline.csv') }}" download>↓ CNVKit CSV</a>{% endif %}
+      {%- if cn_chr_rows and not contig_cn_rows %}<a href="{{ downloads.cn_chr_csv | default('data/cn_matrices/cn_chr_summary_germline.csv') }}" download>↓ CNVKit CSV</a>{% endif %}
       {%- if cn_reg_rows %}<a href="{{ downloads.cn_full_csv | default('data/cn_cohort_full.csv') }}" download title="Every CNVKit bin for every sample">↓ All bins CSV</a>{% endif %}
     </div>
   </div>
@@ -372,7 +369,7 @@ html.present .cn{font-size:13.5px}
         {%- if has_snv %}<td class="dl">{% if downloads.mut_csv %}<a href="{{ downloads.mut_csv }}" download title="Every row of the Mutations table, whatever is filtered there: short variants, SV and CNV, one set of columns per sample">↓ CSV</a>{% else %}<a href="#" id="mut-csv-all" title="Every row of the Mutations table, whatever is filtered there; written by this page, not a file of the output folder">↓ CSV</a>{% endif %}</td>{% endif %}
         <td class="dl">{% if has_snv %}<a href="{{ downloads.snv_csv | default('data/snv_indel_sites.csv') }}" download title="Every called site with its FILTER, one set of columns per sample">↓ CSV</a> <a href="{{ downloads.snv_vcf | default('vcf/haplotypecaller/cohort_haplotypecaller_annotated.vcf.gz') }}" download title="The joint call with SnpEff annotation, every FILTER status">↓ VCF</a>{% endif %}</td>
         <td class="dl">{% if has_sv %}<a href="{{ downloads.sv_csv | default('data/sv_cohort_matrix_union_pass.csv') }}" download title="One row per PASS SV, the caller(s) per sample">↓ CSV</a> <a href="{{ downloads.sv_vcf | default('data/sv_cohort_merged_union_pass.vcf.gz') }}" download title="The merged PASS record per SV">↓ VCF</a>{% endif %}</td>
-        <td class="dl">{% if has_cn %}{% if downloads.cn_reg_csv %}<a href="{{ downloads.cn_reg_csv }}" download title="One row per changed region, every sample's fold change, log2, call and interval">↓ Regions CSV</a> {% endif %}{% if downloads.cn_full_csv %}<a href="{{ downloads.cn_full_csv }}" download title="Every CNVKit bin for every sample">↓ All bins CSV</a> {% endif %}{% if downloads.cn_seg_csv %}<a href="{{ downloads.cn_seg_csv }}" download title="Every CNVKit segment of every sample, changed or not, with its log2, fold change and bin count: what the changed regions are cut from">↓ Segments CSV</a> {% endif %}{% if downloads.cn_chr_csv %}<a href="{{ downloads.cn_chr_csv }}" download title="Whole chromosomes from CNVKit, one value per contig and sample">↓ Chromosomes CSV (CNVKit)</a> {% endif %}{% if downloads.contig_cn_csv %}<a href="{{ downloads.contig_cn_csv }}" download title="Whole contigs from TIDDIT's coverage, the mitochondrial contig included">↓ Chromosomes CSV (TIDDIT)</a>{% endif %}{% endif %}</td></tr>
+        <td class="dl">{% if has_cn %}{% if downloads.cn_reg_csv %}<a href="{{ downloads.cn_reg_csv }}" download title="One row per changed region, every sample's fold change, log2, call and interval">↓ Regions CSV</a> {% endif %}{% if downloads.cn_full_csv %}<a href="{{ downloads.cn_full_csv }}" download title="Every CNVKit bin for every sample">↓ All bins CSV</a> {% endif %}{% if downloads.cn_seg_csv %}<a href="{{ downloads.cn_seg_csv }}" download title="Every CNVKit segment of every sample, changed or not, with its log2, fold change and bin count: what the changed regions are cut from">↓ Segments CSV</a> {% endif %}{% if downloads.cn_chr_csv and not downloads.contig_cn_csv %}<a href="{{ downloads.cn_chr_csv }}" download title="Whole chromosomes from CNVKit, one value per contig and sample: an average over its segments, which a deleted gene pulls down">↓ Chromosomes CSV (CNVKit)</a> {% endif %}{% if downloads.contig_cn_csv %}<a href="{{ downloads.contig_cn_csv }}" download title="Whole contigs from TIDDIT's coverage, the mitochondrial contig included">↓ Chromosomes CSV (TIDDIT)</a>{% endif %}{% endif %}</td></tr>
       <tr class="all"><th>All samples, overview</th>{% if has_snv %}<td></td>{% endif %}
         <td>{% if downloads.cohort_igv or has_snv %}<a href="{{ downloads.cohort_igv | default('cohort_report.html') }}" target="_blank" title="One page for the cohort: a list of every called HaplotypeCaller site, PASS or not (filter on its VCF_FILTER column); click a site to see the reads of every sample there">HaplotypeCaller (IGV) ↗</a>{% endif %}</td><td></td><td></td></tr>
     </tbody>
@@ -668,9 +665,12 @@ html.present .cn{font-size:13.5px}
       <p>Segments from <code>*.germline.call.cns</code>: the stringent tier (germline mode, CI-filtered, stricter
         segmentation).</p>
       <h4>Chromosome copy number and changed regions</h4>
-      <p><strong>Chromosome copy number</strong>: one row per sample. The source toggle switches between TIDDIT's whole-contig
-        depth ratio (see the next entry) and CNVKit's chromosome value, the weighted-average log2 across its segments, with
-        fold change derived from that average (2<sup>log2</sup>).<br>
+      <p><strong>Chromosome copy number</strong>: one row per sample, from TIDDIT's whole-contig
+        depth ratio (see the next entry). CNVKit's chromosome value, the weighted-average log2 across its segments with
+        fold change 2<sup>log2</sup>, is shown only in a run without the TIDDIT table. It is not a good measure of a
+        chromosome at bins this small: a deleted gene is a segment of its own with a log2 far below zero, and a few
+        of them pull the average of a whole chromosome under the loss threshold. The median TIDDIT uses does not move
+        for them. The file stays in the output folder (<code>data/cn_matrices/cn_chr_summary_germline.csv</code>).<br>
         <strong>Changed regions</strong> (the CNV rows of the Mutations table): built from CNVKit's segments. In each sample, a segment of <code>*.md.cns</code>
         (CBS segmentation) is changed when its log2 is &lt; {{ cn_thresholds.loss }} or &gt; {{ cn_thresholds.gain }}. The segmentation
         (circular binary segmentation) starts a new segment where the depth changes with p &lt; 0.000001, the value
@@ -1373,13 +1373,7 @@ html.present .cn{font-size:13.5px}
     sumRow(nAneu, pl(nAneu, "Aneuploid chromosome", "Aneuploid chromosomes"), "#cn",
       "of " + sumM.chrs.length + " · " + sumM.label + " fold change < " + Math.pow(2, CN_T.loss).toFixed(2) + " or > " + Math.pow(2, CN_T.gain).toFixed(2));
 
-    $$(".cn-src").forEach(b => {
-      b.setAttribute("aria-pressed", String(b.dataset.src === source));
-      b.addEventListener("click", () => {
-        source = b.dataset.src; press($$(".cn-src"), b);
-        M = matrix(); chrTable.setColumns(chrCols(M)); chrTable.replaceData(M.rows).then(updateChr);
-      });
-    });
+    // one source per page: TIDDIT's table when the run has it, else CNVKit's chromosome value
     $$(".cn-metric").forEach(b => b.addEventListener("click", () => {
       metric = b.dataset.metric; press($$(".cn-metric"), b);
       chrTable.redraw(true);

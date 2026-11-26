@@ -176,6 +176,12 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   read-through), so no SV caller can ever report it, while the number that shows it is already
   computed and never displayed. The same table shows the chr I duplication (1.28) at a glance.
   Details: `docs/benchmarking/ottilie_xenobiotic_ale/04_validate/pilot_results_v2/NOTES.md`.
+- **[low] CNVKit's chromosome summary is an average that deleted genes pull down** (2026-11-26, found by the user
+  on the pilot rendered at 500 bp). `cn_chr_summary_*.csv` (`bin/build_cn_matrix.py`) is the length-weighted mean
+  log2 of a contig's segments; at 500 bp bins a deleted gene is a segment at log2 far below zero, and chr XV
+  (four deleted genes) reads 0.67 to 0.74 in every pilot sample. The page no longer shows it when the TIDDIT table
+  exists. Open: make it the median of the contig's bins (then it agrees with TIDDIT's method), for runs without
+  TIDDIT; a task-script change with a snapshot re-record.
 - **[low] CNVKit excludes the mitochondrial contig by design** — `cnvlib/params.py` GC mask
   0.30–0.70, not overridable; yeast mtDNA is 17 % GC, so all 17 Mito bins are dropped at `fix` in
   every sample (at 5 kb bins; at the pipeline's 500 bp bins, since 2026-11-26, three higher-GC bins pass and the changed regions leave the contig out, `cnvkit_gc_bin_mask.md`). Options: a dedicated per-kb mtDNA depth-ratio track in the report, or a patched

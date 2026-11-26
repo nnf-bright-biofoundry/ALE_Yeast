@@ -11,6 +11,15 @@
 
 ### Changed
 
+- **Chromosome copy number shows TIDDIT's table only (2026-11-26).** The *CNVKit · segments* source and the
+  *Chromosomes CSV (CNVKit)* link are gone from the page when the run has the TIDDIT table (they stay in a run
+  without it). CNVKit's chromosome value is the length-weighted average log2 of its segments; at 500 bp bins a
+  deleted gene is a segment of its own with a log2 far below zero, and a few of them pull a whole chromosome under
+  the loss threshold. 4-sample pilot, CNVKit files at 500 bp (`cn_chr_summary_germline.csv`, *ad hoc* read): chr XV
+  (four deleted genes) 0.67 to 0.74 in the four samples and chr IX 0.72 to 0.84, where 5,000 bp bins gave 0.97 to
+  1.00; Mito 7 to 19 from three bins. TIDDIT's value is a median and does not move. The Summary's aneuploid count
+  already came from TIDDIT. The file is still written; making it a median of bins, for runs without TIDDIT, is a
+  roadmap item.
 - **The report links the Segments CSV (2026-11-26).** *Files and read-level views* gains *Segments CSV*
   (`data/cn_matrices/cn_segments_call.csv`: every CNVKit segment of every sample, changed or not) next to *All bins
   CSV*, so the three layers behind the CNV rows can be reached from the page: bins and segments with no cut-off,
