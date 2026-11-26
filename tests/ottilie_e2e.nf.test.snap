@@ -812,6 +812,9 @@
                 "mutation_reports/data/cn_matrices/cn_chr_summary_germline.csv",
                 "mutation_reports/data/cn_matrices/cn_segments_call.csv",
                 "mutation_reports/data/cn_matrices/cn_segments_germline.csv",
+                "mutation_reports/data/cn_regions_vcf",
+                "mutation_reports/data/cn_regions_vcf/CBR110-15-R3a.cn_regions.vcf",
+                "mutation_reports/data/cn_regions_vcf/NODRUG-GM2.cn_regions.vcf",
                 "mutation_reports/data/contig_copy_number.csv",
                 "mutation_reports/data/mutations_all.csv",
                 "mutation_reports/data/snv_indel_sites.csv",
@@ -1291,11 +1294,11 @@
             ],
             {
                 "cohort_report.html": "1138a2b27876f59cb0d44ae6503f2703",
-                "samples/CBR110-15-R3a_cnvkit_report.html": "85a5a55e0d385a70e9acdbb7ac1c3850",
+                "samples/CBR110-15-R3a_cnvkit_report.html": "3060fe5868c96bd14a692d0b115ce806",
                 "samples/CBR110-15-R3a_hc_report.html": "912a520aa75bdad35a3d48e4140d742e",
                 "samples/CBR110-15-R3a_manta_report.html": "c6c656557e4f0fe456c0b969a7c0348f",
                 "samples/CBR110-15-R3a_tiddit_report.html": "0c28b3341d01f66afacd9d81e7fdeeda",
-                "samples/NODRUG-GM2_cnvkit_report.html": "021c210b147243b2a5498ecefec78098",
+                "samples/NODRUG-GM2_cnvkit_report.html": "b44f4645c52d7ada7f35a31a5f54720a",
                 "samples/NODRUG-GM2_hc_report.html": "80c5cd557ee234bd6b4f7daa3a926805",
                 "samples/NODRUG-GM2_manta_report.html": "02e1b4c3327cf60c74fd0457d7a72eac",
                 "samples/NODRUG-GM2_tiddit_report.html": "3eefea510965d2f9b309dd369712bb13"
@@ -1401,6 +1404,6 @@
             "nf-test": "0.9.3",
             "nextflow": "25.10.4"
         },
-        "timestamp": "2026-11-26T11:06:11.884883086"
+        "timestamp": "2026-11-26T12:57:01.410816058"
     }
 }

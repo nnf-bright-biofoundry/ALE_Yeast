@@ -11,6 +11,18 @@
 
 ### Changed
 
+- **A sample's CNVKit page lists its changed regions, not CNVKit's VCF (2026-11-26).** The row list of
+  `samples/<sample>_cnvkit_report.html` came from CNVKit's own VCF export: the calls of its confidence-interval merge
+  by integer copy number. At 500 bp bins that is 27 to 48 rows per pilot sample over 22 to 35 % of the genome, with
+  whole chromosomes and stretches of several hundred kb called lost around deleted genes (counted on the CNVKit files
+  of the bin-size run, *ad hoc*), which contradicted the index. The rows are now the changed regions the sample is
+  called on, by the index's rule: new files `mutation_reports/data/cn_regions_vcf/<sample>.cn_regions.vcf`, written
+  by `bin/cn_changed_regions.py --vcf-dir` in `BUILD_CN_MATRIX`, with fold change, log2, bins, the number of samples
+  called on the region and its genes (from the run's GFF3). Pilot, pages built by hand from those files: 102, 88, 73
+  and 51 rows. The page's download button gives the regions CSV; the integer copy number and CNVKit's `CNQ` are no
+  longer shown. The Samples table's CNVKit count is the same number of regions (it was the record count of CNVKit's
+  VCF). CNVKit's VCF is still published in `variant_calling/cnvkit/` and `vcf/cnvkit/`, and is not the report's
+  call set.
 - **Chromosome copy number shows TIDDIT's table only (2026-11-26).** The *CNVKit · segments* source and the
   *Chromosomes CSV (CNVKit)* link are gone from the page when the run has the TIDDIT table (they stay in a run
   without it). CNVKit's chromosome value is the length-weighted average log2 of its segments; at 500 bp bins a

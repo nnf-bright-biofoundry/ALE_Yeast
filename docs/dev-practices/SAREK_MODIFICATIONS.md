@@ -209,7 +209,7 @@ own `modules/local/` (`add_info_to_vcf`, `create_intervals_bed`, `samtools`) is 
 
 | Module | Role |
 |--------|------|
-| `build_cn_matrix` | Per-sample CN matrices from CNVKit output (`bin/build_cn_matrix.py`) and the cohort's changed regions (`bin/cn_changed_regions.py`). Mutation report. |
+| `build_cn_matrix` | Per-sample CN matrices from CNVKit output (`bin/build_cn_matrix.py`) and the cohort's changed regions (`bin/cn_changed_regions.py`): the CSV and, since 2026-11-26, one VCF per sample of the regions it is called on (`cn_regions_vcf/`, genes from the run's GFF3, a third input), which is the row list of the sample's CNVKit page. Mutation report. |
 | `build_cn_cohort` | Cohort CN matrix of every bin, all samples (`bin/cn_cohort_matrix.py`; the collapsed windows were dropped 2026-11-18). Mutation report. |
 | `build_contig_cn` | Contig-level copy number from TIDDIT's per-contig coverage (`bin/contig_copy_number.py`) — the one place Mito is quantified. Rows in the reference's `.fai` order (2026-11-09). `tests/build_contig_cn.nf.test`. |
 | `build_sv_matrix` | SV cohort matrix from the SVDB cross-caller cohort VCF (`bin/sv_cohort_matrix.py`). Rows in the reference's `.fai` order (2026-11-09). `tests/build_sv_matrix.nf.test`. |

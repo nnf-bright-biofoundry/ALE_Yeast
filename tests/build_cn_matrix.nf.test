@@ -22,7 +22,10 @@ nextflow_process {
     //     (B on c1:30-50 kb, A on the two c2 rows; not A on c1, whose segment is longer than each row);
     //   - a contig whose bins cover under half of it gives no row: c3 (40 kb) has one 5 kb bin and one
     //     segment at log2 3.0 in both samples;
-    //   - rows follow the .fai order (c2 before c1).
+    //   - rows follow the .fai order (c2 before c1);
+    //   - one VCF per sample with the rows the sample is called on (A: all five as DUP; B: the mixed row
+    //     as DEL), POS = start + 1, genes from the GFF3 (g1 over c1:25-35 kb is on the first two c1 rows,
+    //     no gene on c2).
 
     def FX = "\$projectDir/tests/fixtures/cn_regions"
 
@@ -35,6 +38,7 @@ nextflow_process {
                     file("$FX/A.md.cnr"), file("$FX/A.md.cns"), file("$FX/A.md.call.cns"), file("$FX/A.md.germline.call.cns"),
                     file("$FX/B.md.cnr"), file("$FX/B.md.cns"), file("$FX/B.md.call.cns"), file("$FX/B.md.germline.call.cns") ] ]
                 input[1] = file("$FX/ref.fa.fai")
+                input[2] = [ file("$FX/genes.gff3"), [] ]
                 """
             }
         }
@@ -49,7 +53,18 @@ nextflow_process {
                     'c1,30000,50000,20000,100000,4,mixed,2.000,1.0000,gain,,,0.500,-1.0000,loss,-1.1000,-0.9000,2,yes,A:cns;B:cns',
                     'c1,50000,60000,10000,100000,2,gain,2.000,1.0000,gain,,,1.000,0.0000,none,,,1,yes,A:cns',
                 ] },
-                { assert path(process.out.versions[0]).readLines().any { it.contains('cn_changed_regions: "1.2"') } }
+                { assert process.out.region_vcfs[0].collect { file(it).name } == ['A.cn_regions.vcf', 'B.cn_regions.vcf'] },
+                { assert path(process.out.region_vcfs[0][0]).readLines().findAll { !it.startsWith('#') } == [
+                    'c2\t1\t.\tN\t<DUP>\t.\tPASS\tEND=20000;SVTYPE=DUP;SVLEN=20000;FOLD_CHANGE=1.414;FOLD_CHANGE_LOG=0.5000;PROBES=4;CALLED_IN=1_of_2;GENES=.\tGT\t0/1',
+                    'c2\t40001\t.\tN\t<DUP>\t.\tPASS\tEND=60000;SVTYPE=DUP;SVLEN=20000;FOLD_CHANGE=1.414;FOLD_CHANGE_LOG=0.5000;PROBES=4;CALLED_IN=1_of_2;GENES=.\tGT\t0/1',
+                    'c1\t20001\t.\tN\t<DUP>\t.\tPASS\tEND=30000;SVTYPE=DUP;SVLEN=10000;FOLD_CHANGE=2.000;FOLD_CHANGE_LOG=1.0000;PROBES=2;CALLED_IN=1_of_2;GENES=g1\tGT\t0/1',
+                    'c1\t30001\t.\tN\t<DUP>\t.\tPASS\tEND=50000;SVTYPE=DUP;SVLEN=20000;FOLD_CHANGE=2.000;FOLD_CHANGE_LOG=1.0000;PROBES=4;CALLED_IN=2_of_2;GENES=g1\tGT\t0/1',
+                    'c1\t50001\t.\tN\t<DUP>\t.\tPASS\tEND=60000;SVTYPE=DUP;SVLEN=10000;FOLD_CHANGE=2.000;FOLD_CHANGE_LOG=1.0000;PROBES=2;CALLED_IN=1_of_2;GENES=.\tGT\t0/1',
+                ] },
+                { assert path(process.out.region_vcfs[0][1]).readLines().findAll { !it.startsWith('#') } == [
+                    'c1\t30001\t.\tN\t<DEL>\t.\tPASS\tEND=50000;SVTYPE=DEL;SVLEN=-20000;FOLD_CHANGE=0.500;FOLD_CHANGE_LOG=-1.0000;PROBES=4;CALLED_IN=2_of_2;GENES=g1\tGT\t0/1',
+                ] },
+                { assert path(process.out.versions[0]).readLines().any { it.contains('cn_changed_regions: "1.3"') } }
             )
         }
     }

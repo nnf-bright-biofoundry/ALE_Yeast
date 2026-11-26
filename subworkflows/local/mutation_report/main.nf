@@ -210,8 +210,16 @@ workflow MUTATION_REPORT {
             .collect()
             .map { files -> [ [ id: 'all_samples' ], files ] }
 
-        BUILD_CN_MATRIX(ch_cn_files, ch_fai)
+        BUILD_CN_MATRIX(ch_cn_files, ch_fai, ch_gff3_indexed)
         versions = versions.mix(BUILD_CN_MATRIX.out.versions)
+
+        // The rows of a sample's CNVKit page: the changed regions the sample is called on, one VCF per
+        // sample named <sample id>.cn_regions.vcf by the task (it sees all samples at once, so the id
+        // comes back from the file name). CNVKit's own VCF export is published, not shown: it holds the
+        // calls of the confidence-interval merge by integer copy number, which is not the report's rule.
+        ch_cn_region_vcfs = BUILD_CN_MATRIX.out.region_vcfs
+            .flatten()
+            .map { vcf -> [ [ id: vcf.name - '.cn_regions.vcf', caller: 'cnvkit', caller_label: 'CNVKit' ], vcf, [] ] }
 
         BUILD_CN_COHORT(BUILD_CN_MATRIX.out.cn_matrices.map { meta, dir -> dir })
         versions = versions.mix(BUILD_CN_COHORT.out.versions)
@@ -222,6 +230,7 @@ workflow MUTATION_REPORT {
             .collect()
     } else {
         ch_cn_data = Channel.empty()
+        ch_cn_region_vcfs = Channel.empty()
     }
 
     // =========================================================================
@@ -421,7 +430,7 @@ workflow MUTATION_REPORT {
     if (has_haplotypecaller) {
         ch_all_vcfs = ch_joint_vcf
             .mix(ch_sample_hc_vcfs)
-            .mix(ch_cnvkit_vcfs)
+            .mix(ch_cn_region_vcfs)
             .mix(ch_manta_vcfs)
             .mix(has_tiddit ? ch_tiddit_pass : Channel.empty())
 

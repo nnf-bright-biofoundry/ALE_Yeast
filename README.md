@@ -348,6 +348,7 @@ mutation_reports/
 │                            # cn_changed_regions.csv, cn_cohort_full.csv (every CNVKit bin), sv_cohort_matrix_union{,_pass}.csv,
 │                            # sv_cohort_merged_union{,_pass}.vcf.gz (joint SV VCF, one GT column per sample),
 │                            # contig_copy_number.csv (TIDDIT per-contig coverage ratio, the only Mito quantification),
+│                            # cn_regions_vcf/ (per sample, the changed regions it is called on: the rows of its CNVKit page),
 │                            # cn_matrices/, sv_merged/ (per-sample SURVIVOR VCFs), *.{manta,tiddit}.pass_stats.tsv
 └── vcf/                     # curated per-caller VCFs (see vcf/README.md in the bundle)
 ```

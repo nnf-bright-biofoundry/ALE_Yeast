@@ -294,4 +294,5 @@ cell of the changed-regions table can be worked out by hand.
 over 10 to 15 kb in both samples, which must give no region.
 
 `.md.cns` carries a 50 % interval of the segment's log2 -0.1 to +0.1. `ref.fa.fai` lists `c2` before `c1`, then `c3`.
+`genes.gff3` has one gene on `c1` (`g1`, 25,001 to 35,000) for the `GENES` of the per-sample region VCFs, and one on `c3` that no record can carry.
 What the test pins with them is in its header comment.

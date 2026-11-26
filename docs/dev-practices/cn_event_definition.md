@@ -959,6 +959,15 @@ usually unstable (the user, 2026-11-26).
 10 have a breakend at one edge only, 1 lies in a 33 kb `DEL` of one sample, 5 have no row). Deletions of up to about
 300 bp are the SV callers' range (26 of the 32 PASS `DEL` rows are 75 to 309 bp).
 
+**The per-sample CNVKit page follows the same rule** (same day, after the user asked whether the bin size touches
+it). Its rows came from CNVKit's VCF export, that is from `.md.germline.call.cns` and CNVKit's integer copy number
+(cut-offs near fold change 0.84 and 1.15): at 500 bp 48, 43, 27 and 30 non-neutral calls in the four pilot samples
+over 35, 30, 33 and 22 % of the genome, 7 to 9 of them longer than 100 kb, for 5, 2, 0 and 1 at 5,000 bp (counted
+on the CNVKit files of §5.11, *ad hoc*). `.md.call.cns` is no better (up to 55 % of the genome). The page now lists
+the regions the sample is called on (`cn_regions_vcf/<sample>.cn_regions.vcf` from the region builder: 102, 88, 73
+and 51 rows), and the Samples table counts the same. CNVKit's VCF is published as before and is not the report's
+call set.
+
 **Limits.** One strain, four haploid clonal libraries, 43 to 163x. The test set (about 30x and 60x, five contigs)
 gives 29 regions for 1; it says the code runs, not how 500 bp behaves at low depth, and no low-coverage library was
 tried. Not built: a rule that depends on the length of a region, strong values derived from the samplesheet's

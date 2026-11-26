@@ -75,7 +75,9 @@ Written by `bin/cn_changed_regions.py` in the same task (`BUILD_CN_MATRIX`), pub
 `mutation_reports/data/cn_changed_regions.csv`. One row per region: the segments of `.md.cns` called changed by the report's rule (log2 < -0.4 loss, > +0.3 gain;
 until 2026-11-26 the segments of `.md.germline.call.cns` too, dropped with the move to 500 bp bins, where its
 confidence-interval merge joins a short change to its neighbour). A contig whose bins cover less than half of its
-length gives no row (the mitochondrial contig). A sample's
+length gives no row (the mitochondrial contig). The same task writes `cn_regions_vcf/<sample>.cn_regions.vcf`, the
+rows on which that sample is called as `<DUP>` / `<DEL>` records (`FOLD_CHANGE`, `FOLD_CHANGE_LOG`, `PROBES`,
+`CALLED_IN`, `GENES`): the row list of the sample's CNVKit page in the report since 2026-11-26. A sample's
 changed segments are joined when they overlap or touch and change in the same direction; the rows are then cut
 at every sample's ends, so no two rows overlap (since 2026-11-23,
 [`cn_event_definition.md` §5.10](../../dev-practices/cn_event_definition.md)). `direction` is `gain`, `loss`, or

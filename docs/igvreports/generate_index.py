@@ -1231,6 +1231,13 @@ def build_context(
     cnv_sv = {}
     if cnv_sv_data_dir and cnv_sv_data_dir.is_dir():
         cnv_sv = load_cnv_sv_data(cnv_sv_data_dir)
+    # The Samples table's CNVKit count is the number of changed regions the sample is called on: the rows of
+    # its CNVKit page (bin/cn_changed_regions.py --vcf-dir), by the same rule on its mean log2 over the region.
+    # Without the regions CSV it stays the record count of CNVKit's own VCF, from MultiQC.
+    if cnv_sv.get("cn_reg"):
+        for entry in summary_data:
+            l2s = [r.get(f"{entry['sample']}_log2") for r in cnv_sv["cn_reg"]["rows"]]
+            entry["cnvkit_events"] = sum(l2 is not None and (l2 > CN_THRESHOLDS["gain"] or l2 < CN_THRESHOLDS["loss"]) for l2 in l2s)
 
     # --- The merged table: SV rows from the annotated cohort SV VCF next to the short-variant rows,
     # in genomic order (contig order, then position), as breseq and ALEdb list mutations

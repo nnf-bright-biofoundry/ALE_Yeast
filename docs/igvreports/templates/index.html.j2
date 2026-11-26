@@ -630,7 +630,8 @@ html.present .cn{font-size:13.5px}
           gives the union.</li>
         <li><strong>Samples table, SV Manta / SV TIDDIT columns</strong>: per-sample record counts shown as "PASS / all"
           from each caller's own VCF; not deduplicated across callers, and breakend pairs count twice.
-          <strong>CNVKit column</strong>: raw unfiltered segment count. CNVKit IGV reports show read depth and log2 ratio
+          <strong>CNVKit column</strong>: the changed regions the sample is called on (strong or not), which are the rows of
+          its CNVKit IGV report. CNVKit IGV reports show read depth and log2 ratio
           tracks ({{ bp(cn_bin) }} bins, &plusmn;50 kb context); Manta and TIDDIT IGV reports include read alignment views at
           breakpoints (&plusmn;500 bp).</li>
       </ul>
@@ -933,7 +934,7 @@ html.present .cn{font-size:13.5px}
       { title: th("Duplicates", "&lt; " + QC_T.dup_pass + " %"), titleFormatter: "html", titleDownload: "Duplicates %", field: "dup_pct", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: qcCell("dup", v => v.toFixed(1) + " %") },
       { title: th("Mapped reads", "millions"), titleFormatter: "html", titleDownload: "Mapped reads (M)", field: "mapped_reads_m", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: c => c.getValue() == null ? "" : c.getValue().toFixed(1) + " M" },
       { title: th("SNV / InDel", "all non-ref"), titleFormatter: "html", titleDownload: "SNV/InDel", field: "hc_variants", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: countCell("igv_link") },
-      { title: th("CNVKit", "segments, unfiltered"), titleFormatter: "html", titleDownload: "CNVKit events", field: "cnvkit_events", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: countCell("cnvkit_igv_link") },
+      { title: th("CNVKit", "changed regions"), titleFormatter: "html", titleDownload: "CNVKit events", field: "cnvkit_events", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: countCell("cnvkit_igv_link") },
       { title: th("SV Manta", "PASS / all"), titleFormatter: "html", titleDownload: "Manta all", field: "manta_svs", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: countCell("manta_igv_link", "manta_pass") },
       { title: th("SV TIDDIT", "PASS / all"), titleFormatter: "html", titleDownload: "TIDDIT all", field: "tiddit_svs", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: countCell("tiddit_igv_link", "tiddit_pass") },
     ],

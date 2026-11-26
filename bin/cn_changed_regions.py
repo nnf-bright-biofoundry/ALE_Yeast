@@ -36,19 +36,28 @@ Writes --csv, rows in .fai contig order (--fai) then start:
                    least one is not, or the row is mixed (no on a one-sample run)
   source           the segments that made the region, "sample:cns", ";"-joined
 
+With --vcf-dir, also one VCF per sample, {sample}.cn_regions.vcf: the rows of the CSV on which that sample is
+called, as <DUP> (gain) or <DEL> (loss) records with END, SVLEN, FOLD_CHANGE, FOLD_CHANGE_LOG (log2), PROBES (the
+bins), CALLED_IN (samples called on the row) and, with --gff3, GENES (the gene features the row overlaps, Name else
+ID; up to MAX_GENES names, else the first and last and the count). It is the row list of the sample's CNVKit page
+in the report, which so shows the same regions as the index. It is not CNVKit's own VCF export.
+
 Usage:
-    cn_changed_regions.py --cnvkit-dir variant_calling/cnvkit --fai ref.fa.fai --csv cn_changed_regions.csv
+    cn_changed_regions.py --cnvkit-dir variant_calling/cnvkit --fai ref.fa.fai --csv cn_changed_regions.csv \
+        [--vcf-dir cn_regions_vcf] [--gff3 genes.gff3.gz]
 """
 
 import argparse
 import bisect
 import csv
+import gzip
 import sys
 from pathlib import Path
 
 LOSS, GAIN = -0.4, 0.3   # the report's cut-off rule (CNVKit's documented germline thresholds)
 FILES = (("md.cns", "cns"),)
 MIN_BIN_SHARE = 0.5      # a contig whose bins cover less of it than this, in some sample, gives no region
+MAX_GENES = 15           # gene names written out in a VCF record's GENES; beyond it, first..last(count)
 
 
 def read_tsv(path):
@@ -123,11 +132,76 @@ def split(stretches):
     return regions
 
 
+def load_genes(gff3):
+    """Gene features per contig as (start, end, name), 1-based inclusive, sorted; Name, else ID."""
+    genes = {}
+    if not gff3:
+        return genes
+    opener = gzip.open if str(gff3).endswith(".gz") else open
+    with opener(gff3, "rt") as fh:
+        for line in fh:
+            f = line.rstrip("\n").split("\t")
+            if line.startswith("#") or len(f) < 9 or f[2] != "gene":
+                continue
+            attrs = dict(kv.split("=", 1) for kv in f[8].split(";") if "=" in kv)
+            name = attrs.get("Name") or attrs.get("ID")
+            if name:
+                genes.setdefault(f[0], []).append((int(f[3]), int(f[4]), name))
+    for v in genes.values():
+        v.sort()
+    return genes
+
+
+def genes_text(genes, chrom, start, end):
+    """GENES of a region (0-based start, end exclusive, as CNVKit writes them); '.' when none or no GFF3."""
+    names = [n.replace(",", "_").replace(";", "_").replace("=", "_").replace(" ", "_")
+             for s, e, n in genes.get(chrom, []) if s <= end and e > start]
+    if not names:
+        return "."
+    return ",".join(names) if len(names) <= MAX_GENES else f"{names[0]}..{names[-1]}({len(names)})"
+
+
+def write_vcfs(vcf_dir, samples, lengths, rows, genes, with_genes):
+    """One VCF per sample: the rows on which the sample is called (a sample with none gets the header only)."""
+    Path(vcf_dir).mkdir(parents=True, exist_ok=True)
+    head = ["##fileformat=VCFv4.2", "##source=cn_changed_regions.py"]
+    head += [f"##contig=<ID={c},length={n}>" for c, n in lengths.items()]
+    head += ['##ALT=<ID=DUP,Description="Gain: the sample\'s mean log2 over the region is above the cut-off">',
+             '##ALT=<ID=DEL,Description="Loss: the sample\'s mean log2 over the region is below the cut-off">',
+             '##INFO=<ID=END,Number=1,Type=Integer,Description="End of the region">',
+             '##INFO=<ID=SVTYPE,Number=1,Type=String,Description="DUP (gain) or DEL (loss)">',
+             '##INFO=<ID=SVLEN,Number=1,Type=Integer,Description="Length of the region, negative for a loss">',
+             '##INFO=<ID=FOLD_CHANGE,Number=1,Type=Float,Description="2^(mean log2 of the sample\'s CNVKit bins in the region)">',
+             '##INFO=<ID=FOLD_CHANGE_LOG,Number=1,Type=Float,Description="Mean log2 of the sample\'s CNVKit bins in the region">',
+             '##INFO=<ID=PROBES,Number=1,Type=Integer,Description="CNVKit bins in the region">',
+             '##INFO=<ID=CALLED_IN,Number=1,Type=String,Description="Samples called on the region, of the samples of the run">']
+    if with_genes:
+        head.append('##INFO=<ID=GENES,Number=.,Type=String,Description="Genes the region overlaps (GFF3 gene features)">')
+    head.append('##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype (0/1 on every record: the sample is called)">')
+    for s in samples:
+        with open(Path(vcf_dir) / f"{s}.cn_regions.vcf", "w") as f:
+            f.write("\n".join(head) + f"\n#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT\t{s}\n")
+            for row in rows:
+                call = row[f"{s}_call"]
+                if call == "none":
+                    continue
+                c, start, end = row["chromosome"], row["start"], row["end"]
+                kind = "DUP" if call == "gain" else "DEL"
+                info = [f"END={end}", f"SVTYPE={kind}", f"SVLEN={(end - start) * (1 if kind == 'DUP' else -1)}",
+                        f"FOLD_CHANGE={row[f'{s}_fold_change']}", f"FOLD_CHANGE_LOG={row[f'{s}_log2']}",
+                        f"PROBES={row['bins']}", f"CALLED_IN={sum(row[f'{x}_call'] != 'none' for x in samples)}_of_{len(samples)}"]
+                if with_genes:
+                    info.append("GENES=" + genes_text(genes, c, start, end))
+                f.write("\t".join([c, str(start + 1), ".", "N", f"<{kind}>", ".", "PASS", ";".join(info), "GT", "0/1"]) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[1])
     ap.add_argument("--cnvkit-dir", required=True, help="directory with one {sample}/ folder per sample")
     ap.add_argument("--fai", required=True, help="reference .fai: contig order of the rows")
     ap.add_argument("--csv", required=True, help="output CSV")
+    ap.add_argument("--vcf-dir", help="also write {sample}.cn_regions.vcf here: the regions each sample is called on")
+    ap.add_argument("--gff3", help="GFF3 (plain or gzipped) for the GENES of the VCF records")
     a = ap.parse_args()
 
     samples = discover_samples(a.cnvkit_dir)
@@ -159,6 +233,7 @@ def main():
         cols += [f"{s}_fold_change", f"{s}_log2", f"{s}_call", f"{s}_ci_lo", f"{s}_ci_hi"]
     cols += ["samples_called", "differs_between_samples", "source"]
 
+    written = []
     Path(a.csv).parent.mkdir(parents=True, exist_ok=True)
     with open(a.csv, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols)
@@ -193,6 +268,10 @@ def main():
             row["differs_between_samples"] = "yes" if r["direction"] == "mixed" or 0 < hit < len(samples) else "no"
             row["source"] = ";".join(sorted(r["source"]))
             w.writerow(row)
+            written.append(row)
+
+    if a.vcf_dir:
+        write_vcfs(a.vcf_dir, samples, lengths, written, load_genes(a.gff3), bool(a.gff3))
 
     skipped = f"; no region on {', '.join(sorted(sparse, key=lambda c: order[c]))} (bins cover under half)" if sparse else ""
     print(f"{len(regions)} changed regions from {len(samples)} samples -> {a.csv}{skipped}")

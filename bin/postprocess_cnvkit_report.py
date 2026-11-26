@@ -38,7 +38,7 @@ def main():
                 name = track.get('name', '').lower()
                 if 'depth' in name:
                     track['color'] = 'rgb(0,114,178)'
-                    track['name'] = 'Read Depth (~5kb bins)'
+                    track['name'] = 'Read Depth (CNVKit bins)'
                 elif 'log2' in name:
                     track['color'] = 'rgb(230,159,0)'
                     track['name'] = 'Log2 Ratio (0=normal)'

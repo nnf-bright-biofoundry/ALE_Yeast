@@ -34,21 +34,23 @@ process IGVREPORTS_SV_CNV {
     if (has_bedgraph)        track_list += ["${depth_bg}", "${log2_bg}"]
     else if (want_alignment) track_list << "${cram}"
     def tracks_arg = track_list ? "--tracks ${track_list.join(' ')}" : ""
+    // CNVKit rows are the sample's changed regions (bin/cn_changed_regions.py --vcf-dir), not a caller's VCF:
+    // no snpEff ANN and no genotype fields; GENES is in the records only when the run has a GFF3.
     def info_cols = meta.caller == 'cnvkit'
-        ? "ANN VCF_FILTER SVTYPE SVLEN FOLD_CHANGE FOLD_CHANGE_LOG PROBES"
+        ? "SVTYPE SVLEN FOLD_CHANGE FOLD_CHANGE_LOG PROBES CALLED_IN" + (gff3_gz ? " GENES" : "")
         : "ANN VCF_FILTER SVTYPE SVLEN"
     def sample_cols = meta.caller == 'cnvkit'
-        ? "GT CNQ"
+        ? ""
         : meta.caller == 'tiddit'
-        ? "GT DV RV DR RR COV LQ"
-        : "GT GQ PL PR SR"
+        ? "--sample-columns GT DV RV DR RR COV LQ"
+        : "--sample-columns GT GQ PL PR SR"
     """
     create_report ${vcf} \\
         --fasta ${fasta} \\
         ${tracks_arg} \\
         --template ${template} \\
         --info-columns ${info_cols} \\
-        --sample-columns ${sample_cols} \\
+        ${sample_cols} \\
         --flanking ${flanking} \\
         ${maxlen_arg} \\
         --title "${meta.id} - ${meta.caller_label} (Yeast ALE)" \\
@@ -70,6 +72,11 @@ process IGVREPORTS_SV_CNV {
         sed -i 's|@VCF_FILENAME@|${meta.id}_tiddit_pass.vcf.gz|g' ${meta.id}_${meta.caller}_report.html
         sed -i 's|@VCF_RAW_HREF@|../vcf/tiddit/${meta.id}_tiddit.vcf.gz|g' ${meta.id}_${meta.caller}_report.html
         sed -i 's|@VCF_RAW_FILENAME@|${meta.id}_tiddit.vcf.gz|g' ${meta.id}_${meta.caller}_report.html
+    elif [ "${meta.caller}" = "cnvkit" ]; then
+        sed -i 's|@VCF_HREF@|../data/cn_changed_regions.csv|g' ${meta.id}_${meta.caller}_report.html
+        sed -i 's|@VCF_FILENAME@|cn_changed_regions.csv|g' ${meta.id}_${meta.caller}_report.html
+        sed -i 's|@VCF_RAW_HREF@||g' ${meta.id}_${meta.caller}_report.html
+        sed -i 's|@VCF_RAW_FILENAME@||g' ${meta.id}_${meta.caller}_report.html
     else
         sed -i 's|@VCF_HREF@|../vcf/${meta.caller}/${meta.id}_${meta.caller}.vcf.gz|g' ${meta.id}_${meta.caller}_report.html
         sed -i 's|@VCF_FILENAME@|${meta.id}_${meta.caller}.vcf.gz|g' ${meta.id}_${meta.caller}_report.html

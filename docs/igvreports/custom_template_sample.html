@@ -215,7 +215,7 @@
     <div id="infoNote">Note: This table shows more rows than the downloadable VCF because multi-allelic sites are split into separate rows for display (<code>bcftools norm -m-</code>).</div>
     <div id="svNote" style="display:none;padding:8px 16px;background:#d1ecf1;border:1px solid #bee5eb;margin:4px 12px;font-size:13px;border-radius:4px;position:relative;"><button onclick="this.parentElement.style.display='none'" style="position:absolute;top:4px;right:8px;border:none;background:none;font-size:16px;cursor:pointer;color:#0c5460;line-height:1">&times;</button><strong>SV alignment view</strong> &mdash; The IGV panel below shows read alignments at each breakpoint (&plusmn;500 bp). Click a row to navigate. For full-genome context or multi-kilobase events, download the VCF and CRAM files and open them in <a href="https://igv.org/doc/desktop/" target="_blank" rel="noopener">IGV desktop</a>.</div>
     <div id="svCnvNote" style="display:none;padding:8px 16px;background:#fff3cd;border:1px solid #ffc107;margin:4px 12px;font-size:13px;border-radius:4px;position:relative;"><button onclick="this.parentElement.style.display='none'" style="position:absolute;top:4px;right:8px;border:none;background:none;font-size:16px;cursor:pointer;color:#856404;line-height:1">&times;</button><strong>SV/CNV table-only view</strong> &mdash; No IGV alignment view for this report. To inspect SVs visually, download the VCF and CRAM files and open them in <a href="https://igv.org/doc/desktop/" target="_blank" rel="noopener">IGV desktop</a>.</div>
-    <div id="cnvkitNote" style="display:none;padding:8px 16px;background:#d1ecf1;border:1px solid #bee5eb;margin:4px 12px;font-size:13px;border-radius:4px;position:relative;"><button onclick="this.parentElement.style.display='none'" style="position:absolute;top:4px;right:8px;border:none;background:none;font-size:16px;cursor:pointer;color:#0c5460;line-height:1">&times;</button><strong>CNVKit coverage view</strong> &mdash; Read depth and log2 ratio tracks (~5 kb bins, &plusmn;50 kb context). Click a row to navigate to the CNV region. Gene annotations shown on the top track.</div>
+    <div id="cnvkitNote" style="display:none;padding:8px 16px;background:#d1ecf1;border:1px solid #bee5eb;margin:4px 12px;font-size:13px;border-radius:4px;position:relative;"><button onclick="this.parentElement.style.display='none'" style="position:absolute;top:4px;right:8px;border:none;background:none;font-size:16px;cursor:pointer;color:#0c5460;line-height:1">&times;</button><strong>CNVKit coverage view</strong>. The rows are the changed copy-number regions this sample is called on: the same regions as the CNV rows of the index, by the same rule (fold change below 0.76 or above 1.23), weak ones included. Sort or filter on FOLD_CHANGE for the strong ones. Read depth and log2 ratio tracks per CNVKit bin, &plusmn;50 kb context. Click a row to go to the region. CNVKit's own VCF export is in <code>vcf/cnvkit/</code>; it is not what this page lists.</div>
 
     <!-- Legend modal -->
     <div id="legendOverlay">
@@ -279,6 +279,7 @@
     }
     if (reportType === "cnvkit_coverage") {
         document.getElementById("cnvkitNote").style.display = "block";
+        document.getElementById("downloadVcf").textContent = "Download regions CSV";   // every sample's regions, one file
     }
 
     document.addEventListener("DOMContentLoaded", function () {
@@ -492,7 +493,7 @@
             }
             const a = document.createElement("a");
             a.href = vcfHref;
-            a.download = vcfFilename || "variants.vcf.gz";
+            a.download = vcfFilename || "variants.vcf.gz";   // for a CNVKit page: cn_changed_regions.csv
             a.click();
         });
 
@@ -631,9 +632,11 @@
         // SV/CNV fields (CNVKit)
         "SVTYPE":             ["SV/CNV", "Structural variant type (DEL = deletion, DUP = duplication, BND = breakend, INV = inversion)"],
         "SVLEN":              ["SV/CNV", "Length of the structural variant in base pairs (negative for deletions)"],
-        "FOLD_CHANGE":        ["CNVKit", "Depth ratio vs. flat reference (1.0 = same depth as reference, &gt;1 = gain, &lt;1 = loss). Ploidy-agnostic — matches fold-change values in the CN dashboard tables."],
-        "FOLD_CHANGE_LOG":    ["CNVKit", "Log2 of fold change — positive = gain, negative = loss, 0 = neutral. Raw segmented value from CNVKit."],
-        "PROBES":             ["CNVKit", "Number of bins (coverage windows) in this segment. More bins = more data points = higher confidence. CNVKit calls these 'probes' even in WGS mode, where they are ~5 kb depth windows, not physical capture probes."],
+        "FOLD_CHANGE":        ["CNVKit", "Depth ratio over the region (1.0 = baseline, &gt;1 = gain, &lt;1 = loss): 2 to the mean log2 of this sample's CNVKit bins in the region. The same value as in the index."],
+        "FOLD_CHANGE_LOG":    ["CNVKit", "Mean log2 of this sample's CNVKit bins in the region: positive = gain, negative = loss, 0 = neutral."],
+        "PROBES":             ["CNVKit", "Number of CNVKit bins (depth windows) in the region. More bins = more data points."],
+        "CALLED_IN":          ["CNVKit", "Samples of the run called on this region, e.g. 4_of_4 for a change every sample shares (usually the strain background)."],
+        "GENES":              ["GFF3", "Genes the region overlaps; a long list is given as first..last(count)."],
         "CNQ":                ["CNVKit", "Copy number genotype quality — confidence score for the CN call. Higher = more confident."],
         // SV fields (Manta)
         "EVENT":              ["Manta", "Manta event identifier — groups breakend pairs belonging to the same structural variant"],

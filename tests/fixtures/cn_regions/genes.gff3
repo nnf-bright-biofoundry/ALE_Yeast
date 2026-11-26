@@ -1,0 +1,4 @@
+##gff-version 3
+c1	test	gene	25001	35000	.	+	.	ID=gene:g1;Name=g1
+c1	test	mRNA	25001	35000	.	+	.	ID=t1;Parent=gene:g1
+c3	test	gene	100	900	.	-	.	ID=g3
