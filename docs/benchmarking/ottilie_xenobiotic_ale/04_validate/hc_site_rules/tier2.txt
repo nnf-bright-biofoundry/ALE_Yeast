@@ -1,0 +1,20 @@
+VCF: output_ottilie_tier2/annotation/haplotypecaller/joint_variant_calling/HaplotypeCaller_joint_calling_soft_filtered_snpEff.ann.vcf.gz
+records 1521, PASS 1286 (SNP 628, indel 658), samples 86; PASS records with no carrier: 0
+truth mutations (SNP + indel) 343; no joint record 3; record not PASS 2; at a PASS record 338 (309 distinct records)
+
+site tagged when                                          rows   SNP indel  HIGH   MOD truth lost
+QUAL < 50                                                   78    11    67     7     4          0  
+QUAL < 100                                                 239    64   175    16    17          0  
+QUAL < 200                                                 394   105   289    26    26          0  
+best carrier has < 3 ALT reads                              92    32    60    10    13          0  
+best carrier has < 5 ALT reads                             255    68   187    23    25          0  
+best carrier has < 8 ALT reads                             444   115   329    42    39          0  
+best carrier has < 10 ALT reads                            502   128   374    47    42          0  
+best carrier has DP < 10                                   394   105   289    42    38          0  
+no carrier with >= 5 ALT reads and ALT fraction >= 0.8     480   130   350    37    46          0  
+
+the truth sample's own evidence at its PASS truth record:
+  ALT reads: min 0, 1st percentile 14, 5th 20, median 51; n 338; below 5: 1, below 10: 1
+  DP: min 5, 1st percentile 14, 5th 20, median 51; n 338; below 5: 0, below 10: 1
+  GQ: min 99, 1st percentile 99, 5th 99, median 99; n 338; below 5: 0, below 10: 0
+  truth sample not a carrier in its record: 1
