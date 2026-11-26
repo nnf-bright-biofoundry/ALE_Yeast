@@ -11,6 +11,18 @@
 
 ### Changed
 
+- **Gene hit in 2+ samples counts every kind of row; a short-variants-only button; Differ between samples leaves
+  the toolbar (2026-11-26).** *Gene hit in 2+ samples* now counts an SV or a CNV row for every gene it covers,
+  next to the short variants (it counted short variants and SVs over one gene). With *Strong copy-number changes
+  only* switched on, a CNV row that filter hides does not count, so the genes follow that filter. A second button,
+  *Gene hit in 2+ samples, short variants only*, counts and lists short variants alone; the two are one choice.
+  *Differ between samples* is removed to keep the toolbar short: the filters under *Found in* and under each
+  sample's name list the rows found in some samples and not in others. 4-sample pilot (500 bp copy number, the
+  5-ALT filter applied to the existing calls; counted in the page, *ad hoc*): 80 rows with the strong filter on (59
+  short variants, 20 SVs, 1 CNV), 107 with it off, 31 for short variants only (4 of them changing a protein). The
+  wide form brings in many genes through a few large SVs (274 genes with every SV, 14 by the rule of before): an
+  inversion of several hundred kb at an engineered junction counts for every gene under it. The user chose the wide
+  form with the narrow one beside it.
 - **A second soft filter on the joint HaplotypeCaller VCF: `LowAltSupport` (2026-11-26).** A site is tagged when
   no sample that carries it shows the change in at least 5 reads (the ALT part of the carrier's AD; hidden
   parameter `hc_min_alt_reads`, `0` switches the rule off). One carrier with 5 or more keeps the site as it is for

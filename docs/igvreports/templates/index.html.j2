@@ -279,16 +279,14 @@ html.present .cn{font-size:13.5px}
   <div class="toolbar">
     <div class="seg" style="align-items:center">
       {%- if snv_ann and not snv_single %}
-      <button class="btn" id="mut-genehit" aria-pressed="false" title="Genes changed in different ways in different samples. Counted: short variants (under the gene of their Gene cell, so an upstream variant counts for the gene it is next to) and SVs that hit one gene, not found in every sample. A gene is kept when it has two or more such rows carried by different sets of samples. Each sample is taken as its own lineage; CNV rows and SVs over several genes are not counted. Combine with Changes a protein or gene copy number to keep the protein-changing rows">Gene hit in 2+ samples</button>
+      <button class="btn" id="mut-genehit" aria-pressed="false" title="Genes changed in different ways in different samples, counting every kind of row: a short variant under the gene of its Gene cell (an upstream variant counts for the gene it is next to), an SV or a CNV row under every gene it covers. Rows every sample carries are left out. A gene is kept when it has two or more such rows carried by different sets of samples. A large SV or region counts for every gene under it, so one event can bring in many genes. With Strong copy-number changes only switched on, only the strong CNV rows count. Each sample is taken as its own lineage">Gene hit in 2+ samples</button>
+      <button class="btn" id="mut-genehit-short" aria-pressed="false" title="The same, counting short variants only: a gene is kept when it has two or more short variants carried by different sets of samples, and only short-variant rows are listed">Gene hit in 2+ samples, short variants only</button>
       {%- endif %}
       {%- if not snv_single %}
       <button class="btn" id="mut-shared" aria-pressed="false" title="Found in two or more samples">Shared by 2+ samples</button>
       {%- endif %}
       {%- if snv_ann %}
       <button class="btn" id="mut-coding" aria-pressed="false" title="Change a protein (HIGH or MODERATE impact), or change the copy number of a gene (a CNV row over at least one gene)">Changes a protein or gene copy number</button>
-      {%- endif %}
-      {%- if not snv_single %}
-      <button class="btn" id="mut-differ" aria-pressed="false" title="Found in at least one sample and not found in at least one other. A sample with no reads at a short-variant site counts as neither">Differ between samples</button>
       {%- endif %}
     </div>
     {%- if cn_reg_rows %}
@@ -497,14 +495,17 @@ html.present .cn{font-size:13.5px}
         (<code>data/sv_cohort_merged_union_pass.vcf.gz</code>, one row per merged event). <em>Found in</em> counts the samples that carry a row: for a short variant, carriers among the samples with
         reads at the site; for an SV, the samples where Manta or TIDDIT found it. The table lists every row, the strain
         background every sample shares against the reference included; <em>Shared by 2+ samples</em> keeps the rows found in two or
-        more samples, and <em>Differ between samples</em> the rows found in at least one sample and not found in at least one other
-        (a sample with no reads at a short-variant site counts as neither). With SnpEff annotation, <em>Changes a protein or gene copy number</em> keeps the rows of HIGH or MODERATE impact (a short
+        more samples; to list the rows found in some samples and not in others, use the filter under <em>Found in</em> or
+        under a sample's name. With SnpEff annotation, <em>Changes a protein or gene copy number</em> keeps the rows of HIGH or MODERATE impact (a short
         variant: the first ANN entry for the row's allele; an SV: the highest impact over the genes it hits) and the CNV rows that cover at least one gene, and combines
         with the other two. <em>Gene hit in 2+ samples</em> (with SnpEff annotation and two or more samples) keeps the rows of the genes
-        that samples changed in different ways: it counts the short variants of any effect (under the gene of their <em>Gene</em> cell, so an upstream variant counts for the gene it is next to) and the SVs that hit one gene,
-        leaves out the rows every sample carries, and keeps a gene that has two or more such rows carried by different sets of samples.
+        that samples changed in different ways. Every kind of row counts: a short variant of any effect under the gene of its <em>Gene</em> cell (so an upstream variant counts for the gene it is next to),
+        an SV or a CNV row under every gene it covers. Rows every sample carries are left out, and a gene is kept when it has two or more such rows carried by different sets of samples.
+        A large SV or changed region counts for every gene under it, so one event can bring many genes in, with their other rows; an SV typed as a long inversion at an engineered junction does that.
+        With <em>Strong copy-number changes only</em> switched on, a CNV row that filter hides does not count, so the genes follow it and its two values.
+        <em>Gene hit in 2+ samples, short variants only</em> is the narrow form: only short variants count and only short-variant rows are listed; the two buttons are one choice.
         The report does not know which samples belong to one lineage or which one is the parent, so each sample counts as a lineage:
-        a parent's own mutations and two clones of one lineage can make a gene appear here. CNV rows and SVs over several genes are not counted. Together with <em>Changes a protein or gene copy number</em> it lists the protein-changing rows of those genes.
+        a parent's own mutations and two clones of one lineage can make a gene appear here. Together with <em>Changes a protein or gene copy number</em> it lists the protein-changing rows of those genes.
         {% if cn_reg_rows %}<em>Strong copy-number changes only</em> is on when the page opens. It touches CNV rows only: a
         changed region is listed when a sample called on it has a fold change of {{ cn_strong.loss }} or less, or of
         {{ cn_strong.gain }} or more. The other changed regions are mostly weak gains that follow the library and not the
@@ -613,8 +614,7 @@ html.present .cn{font-size:13.5px}
           table counts still show Manta's raw records, where a junction is two breakend records.</li>
         <li>"Union" means an event is listed if <em>either</em> caller reported it in at least one sample;
           <code>Manta + TIDDIT</code> marks the subset supported by both callers in that sample. In the Mutations table the <em>Callers</em>
-          column names the callers of a row over all samples, and <em>Differ between samples</em> keeps the rows found in
-          some samples and not in others.</li>
+          column names the callers of a row over all samples.</li>
         <li><strong>TIDDIT calls face three extra vetoes in this PASS view</strong>, mirroring Manta's own filter design:
           <code>LowSupport</code> (&lt; 6 supporting read pairs + splits), <code>LowQual</code> (TIDDIT quality &lt; 40/80)
           and <code>HighMQ0</code> (&gt; 40 % ambiguously mapped reads at a breakend). These are <em>soft</em> tags on the
@@ -958,8 +958,7 @@ html.present .cn{font-size:13.5px}
     const hasRange = d => isSV(d) || isCNV(d);   // rows with an end and a gene list
     const isShared = d => (d.found_n || 0) >= 2;
     const isCoding = d => d.impact === "HIGH" || d.impact === "MODERATE" || (isCNV(d) && (!d.genes_known || (d.genes || []).length > 0));   // a copy-number change over a gene changes its dosage; without a GFF3 the genes are unknown and the row is kept
-    const isDiff = d => d.differs !== false;
-    let sharedOnly = false, differOnly = false, codingOnly = false, geneHitOnly = false;
+    let sharedOnly = false, codingOnly = false, geneHit = null;   // geneHit: null, "all" (every class) or "short"
     // Strong copy-number changes: a sample called on the row at or beyond one of two fold changes. The page opens
     // with the filter on and the default cut-offs; the counts in the sentence and the Summary use those defaults.
     const CN_STRONG = {{ cn_strong | tojson }}, CN_FLOOR = { loss: Math.pow(2, CN_T.loss), gain: Math.pow(2, CN_T.gain) };
@@ -991,21 +990,30 @@ html.present .cn{font-size:13.5px}
     const open = new Set();
     const key = d => d.cls + ":" + d.chrom + ":" + d.pos + ":" + (hasRange(d) ? d.mut_type + ":" + d.end : d.ref + ">" + d.alt);
     const isRef = gt => !gt || /^[0.\/|]+$/.test(gt);
-    // Gene hit in 2+ samples: a gene with two or more rows of any effect (short variants, SVs that hit that gene only)
-    // carried by different sets of samples. Rows every sample carries are the strain background and are not counted,
-    // CNV rows and SVs over several genes neither. The page does not know lineages: each sample counts as one.
-    const hitGene = d => isShort(d) ? d.gene : (isSV(d) && (d.genes || []).length === 1 ? d.genes[0] : null);
-    const carriersOf = d => SAMPLES.filter(s => isSV(d) ? (d[s + "_sv"] || "-") !== "-" : (!isRef(d[s + "_gt"]) && !/^[0,]+$/.test(d[s + "_ad"] || "")));   // as Found in: a call with no reads is not a carrier
-    const countsAsHit = d => {
-      if (!hitGene(d)) return false;
+    // Gene hit in 2+ samples: a gene with two or more rows carried by different sets of samples. A short variant
+    // counts for the gene of its Gene cell, an SV or CNV row for every gene it covers; rows every sample carries are
+    // the strain background and are not counted. Mode "short" counts and lists short variants only. With the strong
+    // copy-number filter on, a CNV row it hides does not count either, so the genes follow that filter and its two
+    // values. The page does not know lineages: each sample counts as one.
+    const hitGenes = (d, mode) => isShort(d) ? (d.gene ? [d.gene] : []) : mode === "short" ? [] : (d.genes || []);
+    const carriersOf = d => SAMPLES.filter(s => isCNV(d) ? (d[s + "_cn_call"] && d[s + "_cn_call"] !== "none") : isSV(d) ? (d[s + "_sv"] || "-") !== "-" : (!isRef(d[s + "_gt"]) && !/^[0,]+$/.test(d[s + "_ad"] || "")));   // as Found in: a call with no reads is not a carrier
+    const countsAsHit = (d, mode) => {
+      if (!hitGenes(d, mode).length) return false;
       const n = carriersOf(d).length; return n > 0 && n < SAMPLES.length;
     };
-    const HIT_GENES = (() => {
-      const sets = {};
-      SNV.filter(countsAsHit).forEach(d => { const g = hitGene(d); (sets[g] = sets[g] || new Set()).add(carriersOf(d).join("\u0001")); });
-      return new Set(Object.keys(sets).filter(g => sets[g].size >= 2));
-    })();
-    const isGeneHit = d => countsAsHit(d) && HIT_GENES.has(hitGene(d));
+    const hitSetCache = {};
+    const hitSet = mode => {   // the genes of the mode, for the strong filter as it is set now
+      const strongNow = mode === "all" && strongOnly;
+      const key = mode + (strongNow ? "|" + cut(sLo, CN_STRONG.loss, 0, CN_FLOOR.loss) + "|" + cut(sHi, CN_STRONG.gain, CN_FLOOR.gain, Infinity) : "");
+      if (!hitSetCache[key]) {
+        const sets = {};
+        SNV.filter(d => countsAsHit(d, mode) && (!strongNow || isStrong(d))).forEach(d => {
+          const c = carriersOf(d).join("\u0001"); hitGenes(d, mode).forEach(g => (sets[g] = sets[g] || new Set()).add(c)); });
+        hitSetCache[key] = new Set(Object.keys(sets).filter(g => sets[g].size >= 2));
+      }
+      return hitSetCache[key];
+    };
+    const isGeneHit = d => { const hs = hitSet(geneHit); return countsAsHit(d, geneHit) && hitGenes(d, geneHit).some(g => hs.has(g)); };
     const changeText = (e, cell) => { const d = cell.getRow().getData(); return isCNV(d) ? fmt(d.svlen) + " bp, " + d.bins + " CNVKit bins" : isSV(d) ? (d.mut_type === "BND" ? "breakend, no length" : fmt(d.svlen || (d.end - d.pos)) + " bp") : d.ref + " > " + d.alt + (d.orig_alt ? "  (multi-allelic: " + d.orig_alt + ")" : ""); };
     const igv = (s, chrom, pos) => IGV_LOCUS.replace("{sample}", encodeURIComponent(s)).replace("{chrom}", encodeURIComponent(chrom)).replace("{pos}", pos);
     const svIgv = (s, caller, chrom, pos) => "samples/" + encodeURIComponent(s) + "_" + caller + "_report.html?locus=" + encodeURIComponent(chrom) + ":" + pos;
@@ -1246,17 +1254,18 @@ html.present .cn{font-size:13.5px}
     const applyFilter = () => {
       const f = [];
       if (sharedOnly) f.push(isShared);
-      if (differOnly) f.push(isDiff);
       if (codingOnly) f.push(isCoding);
-      if (geneHitOnly) f.push(isGeneHit);
+      if (geneHit) f.push(isGeneHit);
       if (strongOnly) f.push(isStrong);
       f.length ? snvTable.setFilter(d => f.every(fn => fn(d))) : snvTable.clearFilter();
     };
-    const sb = $("#mut-shared"), db = $("#mut-differ"), cb = $("#mut-coding"), gb = $("#mut-genehit");
+    const sb = $("#mut-shared"), cb = $("#mut-coding"), gb = $("#mut-genehit"), gsb = $("#mut-genehit-short");
     if (sb) sb.addEventListener("click", () => { sharedOnly = !sharedOnly; sb.setAttribute("aria-pressed", String(sharedOnly)); applyFilter(); });
-    if (db) db.addEventListener("click", () => { differOnly = !differOnly; db.setAttribute("aria-pressed", String(differOnly)); applyFilter(); });
     if (cb) cb.addEventListener("click", () => { codingOnly = !codingOnly; cb.setAttribute("aria-pressed", String(codingOnly)); applyFilter(); });
-    if (gb) gb.addEventListener("click", () => { geneHitOnly = !geneHitOnly; gb.setAttribute("aria-pressed", String(geneHitOnly)); applyFilter(); });
+    // the two gene-hit buttons are one choice: pressing one releases the other
+    const setGeneHit = mode => { geneHit = mode; if (gb) gb.setAttribute("aria-pressed", String(mode === "all")); if (gsb) gsb.setAttribute("aria-pressed", String(mode === "short")); };
+    if (gb) gb.addEventListener("click", () => { setGeneHit(geneHit === "all" ? null : "all"); applyFilter(); });
+    if (gsb) gsb.addEventListener("click", () => { setGeneHit(geneHit === "short" ? null : "short"); applyFilter(); });
     const setStrong = on => { strongOnly = on; if (tb) tb.setAttribute("aria-pressed", String(on)); };
     if (tb) {
       tb.addEventListener("click", () => { setStrong(!strongOnly); applyFilter(); });
@@ -1267,7 +1276,7 @@ html.present .cn{font-size:13.5px}
     }
     // the rows listed, and one way back to all of them
     const showCount = n => {
-      const some = sharedOnly || differOnly || codingOnly || geneHitOnly || strongOnly || snvTable.getHeaderFilters().length > 0;
+      const some = sharedOnly || codingOnly || geneHit || strongOnly || snvTable.getHeaderFilters().length > 0;
       $("#mut-count").textContent = n === SNV.length ? fmt(n) + " " + pl(n, "row", "rows") : fmt(n) + " of " + fmt(SNV.length) + " rows";
       $("#mut-clear").hidden = !some;
     };
@@ -1283,7 +1292,7 @@ html.present .cn{font-size:13.5px}
       Object.entries(mut).forEach(([field, value]) => snvTable.setHeaderFilterValue(field, value));
     });
     $("#mut-clear").addEventListener("click", () => {
-      sharedOnly = differOnly = codingOnly = geneHitOnly = false; [sb, db, cb, gb].forEach(b => b && b.setAttribute("aria-pressed", "false"));
+      sharedOnly = codingOnly = false; [sb, cb].forEach(b => b && b.setAttribute("aria-pressed", "false")); setGeneHit(null);
       setStrong(false);
       snvTable.clearHeaderFilter(); applyFilter();
     });
