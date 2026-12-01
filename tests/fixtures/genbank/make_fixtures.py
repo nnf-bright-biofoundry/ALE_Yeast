@@ -278,3 +278,31 @@ ed += feat('misc_feature', '600..650', [('label', 'MCS')])
 ed += origin(bench) + ['//']
 open(f'{F}/mock_snapgene_benchling.gb', 'w').write('\n'.join(ed) + '\n')
 print('mock_prokka_style / mock_snapgene_benchling written')
+
+# (5) gene names snpEff would take from /gene_synonym (2026-11-17). snpEff 5.1 names a gene from /gene, then
+#     /gene_synonym, then the locus tag; NCBI's S288C file has 32 genes with a synonym and no /gene, one of
+#     them (YDR341C, synonym RRS1) named after another gene. The record mirrors that: YSYN001W carries the
+#     synonym SYN1 and no /gene, YSYN002W is /gene="SYN1"; YSYN003C (- strand) has two synonyms in a value
+#     long enough to wrap onto a continuation line. The extract task removes every /gene_synonym from
+#     snpEff's copy, so the three genes are stored as YSYN001W, SYN1 and YSYN003C, the GFF3's names.
+random.seed(13)
+cds1, cds2, cds3 = orf(100), orf(100), orf(100)
+syn = place(place(place(rnd(3000), 101, cds1), 1001, cds2), 1601, cds3, -1)
+sy = ['LOCUS       yMOCK_syn               3000 bp    DNA     linear   CON 17-NOV-2026',
+      'DEFINITION  Saccharomyces cerevisiae mock chromosome with synonym-only gene names.',
+      'ACCESSION   yMOCK_syn', 'VERSION     yMOCK_syn', 'KEYWORDS    .',
+      'SOURCE      Saccharomyces cerevisiae S288C', '  ORGANISM  Saccharomyces cerevisiae S288C',
+      'FEATURES             Location/Qualifiers']
+sy += feat('source', '1..3000', [('organism', 'Saccharomyces cerevisiae S288C'), ('mol_type', 'genomic DNA')])
+def syn_gene(loc, tag, cds, gene=None, synonym=None):
+    names = ([('gene', gene)] if gene else []) + [('locus_tag', tag)] + ([('gene_synonym', synonym)] if synonym else [])
+    out = feat('gene', loc, names) + feat('mRNA', loc, names + [('product', 'uncharacterized protein')])
+    return out + feat('CDS', loc, names + [('codon_start', '1', False), ('product', 'uncharacterized protein'),
+                                           ('translation', protein(cds, 1))])
+sy += syn_gene('101..400', 'YSYN001W', cds1, synonym='SYN1')
+sy += syn_gene('1001..1300', 'YSYN002W', cds2, gene='SYN1')
+sy += syn_gene('complement(1601..1900)', 'YSYN003C', cds3,
+               synonym='YSYN003C-A; YSYN003C-B; YSYN003C-C; YSYN003C-D; YSYN003C-E')
+sy += origin(syn) + ['//']
+open(f'{F}/mock_gene_synonym.gb', 'w').write('\n'.join(sy) + '\n')
+print('mock_gene_synonym written')

@@ -33,6 +33,7 @@ import gzip
 import json
 import re
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 
 import pandas as pd
@@ -72,6 +73,9 @@ QC_THRESHOLD_DEFAULTS = {
     "min_dp": 8,                             # amber depth in the SNV / InDel events table
 }
 CN_THRESHOLDS = {"loss": -0.4, "gain": 0.3, "amp": 2.3, "deep_loss": -1.0}  # log2; the page's colours and the counts here
+# Fold changes at which the Mutations table calls a CNV row strong, the filter it opens with (the reader can change
+# both). A haploid's one-copy change reads 0 and 2.0; the regions between these and CN_THRESHOLDS stay in the CSVs.
+CN_STRONG = {"loss": 0.5, "gain": 2.0}
 # Contig manifest types (reference/<db>/contig_manifest.csv, written by the --genbank route's extract task from the
 # file's qualifiers) that are NOT multi-copy. Every other type (an /organelle value such as mitochondrion, plasmid)
 # is graded in the Whole chromosomes table against the cohort median of its fold change, not against 1. Without a
@@ -234,11 +238,24 @@ def _mutation_type(ref: str, alt: str) -> tuple[str, str]:
     return "SUB", f"{len(r):,} bp→{seq(a)}"
 
 
+def _fmt_dist(bp: int) -> str:
+    """A distance as the page writes it: `300 bp`, `1.2 kb`."""
+    return f"{bp:,} bp" if bp < 1000 else f"{bp / 1000:.1f} kb"
+
+
+FLANK_EFFECTS = {"upstream_gene_variant": "upstream", "downstream_gene_variant": "downstream"}
+NOT_A_HIT = {"upstream_gene_variant", "downstream_gene_variant", "intergenic_region"}
+
+
 def _details(ann: dict | None) -> str | None:
     """One text for the Details column: SnpEff's effect, then the protein change when there is one
-    and the coding-sequence change otherwise (synonymous, non-coding and flanking sites)."""
+    and the coding-sequence change otherwise (synonymous, non-coding and flanking sites). A site
+    upstream or downstream of a gene names the gene and the distance SnpEff wrote (`upstream of PDR5 (1.2 kb)`)."""
     if not ann or not ann["effect"]:
         return None
+    side = FLANK_EFFECTS.get(ann["effect"].split("&")[0])
+    if side and ann.get("gene") and (ann.get("distance") or "").isdigit():
+        return f"{side} of {ann['gene']} ({_fmt_dist(int(ann['distance']))})"
     effect = " + ".join(re.sub(r"_variant$", "", e).replace("_", " ") for e in ann["effect"].split("&"))
     change = ann["hgvs_p"] or ann["hgvs_c"]
     return f"{effect} · {change}" if change else effect
@@ -255,7 +272,8 @@ def _first_ann(info: str, alt: str) -> dict | None:
     def field(i: int) -> str | None:
         return chosen[i] if len(chosen) > i and chosen[i] else None
 
-    return {"effect": field(1), "impact": field(2), "gene": field(3), "hgvs_c": field(9), "hgvs_p": field(10)}
+    return {"effect": field(1), "impact": field(2), "gene": field(3), "hgvs_c": field(9), "hgvs_p": field(10),
+            "distance": field(14)}
 
 
 def load_snv_table(prepared_vcf: Path | None, known_samples: list[str],
@@ -358,6 +376,9 @@ def load_snv_table(prepared_vcf: Path | None, known_samples: list[str],
                 continue
             mut_type, seq_change = _mutation_type(f[3], f[4])
             row = {
+                "cls": "Short variant",
+                "found_n": sum(1 for g in called if _has_alt(g)),   # carriers among the samples with reads
+                "found_of": len(called),
                 "chrom": f[0], "pos": int(f[1]), "ref": f[3], "alt": f[4],
                 "mut_type": mut_type, "seq_change": seq_change,
                 "differs": differs if len(samples) > 1 else carried,   # one sample: every kept row is a carried site
@@ -380,7 +401,7 @@ def load_snv_table(prepared_vcf: Path | None, known_samples: list[str],
     base.sort(key=lambda r: (0 if r["differs"] else 1, IMPACT_RANK.get(r["impact"], 4),
                              chrom_order.get(r["chrom"], 10**6), r["pos"]))
     selected = [r for r in base if r["differs"]]      # the differing views' rows (one sample: every row)
-    # the Protein-changing view counts every PASS row, shared strain background included, not only the differing ones
+    # the Changes a protein or gene copy number view counts every PASS row, shared strain background included, not only the differing ones
     candidate = sum(1 for r in base if r["impact"] in ("HIGH", "MODERATE")) if has_ann else None
     return {
         "samples": samples, "rows": base,
@@ -559,8 +580,9 @@ def multi_copy_contigs(manifest: list[dict] | None) -> list[str]:
 def load_cn_regions(path: Path) -> dict | None:
     """Load the changed-regions CSV (bin/cn_changed_regions.py). Display value is the fold change / log2 ratio.
 
-    One row per region: CNVKit segments (.md.cns or .md.germline.call.cns) changed by the shared thresholds,
-    joined across samples by direction; every sample's value is the mean of its bins over the region.
+    One row per region: CNVKit segments (.md.cns) changed by the shared thresholds,
+    joined per sample by direction, then cut at every sample's ends so rows do not overlap (direction gain,
+    loss or mixed); every sample's value is the mean of its bins over the region.
     """
     if not path.exists():
         return None
@@ -629,6 +651,372 @@ def load_sv_matrix(path: Path) -> dict | None:
             "both_caller_count": both_caller_count}
 
 
+def load_gff3_genes(path: Path | None) -> dict[str, list[tuple[int, int, str]]]:
+    """Gene features of the run's GFF3 per contig, as (start, end, name) sorted by start; Name, else ID.
+    Empty without a GFF3: SV rows then lose the brackets and the breakend ends' genes, nothing else."""
+    genes: dict[str, list[tuple[int, int, str]]] = {}
+    if path is None or not Path(path).is_file():
+        return genes
+    opener = gzip.open if str(path).endswith(".gz") else open
+    with opener(path, "rt") as fh:
+        for line in fh:
+            if line.startswith("#"):
+                continue
+            f = line.rstrip("\n").split("\t")
+            if len(f) < 9 or f[2] != "gene":
+                continue
+            attrs = dict(kv.split("=", 1) for kv in f[8].split(";") if "=" in kv)
+            name = attrs.get("Name") or attrs.get("ID")
+            if name:
+                genes.setdefault(f[0], []).append((int(f[3]), int(f[4]), name))
+    for v in genes.values():
+        v.sort()
+    return genes
+
+
+def _genes_at(genes: dict, chrom: str, pos: int) -> list[str]:
+    return [n for s, e, n in genes.get(chrom, []) if s <= pos <= e]
+
+
+def _flanks(genes: dict, chrom: str, start: int, end: int) -> tuple[str | None, str | None]:
+    """The nearest gene ending before `start` and the nearest starting after `end`."""
+    left = right = None
+    for s, e, n in genes.get(chrom, []):
+        if e < start:
+            left = n
+        elif s > end and right is None:
+            right = n
+    return left, right
+
+
+SV_BND_MATE_RE = re.compile(r"[\[\]]([^\[\]:]+):(\d+)[\[\]]")
+
+
+def _sv_sample_support(fmt_keys: list[str], cell: str, tiddit_value: str | None, has_manta: bool) -> dict:
+    """Per-sample caller fields for the row detail: Manta's GT / FT / PR / SR from FORMAT when Manta
+    contributed, TIDDIT's GT / DV / RV from the `<sample>.tiddit.pass_SAMPLE` copy SVDB keeps."""
+    out = {}
+    vals = dict(zip(fmt_keys, cell.split(":")))
+    if has_manta:                                       # FORMAT is Manta's (the priority caller)
+        out["manta"] = {k: vals.get(k) for k in ("GT", "FT", "PR", "SR") if vals.get(k) not in (None, ".")}
+    elif "DV" in vals:
+        out["tiddit"] = {k: vals.get(k) for k in ("GT", "DV", "RV") if vals.get(k) not in (None, ".")}
+    if tiddit_value:
+        kv = dict(p.split(":", 1) for p in tiddit_value.split("|") if ":" in p)
+        out["tiddit"] = {k: kv.get(k) for k in ("GT", "DV", "RV") if kv.get(k)}
+    return out
+
+
+def load_sv_events(vcf_path: Path, matrix: dict | None, genes: dict) -> list[dict] | None:
+    """The merged table's SV rows: one per record of the annotated cohort SV VCF (union_pass view).
+
+    Sample cells (which caller found it in which sample) are the matrix's, joined on chrom, pos, end and
+    type: BUILD_SV_MATRIX parses the same records, so the matrix stays the one place that rule lives.
+    Genes come from SnpEff's ANN (upstream, downstream and intergenic entries are not hits; a combined
+    gene field `A&B&C` is split), every entry read, not the first one. A breakend's genes are the ones at
+    its two ends in the GFF3 instead: SnpEff names the mate's gene (as a transcript ablation) and leaves
+    the other end's fusion entries without a name. Brackets mark a gene the event starts or ends inside,
+    and only in a list of several genes; a single cut gene is written plainly, as breseq does.
+    """
+    if matrix is None or not Path(vcf_path).exists():
+        return None
+    samples = matrix["samples"]
+    cells: dict[tuple, list[dict]] = {}
+    for r in matrix["rows"]:
+        cells.setdefault((r["chrom"], r["pos"], r["end"], r["svtype"]), []).append(r)
+    opener = gzip.open if str(vcf_path).endswith(".gz") else open
+    rows = []
+    with opener(vcf_path, "rt") as fh:
+        cols: list[str] = []
+        contig_case: dict[str, str] = {}                  # upper-cased contig name -> the name as the header spells it
+        for line in fh:
+            if line.startswith("##"):
+                m = re.match(r"##contig=<ID=([^,>]+)", line)
+                if m:
+                    contig_case.setdefault(m.group(1).upper(), m.group(1))
+                continue
+            f = line.rstrip("\n").split("\t")
+            if line.startswith("#"):
+                cols = f[9:]
+                continue
+            info: dict[str, str] = {}
+            for kv in f[7].split(";"):
+                k, _, v = kv.partition("=")
+                info[k] = v                               # SVDB repeats a few keys; the last (caller-level) one wins
+            chrom, pos, alt = f[0], int(f[1]), f[4]
+            svtype = info.get("SVTYPE", ".").replace("DUP:TANDEM", "DUP").replace("DUP:INV", "DUP")
+            if svtype == "BND":
+                m = SV_BND_MATE_RE.search(alt)
+                chrom2, end = (m.group(1), int(m.group(2))) if m else (chrom, pos)
+                # SnpEff writes a breakend's ALT in upper case, the mate's contig name included (Mito -> MITO)
+                chrom2 = chrom2 if chrom2 in contig_case.values() else contig_case.get(chrom2.upper(), chrom2)
+                svlen = 0
+            else:
+                chrom2 = info.get("CHR2", chrom)
+                svlen = abs(int(float(info.get("SVLEN", "0").split(",")[0] or 0)))
+                end = int(info.get("END", pos + svlen))
+            matched = cells.get((chrom, pos, end, svtype)) or []
+            mrow = matched.pop(0) if matched else {s: "-" for s in samples}
+
+            # --- genes and effects from ANN
+            hit: dict[str, tuple[str, str]] = {}         # gene -> (impact, effect) of its strongest entry
+            near: dict[str, tuple[int, str]] = {}        # gene -> (distance, upstream|downstream)
+            for entry in (info.get("ANN") or "").split(","):
+                p = entry.split("|")
+                if len(p) < 4:
+                    continue
+                effects = p[1].split("&")
+                if set(effects) <= NOT_A_HIT:
+                    side = FLANK_EFFECTS.get(effects[0])
+                    if side and p[3] and len(p) > 14 and p[14].isdigit():
+                        d = int(p[14])
+                        if p[3] not in near or d < near[p[3]][0]:
+                            near[p[3]] = (d, side)
+                    continue
+                for g in filter(None, p[3].split("&")):
+                    effect = next(e for e in effects if e not in NOT_A_HIT)
+                    if g not in hit or IMPACT_RANK.get(p[2], 4) < IMPACT_RANK.get(hit[g][0], 4):
+                        hit[g] = (p[2], effect)
+            near = {g: v for g, v in near.items() if g not in hit}   # SnpEff also writes flanking entries for hit genes
+            impact = min((v[0] for v in hit.values()), key=lambda i: IMPACT_RANK.get(i, 4), default=None)
+            if impact is None and info.get("ANN"):
+                impact = "MODIFIER"
+            pretty = lambda e: re.sub(r"_variant$", "", e).replace("_", " ")
+
+            if svtype == "BND":
+                g1, g2 = _genes_at(genes, chrom, pos), _genes_at(genes, chrom2, end)
+                gene_list = list(dict.fromkeys(g1 + g2)) if genes else [g for g in hit]
+                cut = []
+                side = lambda c, g: f"{c}: in {', '.join(g)}" if g else f"{c}: intergenic"
+                details = (side(chrom, g1) + " ↔ " + side(chrom2, g2)) if genes else (
+                    f"{pretty(hit[gene_list[0]][1])} · {gene_list[0]}" if gene_list else None)
+            else:
+                order = {n: i for i, (s, e, n) in enumerate(genes.get(chrom, []))}
+                gene_list = sorted(hit, key=lambda g: order.get(g, 10**9))
+                span = {n: (s, e) for s, e, n in genes.get(chrom, [])}
+                cut = [g for g in gene_list if g in span and not (pos <= span[g][0] and span[g][1] <= end)
+                       and (span[g][0] <= pos <= span[g][1] or span[g][0] <= end <= span[g][1])]
+                if not gene_list:
+                    if near:
+                        g, (d, s) = min(near.items(), key=lambda kv: kv[1][0])
+                        details = f"{s} of {g} ({_fmt_dist(d)})"
+                    elif genes:
+                        left, right = _flanks(genes, chrom, pos, end)
+                        details = f"intergenic, between {left or 'contig start'} and {right or 'contig end'}"
+                    else:
+                        details = "intergenic" if info.get("ANN") else None
+                elif len(gene_list) == 1:
+                    details = f"{pretty(hit[gene_list[0]][1])} · {gene_list[0]}"
+                else:
+                    best = min(hit.values(), key=lambda v: IMPACT_RANK.get(v[0], 4))
+                    details = f"{pretty(best[1])} · {len(gene_list)} genes"
+
+            # --- breakpoint precision, merge provenance, per-sample support
+            # The position is the priority caller's (Manta's wherever Manta contributed), so Manta's part comes first.
+            # Manta's CIPOS means two things: on an IMPRECISE record (no assembly, read pairs only) it is the
+            # uncertainty of the position; on a precise one it is the homology at the junction (0..HOMLEN), an exact call.
+            origin = set(info.get("svdb_origin", "").split("|"))
+            parts = []
+            if "manta" in origin or "manta_POS" in info:
+                ci = info.get("CIPOS")
+                a, b = (int(x) for x in ci.split(",")[:2]) if ci else (0, 0)
+                if "IMPRECISE" in info:
+                    # CIEND is the same uncertainty at the event's end; a breakend's far end has its own in the mate
+                    # record, which the merge does not keep
+                    ce = info.get("CIEND") if ci else None
+                    w = max(abs(a), abs(b))
+                    we = max(abs(int(x)) for x in ce.split(",")[:2]) if ce else w
+                    parts.append("Manta, estimated from read pairs" + (
+                        "" if not ci else f", ±{w} bp" if we == w else f", start ±{w} bp, end ±{we} bp"))
+                elif b - a > 0:
+                    parts.append(f"Manta, exact (split reads); {b - a} bp of identical sequence at the breakpoint")
+                else:
+                    parts.append("Manta, exact (split reads)")
+            if info.get("REGIONA"):
+                # TIDDIT gives one window per breakpoint: REGIONA at the position, REGIONB at the end (a breakend's
+                # is on the other contig), so each is written with its contig
+                def window(key, contig):
+                    a, b = (int(x) for x in info[key].split(",")[:2])
+                    return f"{contig}:{a:,}–{b:,} ({b - a:,} bp)"
+                parts.append(f"TIDDIT read-pair windows {window('REGIONA', chrom)} and {window('REGIONB', chrom2)}"
+                             if info.get("REGIONB") else f"TIDDIT read-pair window {window('REGIONA', chrom)}")
+            precision = "; ".join(parts) or ("imprecise" if "IMPRECISE" in info else "precise")
+            fmt_keys = f[8].split(":") if len(f) > 8 else []
+            support = {}
+            for s in samples:
+                ci_ = next((i for i, c in enumerate(cols) if c == s or c.endswith("_" + s)), None)
+                tv = next((v for k, v in info.items() if k.startswith(s + ".tiddit") and k.endswith("_SAMPLE")), None)
+                support[s] = _sv_sample_support(fmt_keys, f[9 + ci_], tv, "manta_POS" in info) if ci_ is not None else {}
+            found = sum(1 for s in samples if (mrow.get(s) or "-") != "-")
+            row = {
+                "cls": "SV", "mut_type": svtype, "chrom": chrom, "pos": pos, "chrom2": chrom2, "end": end,
+                "svlen": svlen, "seq_change": "–" if svtype == "BND" else _fmt_dist(max(svlen, end - pos)),
+                "found_n": found, "found_of": len(samples), "differs": 0 < found < len(samples),
+                "gene": None, "genes": gene_list, "genes_cut": cut, "gene_effects": {g: list(hit[g]) for g in hit},
+                "near": sorted(([g, d, s] for g, (d, s) in near.items()), key=lambda x: x[1]),
+                "impact": impact, "details": details, "effect": None,
+                "filter": f[6], "precision": precision,
+                "position_from": "manta" if ("manta" in origin or "manta_POS" in info) else "tiddit",   # svdb --priority manta,tiddit
+                "merged_from": info.get("svdb_origin", "").replace("|", " + "),
+                "ref": f[3], "alt": alt,
+            }
+            for s in samples:
+                row[f"{s}_sv"] = mrow.get(s) or "-"
+                row[f"{s}_svsup"] = support[s]
+            rows.append(row)
+    return rows
+
+
+CN_PLOT_FLANK = 10   # bins drawn on either side of a region in its row detail
+
+
+def cn_bin_size(bins_csv: Path) -> int | None:
+    """The CNVKit bin size of the run in bp: the median bin length in cn_cohort_full.csv (the last bin of a
+    contig is shorter, and CNVKit evens the bins of a contig out, so few are exactly the size asked for),
+    rounded to two digits. None without the file. The page words its resolution notes with it."""
+    if not bins_csv.exists():
+        return None
+    with open(bins_csv) as f:
+        sizes = sorted(int(r["end"]) - int(r["start"]) for r in csv.DictReader(f))
+    if not sizes:
+        return None
+    m = sizes[len(sizes) // 2]
+    unit = 10 ** max(len(str(m)) - 2, 0)
+    return round(m / unit) * unit
+
+
+def load_cn_region_events(cn_reg: dict | None, bins_csv: Path, genes: dict) -> list[dict]:
+    """The changed regions as rows of the merged table (class CNV), one per row of cn_changed_regions.csv.
+
+    Type is the region's direction (gain / loss / mixed). Found in counts the samples called in that
+    direction by the page's thresholds on their own value (gain or loss on a mixed row). Genes are the
+    GFF3 genes the region overlaps, in genome order, with no cut marks: a region's ends are bin edges.
+    No snpEff here: copy number stays out of the VCFs (docs/dev-practices/cn_sv_gene_annotation.md 6.3),
+    so a CNV row has no impact and passes the page's Changes a protein or gene copy number filter by covering a gene.
+    `cn_plot` carries the log2 of every CNVKit bin of the region and of CN_PLOT_FLANK bins on either
+    side (cn_cohort_full.csv) for the plot in the row detail.
+    """
+    if not cn_reg:
+        return []
+    samples = cn_reg["samples"]
+    bins: dict[str, list[dict]] = {}
+    if bins_csv.exists():
+        with open(bins_csv) as f:
+            for r in csv.DictReader(f):
+                bins.setdefault(r["chromosome"], []).append(r)
+    call = lambda l2: None if l2 is None else "gain" if l2 > CN_THRESHOLDS["gain"] else "loss" if l2 < CN_THRESHOLDS["loss"] else "none"
+    rows = []
+    for r in cn_reg["rows"]:
+        chrom, start, end = r["chromosome"], r["start"], r["end"]
+        calls = {s: call(r.get(f"{s}_log2")) for s in samples}
+        found = sum(1 for c in calls.values() if (c in ("gain", "loss") if r["direction"] == "mixed" else c == r["direction"]))
+        whole = bool(r["chr_length"]) and start == 0 and end == r["chr_length"]
+        share = f"{100 * (end - start) / r['chr_length']:.0f} % of {chrom}" if r["chr_length"] else None
+        n_bins = f"{r['bins']} bins" if r["bins"] is not None else None
+        at_end = None if whole or not r["chr_length"] else "contig start" if start == 0 else "contig end" if end == r["chr_length"] else None
+        here = bins.get(chrom, [])
+        inside = [i for i, b in enumerate(here) if int(b["start"]) < end and int(b["end"]) > start]
+        plot = None
+        if inside:
+            a, z = max(0, inside[0] - CN_PLOT_FLANK), min(len(here), inside[-1] + 1 + CN_PLOT_FLANK)
+            num = lambda v: round(float(v), 3) if v not in (None, "") else None
+            plot = {"start": [int(b["start"]) for b in here[a:z]], "end": [int(b["end"]) for b in here[a:z]],
+                    "lo": inside[0] - a, "hi": inside[-1] + 1 - a,
+                    "first": a == 0, "last": z == len(here),   # the plot reaches the contig's first / last bin
+                    "log2": {s: [num(b.get(f"{s}_log2")) for b in here[a:z]] for s in samples}}
+        row = {
+            "cls": "CNV", "mut_type": r["direction"], "chrom": chrom, "pos": start + 1, "chrom2": chrom, "end": end,
+            "svlen": end - start, "seq_change": _fmt_dist(end - start),
+            "found_n": found, "found_of": len(samples), "differs": r["differs"],
+            "gene": None, "genes": [n for s_, e_, n in genes.get(chrom, []) if s_ <= end and e_ > start],
+            "genes_known": bool(genes),   # False without a GFF3: the region's genes are unknown, not none
+            "impact": "n/a", "effect": None,   # not graded: nothing annotates the genes of a copy-number region
+            "details": " · ".join(x for x in (["whole contig", n_bins] if whole else [n_bins, share, at_end]) if x),
+            "bins": r["bins"], "chr_length": r["chr_length"], "whole": whole, "source": r["source"], "cn_plot": plot,
+        }
+        for s in samples:
+            row[f"{s}_cn_fc"] = r.get(f"{s}_fold_change")
+            row[f"{s}_cn_l2"] = r.get(f"{s}_log2")
+            row[f"{s}_cn_call"] = calls[s]
+        rows.append(row)
+    return rows
+
+
+# --- The Mutations table as a CSV file. The page's own export ("CSV of this table", mutationsCsv() in the template)
+# writes the same columns for the rows listed there: the two must give the same text for the same rows, so a change
+# to a column goes into both.
+_CSV_ASCII = ((" · ", "; "), (" ↔ ", " <-> "), ("±", "+/-"), ("–", "-"), ("—", "-"), ("→", ">"), ("Δ", "del "),
+              ("…", "..."), ("×", "x"))   # Excel opens a CSV in the local code page and shows these as garbage
+
+
+def _csv_text(v) -> str:
+    """A cell as the page prints it: no value is empty, 1.0 reads 1, a small number has no exponent."""
+    if v is None:
+        t = ""
+    elif isinstance(v, bool):
+        t = "true" if v else "false"
+    elif isinstance(v, float):
+        t = str(int(v)) if v.is_integer() else format(Decimal(repr(v)), "f")
+    else:
+        t = str(v)
+    for a, b in _CSV_ASCII:
+        t = t.replace(a, b)
+    return t
+
+
+def _csv_sv_support(sup: dict) -> str:
+    # keys in sorted order: the page reads them from JSON written with sorted keys
+    parts = [label + " " + " ".join(f"{k} {v}" for k, v in sorted(sup[key].items()))
+             for key, label in (("manta", "Manta"), ("tiddit", "TIDDIT")) if sup.get(key)]
+    return "; ".join(p for p in parts if not re.fullmatch(r"(Manta|TIDDIT) GT \./\.", p))
+
+
+def mutation_csv_table(rows: list[dict], samples: list[str]) -> list[list[str]]:
+    """Header and one line per row of the Mutations table (short variants, SV, CNV), a typed column per value;
+    a column a class does not have stays empty. Positions are 1-based and inclusive, as in the VCFs."""
+    header = ["class", "type", "chromosome", "start", "end", "chromosome_2", "position_2", "size_bp", "change", "gene",
+              "details", "effect", "impact", "found_in", "found_of", "ref", "alt", "hgvs_c", "hgvs_p",
+              "sv_position_from", "sv_merged_from", "sv_breakpoint", "sv_filter", "cn_bins"]
+    for s in samples:
+        header += [f"{s}_{k}" for k in ("VAF", "GT", "AD", "DP", "SV_caller", "SV_support",
+                                        "CN_fold_change", "CN_log2", "CN_call")]
+    table = [header]
+    for d in rows:
+        sv, cnv = d.get("cls") == "SV", d.get("cls") == "CNV"
+        short, bnd = not sv and not cnv, sv and d.get("mut_type") == "BND"
+        ref, alt = d.get("ref") or "", d.get("alt") or ""
+        if cnv:
+            end, size = d.get("end"), d.get("svlen")
+        elif sv:
+            end = d.get("pos") if bnd else d.get("end")
+            size = "" if bnd else (d.get("svlen") or (d["end"] - d["pos"]))
+        else:
+            end, size = d["pos"] + max(1, len(ref)) - 1, abs(len(alt) - len(ref))
+        change = re.sub(r"(\d),(?=\d{3})", r"\1", _csv_text(d.get("seq_change") or f"{ref}>{alt}")) if short else ""
+        details = d.get("details") or " · ".join(
+            x for x in (re.sub(r" variant$", "", d.get("effect") or ""), d.get("hgvs_p")) if x)
+        line = [d.get("cls"), d.get("mut_type"), d.get("chrom"), d.get("pos"), end,
+                d.get("chrom2") if bnd else "", d.get("end") if bnd else "", size, change,
+                d.get("gene") if short else ";".join(d.get("genes") or []), details,
+                d.get("effect"), d.get("impact"), d.get("found_n"), d.get("found_of"),
+                ref if short else "", alt if short else "", d.get("hgvs_c"), d.get("hgvs_p"),
+                d.get("position_from"), d.get("merged_from"), d.get("precision"), d.get("filter") if sv else "",
+                d.get("bins")]
+        for s in samples:
+            caller = d.get(f"{s}_sv")
+            line += [d.get(f"{s}_vaf") if short else "", d.get(f"{s}_gt"), d.get(f"{s}_ad"), d.get(f"{s}_dp"),
+                     caller if sv and caller != "-" else "", _csv_sv_support(d.get(f"{s}_svsup") or {}) if sv else "",
+                     d.get(f"{s}_cn_fc"), d.get(f"{s}_cn_l2"), d.get(f"{s}_cn_call")]
+        table.append([_csv_text(v) for v in line])
+    return table
+
+
+def write_mutation_csv(path: Path, rows: list[dict], samples: list[str]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as fh:
+        csv.writer(fh, lineterminator="\n").writerows(mutation_csv_table(rows, samples))
+
+
 def _has_cn_change(log2: float) -> bool:
     """Return True if log2 ratio indicates a CN change (CN_THRESHOLDS, the same values the page colours with)."""
     return log2 < CN_THRESHOLDS["loss"] or log2 > CN_THRESHOLDS["gain"]
@@ -675,6 +1063,10 @@ def load_cnv_sv_data(data_dir: Path) -> dict:
         csv_path = data_dir / csv_name
         if csv_path.exists():
             cn_downloads[key] = link
+    if "regions" in cn_downloads:
+        # every CNVKit segment of every sample, changed or not: written by the task that writes the regions and
+        # published next to the chromosome summary; it is not staged for this script, so it is linked unseen
+        cn_downloads["segments"] = "data/cn_matrices/cn_segments_call.csv"
 
     return {
         "cn_chr": cn_chr,
@@ -727,12 +1119,14 @@ def build_context(
     multiqc_report_path: str | None = None,
     pipeline_version: str | None = None,
     snv_csv: str | None = None,
+    mutations_csv: str | None = None,
     cohort_vcf_link: str | None = None,
     output_dir: Path | None = None,
     joint_vcf: Path | None = None,
     prepared_vcf: Path | None = None,
     pass_stats_files: list[Path] | None = None,
     contig_manifest: Path | None = None,
+    gff3: Path | None = None,
 ) -> dict:
     """Build the full template context dictionary."""
 
@@ -837,6 +1231,35 @@ def build_context(
     cnv_sv = {}
     if cnv_sv_data_dir and cnv_sv_data_dir.is_dir():
         cnv_sv = load_cnv_sv_data(cnv_sv_data_dir)
+    # The Samples table's CNVKit count is the number of changed regions the sample is called on: the rows of
+    # its CNVKit page (bin/cn_changed_regions.py --vcf-dir), by the same rule on its mean log2 over the region.
+    # Without the regions CSV it stays the record count of CNVKit's own VCF, from MultiQC.
+    if cnv_sv.get("cn_reg"):
+        for entry in summary_data:
+            l2s = [r.get(f"{entry['sample']}_log2") for r in cnv_sv["cn_reg"]["rows"]]
+            entry["cnvkit_events"] = sum(l2 is not None and (l2 > CN_THRESHOLDS["gain"] or l2 < CN_THRESHOLDS["loss"]) for l2 in l2s)
+
+    # --- The merged table: SV rows from the annotated cohort SV VCF next to the short-variant rows,
+    # in genomic order (contig order, then position), as breseq and ALEdb list mutations
+    # and the changed copy-number regions (class CNV)
+    sv_events, cn_events, cn_bin_bp = None, [], None
+    if cnv_sv_data_dir and cnv_sv_data_dir.is_dir():
+        genes = load_gff3_genes(gff3)
+        sv_events = load_sv_events(cnv_sv_data_dir / "sv_cohort_merged_union_pass.vcf.gz", cnv_sv.get("sv_pass"), genes)
+        cn_events = load_cn_region_events(cnv_sv.get("cn_reg"), cnv_sv_data_dir / "cn_cohort_full.csv", genes)
+        cn_bin_bp = cn_bin_size(cnv_sv_data_dir / "cn_cohort_full.csv")
+    if snv is not None and (sv_events or cn_events):
+        order = {c: i for i, c in enumerate(snv["contigs"])}
+        rank = {"Short variant": 0, "SV": 1, "CNV": 2}
+        snv["n_short"] = len(snv["rows"])
+        snv["n_sv"] = len(sv_events or [])
+        snv["n_cnv"] = len(cn_events)
+        snv["rows"] = sorted(snv["rows"] + (sv_events or []) + cn_events,
+                             key=lambda r: (order.get(r["chrom"], 10**6), r["pos"], rank.get(r["cls"], 3)))
+    if snv is not None and mutations_csv and output_dir is not None:
+        # every row of the Mutations table, in its order, as a file of the bundle
+        write_mutation_csv(output_dir / mutations_csv, snv["rows"], [s["sample"] for s in summary_data])
+        snv["mutations_csv_link"] = mutations_csv
 
     return {
         "title": "yAMP mutation report",
@@ -855,6 +1278,7 @@ def build_context(
         "cn_chr": cnv_sv.get("cn_chr"),
         "cn_reg": cnv_sv.get("cn_reg"),
         "contig_cn": cnv_sv.get("contig_cn"),
+        "cn_bin_bp": cn_bin_bp,
         "sv_pass": cnv_sv.get("sv_pass"),
         "sv_all": cnv_sv.get("sv_all"),
         "sv_downloads": cnv_sv.get("sv_downloads", {}),
@@ -970,12 +1394,15 @@ def template_context(ctx: dict, run: dict | None, outdir: str | None, report_dir
             downloads["snv_csv"] = snv["csv_link"]
         if snv.get("vcf_link"):
             downloads["snv_vcf"] = snv["vcf_link"]
+        if snv.get("mutations_csv_link"):
+            downloads["mut_csv"] = snv["mutations_csv_link"]
     if ctx.get("cohort_link"):
         downloads["cohort_igv"] = ctx["cohort_link"]
     sv_dl, cn_dl = ctx.get("sv_downloads") or {}, ctx.get("cn_downloads") or {}
     for key, src in (("sv_csv", sv_dl.get("pass_csv")), ("sv_vcf", sv_dl.get("pass_vcf")),
                      ("contig_cn_csv", cn_dl.get("contig")), ("cn_chr_csv", cn_dl.get("chr")),
-                     ("cn_reg_csv", cn_dl.get("regions")), ("cn_full_csv", cn_dl.get("matrix"))):
+                     ("cn_reg_csv", cn_dl.get("regions")), ("cn_full_csv", cn_dl.get("matrix")),
+                     ("cn_seg_csv", cn_dl.get("segments"))):
         if src:
             downloads[key] = src
 
@@ -1006,6 +1433,8 @@ def template_context(ctx: dict, run: dict | None, outdir: str | None, report_dir
         "igv_locus_template": IGV_LOCUS_TEMPLATE,
         "qc_thresholds": qc_thresholds,
         "cn_thresholds": CN_THRESHOLDS,
+        "cn_strong": CN_STRONG,
+        "cn_bin_bp": ctx.get("cn_bin_bp"),
         "counts": {
             "snv_called": snv["total"] if snv else None, "snv_pass": snv["pass"] if snv else None,
             "snv_listed": snv["listed"] if snv else None, "snv_coding": snv["candidate"] if snv else None,
@@ -1112,6 +1541,12 @@ def main():
              "the page's contig order. Absent on the pre-built route: every contig is then graded against 1.",
     )
     parser.add_argument(
+        "--gff3", type=Path, default=None,
+        help="The run's GFF3 (reference/<db>/ on the --genbank route, report_gff3 on the pre-built route): gene "
+             "coordinates for the merged table's SV rows (the brackets of a gene an event starts or ends inside, "
+             "the genes at a breakend's two ends). Without it SV rows keep SnpEff's genes and lose those two.",
+    )
+    parser.add_argument(
         "--outdir", type=str, default=None,
         help="Where the complete pipeline output lands (local path or az:// URL); printed in the header",
     )
@@ -1139,6 +1574,11 @@ def main():
              "the SNV/InDel section links it",
     )
     parser.add_argument(
+        "--mutations-csv", type=str, default=None,
+        help="Write every row of the Mutations table (short variants, SV, CNV) as CSV at this path RELATIVE to the index "
+             "(e.g. data/mutations_all.csv); Files and read-level views links it. Without it the page writes that CSV itself",
+    )
+    parser.add_argument(
         "--cohort-vcf-link", type=str, default="vcf/haplotypecaller/cohort_haplotypecaller_annotated.vcf.gz",
         help="Relative link from the index to the published cohort VCF (the bundle keeps this name whether or not an "
              "annotator ran; see vcf/README.md); empty string disables the VCF button",
@@ -1153,12 +1593,14 @@ def main():
         multiqc_report_path=args.multiqc_report_path,
         pipeline_version=args.pipeline_version,
         snv_csv=args.snv_csv,
+        mutations_csv=args.mutations_csv,
         cohort_vcf_link=args.cohort_vcf_link,
         output_dir=args.output.parent,
         joint_vcf=args.joint_vcf,
         prepared_vcf=args.prepared_vcf,
         pass_stats_files=args.pass_stats,
         contig_manifest=args.contig_manifest,
+        gff3=args.gff3,
     )
     context = template_context(context, run=load_run_info(args.run_info), outdir=args.outdir,
                                report_dir=args.report_dir, qc_thresholds=load_qc_thresholds(args.qc_thresholds))

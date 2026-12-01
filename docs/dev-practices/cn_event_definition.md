@@ -4,7 +4,8 @@ Research note for the P.3 mutation table (`PLAN_next_checklist.md` §P, *Hand-ov
 session*). Question: which rows should the table show for copy number, given that `bin/cn_cohort_matrix.py`
 merges 5 kb bins by position only, while CNVKit's own segmentation merges by position and level.
 Status: research complete; built 2026-11-18: `bin/cn_changed_regions.py` (benchmarked, §5.2) runs in `BUILD_CN_MATRIX`, and the report's *Changed regions* table and *Regions CSV* replace the windows. **Decided 2026-11-18 (§5): a copy-number event is a
-"changed region", option A+, with `.md.cns` alone (A0) as the benchmark.** Bin size kept at CNVKit's 5,000 bp
+"changed region", option A+, with `.md.cns` alone (A0) as the benchmark.** **Revised 2026-11-23 (§5.10): the
+rows are cut at every sample's ends, so they do not overlap, and a row can be `mixed`.** Bin size kept at CNVKit's 5,000 bp
 (user, 2026-11-20, §5.9).
 
 Evidence labels as in `testing_best_practices.md` §13: **source** (read in the code, file and line given),
@@ -514,6 +515,10 @@ whether or not its own segment was changed there.
 
 Pilot: 5 regions (3 evolved, 2 strain background); test set: 1 region, the truth CNV whole (§4.2).
 
+**The join over all samples was replaced on 2026-11-23 by a join per sample and a cut across samples (§5.10):
+pilot 6 regions, test set unchanged.** The rest of this section (the two files, the cut-off rule, the
+per-sample values) stands.
+
 ### 5.2 Benchmark: `.md.cns` alone (A0) is reported next to A+
 
 A0 (the same rule on `.md.cns` only) is kept as the benchmark. The research script prints both
@@ -527,7 +532,9 @@ runs `bin/cn_changed_regions.py` on an outdir and compares its rows with A+ and 
 A+ (chromosome, start, end, direction) and to A0. Test set: 1 row, equal to A+; A0 has the two chr I pieces
 instead (0-45,042 and 155,146-230,218), the one known difference. Per-sample log2 differs from the research
 script by at most 0.00007, rounding (the builder averages the `.md.cnr` bins, the research script the
-4-decimal `cn_cohort_full.csv`).
+4-decimal `cn_cohort_full.csv`). Both outputs were re-run on 2026-11-23 with the rule of §5.10 and now show
+the pilot's one difference from A+ and A0 (the XII row cut in two); the figures of this paragraph are those of
+2026-11-18.
 
 ### 5.3 Why both files (measured, `options_*` §3, `pilot_2026-09-09.txt` §A)
 
@@ -572,6 +579,9 @@ Measured with [`segment_provenance.py`](cn_event_definition/segment_provenance.p
   7 overlapping rows; on bins (§6) it cuts the truth into 13 or 14 pieces.
 
 ### 5.5 What the report shows
+
+Since 2026-11-25 the regions are the CNV rows of the *Mutations* table only (`merged_mutation_table.md`); the
+separate table described below was taken out of the page. The CSV is unchanged.
 
 - **"Changed regions"** replaces the *Changed windows* table. One row per region: chromosome, start, end,
   length, bins; per sample: fold change, log2, called direction (gain / loss / none), and the 50 % interval
@@ -772,3 +782,193 @@ sample a deletion leaves no reads at all, whatever its length. The SV table does
 (15 in the PASS matrix), none of them a deletion of the gene but junctions into the cassette, and the PASS
 matrix calls them in 15, 13, 6 and 0 of the 16 genes depending on the sample, although every sample carries
 all 16.
+
+### 5.10 Rows that do not overlap: a join per sample, then a cut across samples (user, 2026-11-23)
+
+**Why.** Under §5.1 the segments of all samples were joined by direction. Two things followed:
+
+- A gain in one sample and a loss in another over the same place gave two rows whose coordinates overlap, and
+  a sample's value on the other sample's row was its own event averaged over a span that is not its own
+  (*ad hoc*, the builder of 2026-11-18 on a hand-made case like `tests/fixtures/cn_regions/`, not in a
+  committed output: a loss of fold change 0.50 over 30 to 50 kb read 0.71 on the row of the other sample's
+  gain over 20 to 60 kb).
+- A row took the ends of the furthest-reaching segment of any sample. On the pilot the rDNA (XII:449,240 to
+  469,206, a segment of every sample) was joined with the 25 kb to its right, where only Carmaphycin-R9-2 has
+  a changed segment, and the row read fold change 5.5 to 7.2 (*measured*, the 2026-11-18 version of
+  `benchmark_pilot_2026-09-09.txt`).
+
+The user asked for rows whose coordinates do not overlap, so that a row is one place on the genome with one
+level per sample.
+
+**The rule, as built in `bin/cn_changed_regions.py`:**
+
+1. Changed segments per sample and file, as in §5.1 (unchanged).
+2. Per sample, join its changed segments of both files that overlap or touch and change in the same
+   direction: the sample's own changed stretches. This is what keeps the test set's chr I gain whole (CBS
+   cuts it in three, the germline file has one segment, §3.2).
+3. Over all samples, cut at every end of every stretch. A row is an interval between two consecutive cuts
+   that lies inside at least one stretch.
+4. `direction` is `gain` or `loss` from the stretches the row lies in, `mixed` when one sample's stretch is a
+   gain and another's a loss. `samples_called` counts the samples called in the row's direction (gain or
+   loss on a `mixed` row); a `mixed` row always differs between samples.
+5. Per-sample fold change, log2, call and interval as before (§5.5).
+
+**Measured** (`benchmark_regions.py`, outputs `benchmark_pilot_2026-09-09.txt` and
+`benchmark_test_contract_2026-11-16.txt`, re-run 2026-11-23):
+
+| | Rows before | Rows now | Difference |
+|---|---|---|---|
+| Pilot | 5 | 6 | the XII row is cut at 469,206: the rDNA (4 bins, fold change 27.95 / 32.86 / 30.78 / 52.90 for CBR110, Carmaphycin, Doxorubicin, NODRUG) and the 25 kb to its right (5 bins, 1.51 / 1.55 / 1.63 / 1.45). The two rows cover the old one end to end; the other four rows are unchanged |
+| Test set | 1 | 1 | none: the regions CSV has the md5 of 2026-11-18 (`be23fee0`) |
+
+Both XII rows are called a gain in all four samples, so neither differs between samples. The rDNA row now
+carries a 50 % interval for every sample, because each sample's `.md.cns` segment spans exactly the row.
+
+**Cut without the per-sample join (ad hoc, not in a committed output):** cutting the raw segments of both
+files breaks the test set's chr I gain into three rows (fold change 1.42 / 1.15 / 1.38), from the two files
+of the same sample disagreeing. Step 2 is there for that.
+
+**Tested** by `tests/build_cn_matrix.nf.test` on the hand-made files of `tests/fixtures/cn_regions/`: three
+rows that do not overlap with a `mixed` one in the middle, a sample's own segments joined, the interval only
+on an exact span, `.fai` order. Neither the test set nor the pilot has a `mixed` row or a loss row.
+
+**Open, not measured:**
+
+- **Slivers.** CNVKit's segment ends are good to about one bin (§5.9). When two samples carry the same event
+  with ends one bin apart, the cut gives a one-bin row at each end. The pilot has one place where several
+  samples have a segment (the rDNA), and there all four share both ends, so it says nothing about how often
+  this happens in a larger cohort. If it does, the options are a minimum row width or snapping ends that lie
+  within a bin of each other; neither is built.
+- **One event, several rows.** A sample's long event comes out as several rows wherever another sample's
+  event starts or ends inside it. Each row still carries that sample's level, and the rows touch.
+
+**Not changed:** the two segment files, the cut-off rule, the CSV's columns and name, the *All bins CSV*, the
+*Whole chromosomes* table. The per-sample stretches of step 2 are not published; whether they are the unit
+to register in a database is left to the registration work (user, 2026-11-23).
+
+### 5.11 Bins of 500 and 100 bp (measured 2026-11-25; decided 2026-11-26, see §5.12)
+
+**Why.** ALEdb's copy-number view is said to use 100 bp bins (the user, 2026-11-25; which caller ALEdb runs
+today was not checked, *assumed* to differ from CNVKit, the older ALE pipeline used CNVnator). The question:
+what do CNVKit and the report's region rule give at that size, and is there one fixed bin size that serves
+every experiment. The user prefers one fixed size over a size picked from depth.
+
+**Runs.** [`bin_size_test.sh`](cn_event_definition/bin_size_test.sh) on the 4-sample pilot outdir
+(`output_ottilie_pilot_2026-09-09`, CRAMs of trimmed reads, median coverage 43 to 163x) at 5,000, 1,000, 500 and
+100 bp, 27 min on the 4-vCPU dev VM; scored by [`score_bin_sizes.py`](cn_event_definition/score_bin_sizes.py).
+Outputs: `bin_sizes_pilot_2026-09-09_run_2026-11-25.txt` (rule A+, as the pipeline) and
+`..._run_2026-11-25_cns_only.txt` (rule A0). The 5,000 bp run is again byte-identical to the pipeline's 16
+CNVKit files. No pipeline run, no test-set run.
+
+**These numbers do not continue the table of §5.9.** The CNVKit files of the 1,000 and 5,000 bp runs are the
+same as on 2026-11-19 (same noise, same bins), but the regions are built by the builder of 2026-11-23, which cuts
+rows at every sample's ends (§5.10): 1,000 bp gave 38 regions and 16 differing rows then, 61 and 25 now. Compare
+sizes within one table only.
+
+| Pilot, 4 samples | 5,000 bp (now) | 1,000 bp | 500 bp | 100 bp |
+|---|---|---|---|---|
+| nuclear bins per sample | 2,414 | 12,039 | 23,800 | 111,020 |
+| regions, A+ | 6 | 61 | 118 | 774 |
+| known deletions found / clean, A+ (of 16, every sample) | 0 / 0 | 14 / 10 | 16 / 8 | 16 / 9 |
+| the same, A0 | 0 / 0 | 14 / 12 | 16 / 16 | 16 / 16 |
+| chr I gain in CBR110, A+ | 1 region, whole | 1 region, whole | 1 region, whole | 20 regions, 122 of 230 kb |
+| the same, A0 | 1 region, whole | 2 regions, 130 kb | 2 regions, 139 kb | 20 regions, 123 kb |
+| other regions shared / differ, A+ | 3 / 2 | 23 / 23 | 48 / 56 | 221 / 518 |
+| rows that differ between samples, A+ | 3 | 25 | 57 | 536 |
+| bin noise, evolved / parent | 0.115 to 0.146 / 0.051 | 0.184 to 0.249 / 0.097 | 0.199 to 0.284 / 0.117 | 0.176 to 0.297 / 0.151 |
+| Mito bins that pass the GC mask | 0 of 17 | 1 of 86 | 3 of 172 | 147 of 858 |
+| size of one sample's `.cnr` | 0.1 MB | | | 4.9 MB |
+
+("Clean", "other" and noise as in §5.9. One known real change differs between samples: the chr I gain.)
+
+- **100 bp does not work with CNVKit's segmentation and this rule** (*measured*): 774 regions, 536 of them
+  differing between four samples, and the one known gain broken into 20 pieces that cover half of the
+  chromosome. Two thirds of the differing regions are losses or mixed (339 of 518; 11 of 56 at 500 bp, none at 1,000). A caller built for
+  100 bp bins may do better; that says nothing about CNVKit at 100 bp.
+- **500 bp finds all 16 deletions**, cleanly in every sample under A0 (3.0 to 4.9 kb at fold change 0.00).
+  Under A+ 8 of them are swallowed by a long merged loss, the fault of `call --filter ci` described in §5.9.
+- **1,000 bp misses 2 of the 16** (NFT1, YOL075C: no loss region in any sample) and merges 2 to 4 more.
+- **The price is rows that differ between samples**: 3, 25, 57, 536. At 1,000 bp all 23 "other" differing
+  regions are gains; at 500 bp 45 of 56. That is the pattern §5.9 read as the evolved libraries' shared profile
+  (*inferred*, still not confirmed with a GC-corrected depth).
+- **A fold-change rule for short regions would remove most of them**
+  ([`strict_rule_probe.py`](cn_event_definition/strict_rule_probe.py), output
+  `strict_rule_probe_pilot_2026-09-09_run_2026-11-25.txt`; a count on the scored regions, not a rule that was
+  built or run): keeping an "other" region only when a called sample reaches fold change 0.5 or less, or 2.0 or
+  more, leaves 1 differing region of 23 at 1,000 bp (XII:11,001-13,002, a gain of 2.02 in CBR110) and 6 of 56 at
+  500 bp, while every known deletion reads 0.00 and stays. Applied to every region it would also drop the chr I
+  gain (1.27), so such a rule has to depend on the region's length: the present thresholds for long regions, a
+  strict one for short ones. Where "long" starts, and what it does on the test set, is not measured.
+- **Noise** grows little below 1,000 bp in the evolved libraries (0.18 to 0.25, then 0.20 to 0.28, then 0.18 to
+  0.30) and keeps growing in the parent (0.10, 0.12, 0.15).
+- **Mito**: 147 of 858 bins pass the GC mask at 100 bp; `cnvkit_gc_bin_mask.md` has the row.
+- **The report**: the bins CSV and the bin plot of a CNV row scale with the number of bins (5 times at 1,000 bp,
+  10 at 500, 46 at 100).
+
+**Limits.** One strain, four libraries, one sequencing run, 43 to 163x. A size chosen here is evidence for clonal
+samples at this depth, not for a population sample or a low-coverage one. The scorer needed one fix for the 100 bp
+run (a region in which a sample has no bin left printed an empty fold change).
+
+**Decision: open.** To be reviewed with the user; §5.9's decision (5,000 bp) stands until then. *(Decided on
+2026-11-26: §5.12.)*
+
+### 5.12 Decision: 500 bp bins, regions from `.md.cns`, a strong filter in the page (user, 2026-11-26)
+
+Reviewed with the user on the pilot rendered at 500 and at 100 bp. Decided:
+
+1. **One bin size for every experiment: 500 bp** (`cnvkit_bin_size`, hidden; no size picked from depth). 100 bp was
+   the alternative asked about (ALEdb's view): it finds the same 16 deletions and nothing known beyond them, and
+   gives 774 regions, the chr I gain in 20 pieces, 147 Mito bins through the GC mask, and a page of 4.5 MB for
+   1.6 MB (§5.11; page sizes from the two preview renders, *ad hoc*).
+2. **Regions from `.md.cns` only** (rule A0 of §5.9). At 500 bp the `--filter ci` file swallows 8 of the 16
+   deletions into long losses (§5.11); with `.md.cns` alone all 16 are clean in every sample, and the regions cover
+   6 % of the genome where both files gave 31 % (pilot, the builder run on the 500 bp CNVKit files of §5.11 with one
+   and with two files; *ad hoc*, no committed script). At 5,000 bp the two rules give the same 6 rows on the pilot.
+3. **Whole chromosomes are read from TIDDIT's table**, not from the regions. With `.md.cns` alone the chr I gain of
+   CBR110-15-R3a is two regions (63 and 76 kb of 230; CBS cuts the weak gain around a low-reading middle), where the
+   two-file rule gave one row for the contig. TIDDIT's number is a ratio of medians over 50 bp bins (contig over
+   genome, times the sample's ploidy; `tiddit_coverage_analysis.determine_ploidy`, read in 3.6.1): 1.28 for chr I
+   there, no correction and no test behind it, and because it is a median it does not move for a change over less
+   than half of a contig.
+4. **The cut-off rule stays** (-0.4 / +0.3 log2, fold change 0.76 / 1.23) for the regions and the CSVs. Looser
+   cut-offs were counted on the same files: 0.81 / 1.15 gives 133 regions over 44 % of the genome, 0.93 / 1.07 gives
+   141 over 73 % (two-file rule; *ad hoc*). Bins and segments are published without any rule for whoever needs
+   weaker signals.
+5. **The page opens on the strong changes**: a CNV row is listed when a sample called on it reaches fold change 0.5
+   or less, or 2.0 or more; a filter of the page, switched off by one click, with both values editable (never looser
+   than the cut-off rule). Nothing is filtered in the files. Pilot: 35 of the 110 regions, 7 of the 57 that differ
+   between samples.
+6. **A contig with bins over less than half of its length gives no region**: at 500 bp three Mito bins pass CNVKit's
+   GC mask and would be a "gain" of 7 to 19 in every sample (`cnvkit_gc_bin_mask.md`).
+
+**What the strong rows of the pilot are** (the 35, read from the region list; *inferred* from the loci, no
+read-level check): the 16 deletions plus two more losses at 0.00 in every sample, the rDNA array (XII:451-469 kb,
+32 to 61), CUP1 (VIII:212-216 kb, 4.5 to 7.2), subtelomeric and Ty stretches near 2, and among the 7 that differ
+one loss at 0.00 in Doxorubicin16-R2b only (III:308-317 kb, 8 kb at the right end of the chromosome).
+
+**Ploidy.** Fold change is depth against the sample's own baseline, so one copy more or less reads 0 / 2.0 in a
+haploid, 0.5 / 1.5 in a diploid, 0.67 / 1.33 in a triploid and 0.75 / 1.25 in a tetraploid: the cut-off rule keeps
+a one-copy change up to triploid and sits on it at tetraploid, and the page's default strong values are a
+haploid's. The pilot and the test set are haploid; nothing here was measured on another ploidy. For a diploid the
+reader sets the two values (about 0.6 and 1.4); from tetraploid up, and for a population sample, the bins and
+segments files are the place to look for now. Strains up to tetraploid are fairly common; a pentaploid is rare and
+usually unstable (the user, 2026-11-26).
+
+**The SV callers do not cover what smaller bins would** (asked on 2026-11-26): none of the 16 deletions is a PASS
+`DEL` of its gene in the pilot's SV table (§5.9 and `sv_at_known_deletions.py`; recounted on the current table:
+10 have a breakend at one edge only, 1 lies in a 33 kb `DEL` of one sample, 5 have no row). Deletions of up to about
+300 bp are the SV callers' range (26 of the 32 PASS `DEL` rows are 75 to 309 bp).
+
+**The per-sample CNVKit page follows the same rule** (same day, after the user asked whether the bin size touches
+it). Its rows came from CNVKit's VCF export, that is from `.md.germline.call.cns` and CNVKit's integer copy number
+(cut-offs near fold change 0.84 and 1.15): at 500 bp 48, 43, 27 and 30 non-neutral calls in the four pilot samples
+over 35, 30, 33 and 22 % of the genome, 7 to 9 of them longer than 100 kb, for 5, 2, 0 and 1 at 5,000 bp (counted
+on the CNVKit files of §5.11, *ad hoc*). `.md.call.cns` is no better (up to 55 % of the genome). The page now lists
+the regions the sample is called on (`cn_regions_vcf/<sample>.cn_regions.vcf` from the region builder: 102, 88, 73
+and 51 rows), and the Samples table counts the same. CNVKit's VCF is published as before and is not the report's
+call set.
+
+**Limits.** One strain, four haploid clonal libraries, 43 to 163x. The test set (about 30x and 60x, five contigs)
+gives 29 regions for 1; it says the code runs, not how 500 bp behaves at low depth, and no low-coverage library was
+tried. Not built: a rule that depends on the length of a region, strong values derived from the samplesheet's
+ploidy.

@@ -1,0 +1,10 @@
+== extract rows
+Check	status	detail
+GenBank contig identifiers	OK	S288C_R64_ensembl_chrnames.gb: 17 record(s), contig names are the LOCUS names (I, II, III, IV, V, VI…); no versioned accession on 17 of 17 (VERSION missing or equal to LOCUS: I, II, III, IV, V, VI, VII, VIII…), as usual for a lab-made file; a database registration matches these contigs by sequence md5 (contig_manifest.csv)
+GenBank genetic code	OK	S288C_R64_ensembl_chrnames.gb: Mito=3 (Yeast_Mitochondrial); 16 contig(s) standard (16 by the INSDC default, no /transl_table)
+== build rows
+Check	status	detail
+snpEff build: protein check	OK	6021 CDS translate to the file's /translation, 6 without one (Errors: 0): gene models and genetic code verified for S288C_R64_ensembl_chrnames
+snpEff build: contig names	OK	17 contig name(s) in the cache, equal to the expected list
+== build_run.log
+gates exit 0

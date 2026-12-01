@@ -4,6 +4,8 @@
 {%- set has_snv = snv_rows is defined and snv_rows is not none -%}
 {%- set has_sv = sv_rows is defined and sv_rows is not none -%}
 {%- set has_cn = (contig_cn_rows or cn_chr_rows or cn_reg_rows) -%}
+{%- macro bp(n) -%}{%- if n >= 1000 -%}{{ '%g' | format(n / 1000) }} kb{%- else -%}{{ n }} bp{%- endif -%}{%- endmacro -%}
+{%- set cn_bin = cn_bin_bp or 500 -%}
 {#- SNV section flags and counts. Each falls back to a value derived from the rows, so a context without them still renders;
     the renderer should pass them: snv_rows holds every PASS row (no cap since 2026-11-10), so the row count stands in for
     snv_all but not for snv_listed, the differing rows of a cohort. -#}
@@ -72,9 +74,15 @@ h3{margin:28px 0 8px;font-size:14px;font-weight:600} h3 .sub{font-weight:400;col
 #win-chr.seg{flex-wrap:wrap}
 .btn{white-space:nowrap;font:13px var(--sans);border:1px solid var(--ink);background:transparent;color:var(--ink);padding:4px 12px;cursor:pointer}
 .btn[aria-pressed="true"]{background:var(--ink);color:var(--paper)}
+.btn-quiet{border-color:var(--rule);color:var(--ink-2)} .btn[hidden]{display:none}
+.row-count{font-size:13px;color:var(--ink-2);margin:0 4px 0 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cn-strong{align-items:center} .cn-strong label{font:12px var(--sans);color:var(--muted);white-space:nowrap} .cn-strong input{width:58px;font:12px var(--mono);padding:3px 4px;border:1px solid var(--rule);background:transparent;color:var(--ink)}
+.mut-status{display:flex;align-items:center;gap:6px;min-height:28px;margin:-2px 0 8px} .mut-status .row-count{margin-left:0}
+.views{border-collapse:collapse;font-size:13px} .views th,.views td{text-align:left;padding:6px 22px 6px 0;border-bottom:1px solid var(--rule);vertical-align:baseline}
+.views thead th{font-weight:600;border-bottom:1px solid var(--ink);white-space:nowrap} .views td{line-height:1.7;white-space:nowrap} .views td:last-child{white-space:normal} .views tbody th{font-weight:400;white-space:nowrap} .views tr.all th{font-weight:600}
+.views td a{margin-right:12px;white-space:nowrap} .views .none{color:var(--faint)}
 a.btn{display:inline-block;text-decoration:none}
 a.btn:hover{background:var(--hover);text-decoration:none}
-.btn.chip{font:12px var(--mono);padding:3px 8px}
 .dl-row{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;align-items:baseline}
 .dl-hint{flex-basis:100%;font-size:12px;color:var(--warn)}
 .hint{color:var(--muted);font-size:12px}
@@ -107,25 +115,29 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .impact{font-size:12px;letter-spacing:.03em}
 .impact-HIGH{color:var(--fail);font-weight:600} .impact-MODERATE{font-weight:600} .impact-LOW,.impact-MODIFIER{color:var(--muted)}
 .caret{color:var(--muted);font-size:10px}
+.cls{font-size:12px;font-weight:600;letter-spacing:.02em} .cls-sv{color:var(--link)} .cls-cnv{color:var(--gain-fg)}
+.loc2{white-space:nowrap;line-height:1.25}
+.cn-fc{display:inline-block;min-width:48px;padding:1px 6px;font-family:var(--mono);font-size:12px;text-align:center} .cn-fc-none{color:var(--faint)}
+.cn-plot{display:block;background:var(--paper)} .cn-plot .span{fill:var(--rule-soft)} .cn-plot .zero{stroke:var(--muted);stroke-width:.6} .cn-plot .edge{stroke:var(--ink);stroke-width:2} .cn-plot .thr{stroke:var(--faint);stroke-width:.6;stroke-dasharray:2 2}
+.cn-plot rect.out{fill:var(--faint)} .cn-plot rect.in{fill:var(--muted)} .cn-plot rect.cn-gain{fill:var(--gain-fg)} .cn-plot rect.cn-amp{fill:var(--amp-bg)} .cn-plot rect.cn-loss{fill:var(--loss-fg)} .cn-plot rect.cn-deep{fill:var(--deep-bg)}
+.sv-call{font-size:12px;font-family:var(--sans)}
+.snv-detail .genes{font-size:12.5px;color:var(--ink-2);max-width:900px;line-height:1.5} .snv-detail .muted{color:var(--muted)}
 .cn{display:block;text-align:center;padding:2px 0;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
 .cn-loss{background:var(--loss-bg);color:var(--loss-fg);font-weight:600}
 .cn-deep{background:var(--deep-bg);color:#fff;font-weight:600}
 .cn-gain{background:var(--gain-bg);color:var(--gain-fg);font-weight:600}
 .cn-amp{background:var(--amp-bg);color:#fff;font-weight:600}
 .cn-na{color:var(--na)}
-.strip{display:flex;gap:2px;height:20px;width:100%}
-.strip>span{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
-.strip>span.cn-loss{color:var(--loss-fg)} .strip>span.cn-gain{color:var(--gain-fg)} .strip>span.cn-deep,.strip>span.cn-amp{color:#fff}
-.strip.compact{height:14px} .strip.compact>span.cn-none{background:var(--rule-soft)}
-.strip-head{display:flex;gap:2px;width:100%}
-.strip-head>span{flex:1 1 0;min-width:0;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* SNV row detail */
 .tabulator-row.row-open,.tabulator-row.row-open .tabulator-cell{background:var(--open)}
 .snv-detail{padding:4px 12px 14px 38px;display:flex;flex-direction:column;gap:8px;white-space:normal;cursor:auto;user-select:text}
+#snv-table .snv-detail{position:sticky;left:0;width:var(--mut-w,100%);box-sizing:border-box}
 .snv-detail .meta{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:var(--ink-2)}
-.snv-detail .tbl{max-width:720px;max-height:260px;overflow:auto}
-.snv-detail table{border-collapse:collapse;width:100%;font:12.5px var(--mono);font-variant-numeric:tabular-nums}
+.snv-detail .tbl{max-width:min(100%,1100px);max-height:300px;overflow:auto}
+.snv-detail td,.snv-detail th{white-space:nowrap}
+.snv-detail .foot{font-size:11.5px;color:var(--muted)}
+.snv-detail table{border-collapse:collapse;width:auto;font:12.5px var(--mono);font-variant-numeric:tabular-nums}
 .snv-detail th{font:600 11.5px var(--sans);color:var(--muted);text-align:left;padding:0 14px 4px 0;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--open)}
 .snv-detail td{padding:3px 14px 3px 0;border-bottom:1px solid var(--rule-soft)}
 .snv-detail .r{text-align:right} .snv-detail td.s{font-family:var(--sans);font-weight:500}
@@ -146,13 +158,16 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .tabulator .tabulator-row .tabulator-cell{border-right:0;padding:7px 10px}
 .tabulator .tabulator-row .tabulator-cell.tabulator-frozen{background:inherit}
 .tabulator .tabulator-row .tabulator-frozen.tabulator-frozen-left{border-right:1px solid var(--rule)}
+@media (max-width:899px){
+  #snv-table .tabulator-frozen{position:relative!important;left:auto!important}
+  #snv-table .tabulator-frozen.tabulator-frozen-left{border-right:0}
+}
 .tabulator .tabulator-cell.mono{font-family:var(--mono);font-size:12.5px}
 .tabulator .tabulator-cell.cn-col{padding:2px 1.5px}
-.tabulator .tabulator-cell.strip-col{padding:4px 10px}
 .tabulator .tabulator-placeholder .tabulator-placeholder-contents{color:var(--muted);font-weight:400;font-size:13px}
 @media (hover:hover) and (pointer:fine){
   .tabulator .tabulator-row.tabulator-selectable:hover,.tabulator .tabulator-row:hover{background:var(--hover);cursor:default}
-  #snv-table .tabulator-row{cursor:pointer}
+  #snv-table .tabulator-row{cursor:pointer} #snv-table .loc-copy{user-select:none}
 }
 .tabulator-tooltip{font:12px var(--mono);background:#fff;color:var(--ink);border:1px solid var(--ink);border-radius:0;box-shadow:none;padding:4px 8px}
 
@@ -177,10 +192,9 @@ html.present .page{max-width:1600px;padding:40px 48px 80px}
 html.present h1{font-size:36px} html.present h2{font-size:24px} html.present h3{font-size:17px}
 html.present .runline,html.present .callers{font-size:15px} html.present .prov{font-size:13px}
 html.present nav.jump{position:static;font-size:15px}
-html.present .dl-row,html.present .copy-btn,html.present .dl-hint,html.present .present-link{display:none}
+html.present .views tr.files,html.present .dl-row,html.present .copy-btn,html.present .dl-hint,html.present .present-link{display:none}
 html.present .btn{font-size:15px;padding:5px 14px} html.present a.btn{display:inline-block;text-decoration:none}
 a.btn:hover{background:var(--hover);text-decoration:none}
-.btn.chip{font-size:14px}
 html.present .legend,html.present .hint{font-size:14px}
 html.present .sum-n{font-size:20px}
 html.present .tabulator{font-size:15px}
@@ -188,8 +202,7 @@ html.present .tabulator .tabulator-header .tabulator-col .tabulator-col-title{fo
 html.present .th-sub{font-size:13px}
 html.present .tabulator .tabulator-cell.mono,html.present .vaf-cell,html.present .snv-detail table{font-size:14.5px}
 html.present .dp{font-size:13px}
-html.present .cn,html.present .strip>span{font-size:13.5px}
-html.present .strip{height:26px} html.present .strip.compact{height:18px}
+html.present .cn{font-size:13.5px}
 .present-badge{position:fixed;right:16px;bottom:16px;z-index:30;font:13px var(--sans);background:var(--ink);color:var(--paper);padding:6px 12px;opacity:0;transition:opacity .4s;pointer-events:none}
 .present-badge.on{opacity:1}
 
@@ -232,10 +245,9 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
 
 <nav class="jump" aria-label="Sections">
   <a href="#summary">Summary</a><a href="#samples">Samples</a>
-  {%- if has_snv %}<a href="#snv">SNV / InDel</a>{% endif %}
-  {%- if has_sv %}<a href="#sv">SV</a>{% endif %}
-  {%- if has_cn %}<a href="#cn">Copy number</a>{% endif %}
-  <a href="#methods">Methods</a>
+  {%- if has_snv %}<a href="#snv">Mutations</a>{% endif %}
+  {%- if contig_cn_rows or cn_chr_rows %}<a href="#cn">Chromosomes</a>{% endif %}
+  <a href="#views">Files and views</a><a href="#methods">Methods</a>
   {%- if multiqc_href %}<a href="{{ multiqc_href }}" target="_blank">MultiQC ↗</a>{% endif %}
   <a href="?present" class="present-link" title="Larger type, full-height tables, no downloads. Press P to toggle.">Present ⤢</a>
 </nav>
@@ -262,77 +274,63 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
 {%- if has_snv %}
 {%- set ns.n = ns.n + 1 %}
 <section id="snv">
-  <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>SNV / InDel events</h2><span class="h2-sub">HaplotypeCaller joint call</span></div>
-  <p class="lede">
-    {%- if snv_single %}One sample in this run: every PASS site it carries{% if snv_ann %}, <span data-fill="snv-coding"></span> of them protein-changing{% endif %}.
-    {%- else %}<strong>{{ snv_all }}</strong> PASS sites in the cohort, the strain background every sample shares against the reference included. <strong data-fill="snv-differ"></strong> differ between samples{% if snv_ann %}. <span data-fill="snv-coding"></span> of the PASS sites change a protein, shared or not{% endif %}.
-    {%- if not snv_ann %} No SnpEff annotation in this run, so no gene columns.{% endif %}
-    {%- endif %}
-  </p>
+  <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Mutations</h2><span class="h2-sub">short variants: HaplotypeCaller joint call · SV: Manta + TIDDIT, merged with SVDB · CNV: CNVKit segments</span></div>
+  <p class="lede" id="mut-lede"></p>
   <div class="toolbar">
-    <div class="seg">
-      {%- if snv_single %}
+    <div class="seg" style="align-items:center">
+      {%- if snv_ann and not snv_single %}
+      <button class="btn" id="mut-genehit" aria-pressed="false" title="Genes changed in different ways in different samples, counting every kind of row: a short variant under the gene of its Gene cell (an upstream variant counts for the gene it is next to), an SV or a CNV row under every gene it covers. Rows every sample carries are left out. A gene is kept when it has two or more such rows carried by different sets of samples. A large SV or region counts for every gene under it, so one event can bring in many genes. With Strong copy-number changes only switched on, only the strong CNV rows count. Each sample is taken as its own lineage">Gene hit in 2+ samples</button>
+      <button class="btn" id="mut-genehit-short" aria-pressed="false" title="The same, counting short variants only: a gene is kept when it has two or more short variants carried by different sets of samples, and only short-variant rows are listed">Gene hit in 2+ samples, short variants only</button>
+      {%- endif %}
+      {%- if not snv_single %}
+      <button class="btn" id="mut-shared" aria-pressed="false" title="Found in two or more samples">Shared by 2+ samples</button>
+      {%- endif %}
       {%- if snv_ann %}
-      <button class="btn snv-view" data-view="pass" aria-pressed="true">All PASS sites · <span data-fill="snv-differ"></span></button>
-      <button class="btn snv-view" data-view="coding" aria-pressed="false" title="HIGH or MODERATE impact">Protein-changing · <span data-fill="snv-coding"></span></button>
+      <button class="btn" id="mut-coding" aria-pressed="false" title="Change a protein (HIGH or MODERATE impact), or change the copy number of a gene (a CNV row over at least one gene)">Changes a protein or gene copy number</button>
       {%- endif %}
-      {%- else %}
-      <button class="btn snv-view" data-view="pass" aria-pressed="true" title="Every PASS site, the strain background shared by all samples included">All PASS sites · {{ snv_all }}</button>
-      <button class="btn snv-view" data-view="differ" aria-pressed="false" title="At least one sample carries the variant and at least one is called reference">Differ between samples · <span data-fill="snv-differ"></span></button>
-      {%- if snv_ann %}
-      <button class="btn snv-view" data-view="coding" aria-pressed="false" title="Change a protein (HIGH or MODERATE impact), whether shared by every sample or not">Protein-changing · <span data-fill="snv-coding"></span></button>
-      {%- endif %}
-      {%- endif %}
-      <a class="btn" href="{{ downloads.cohort_igv | default('cohort_report.html') }}" target="_blank"{% if snv_ann or not snv_single %} style="margin-left:8px"{% endif %} title="Read pileups for every sample at every site">IGV, all samples ↗</a>
     </div>
+    {%- if cn_reg_rows %}
+    <div class="seg cn-strong">
+      <button class="btn" id="mut-strong" aria-pressed="true" title="Hide a CNV row unless a sample called on it reaches one of the two fold changes beside this button. Short-variant and SV rows are not touched. Whole chromosomes: see Chromosome copy number">Strong copy-number changes only</button>
+      <label title="A loss is strong at this fold change or below. The loosest value is the cut-off of a changed region">loss ≤ <input type="number" id="mut-strong-lo" value="{{ cn_strong.loss }}" min="0" max="{{ '%.2f' | format(2 ** cn_thresholds.loss) }}" step="0.05"></label>
+      <label title="A gain is strong at this fold change or above. The loosest value is the cut-off of a changed region">gain ≥ <input type="number" id="mut-strong-hi" value="{{ cn_strong.gain }}" min="{{ '%.2f' | format(2 ** cn_thresholds.gain) }}" step="0.05"></label>
+    </div>
+    {%- endif %}
     <div class="dl-row">
-      <a href="{{ downloads.snv_csv | default('data/snv_indel_sites.csv') }}" download>↓ CSV, all sites</a>
-      <a href="{{ downloads.snv_vcf | default('vcf/haplotypecaller/cohort_haplotypecaller_annotated.vcf.gz') }}" download>↓ VCF, all sites</a>
-      <a href="#" id="snv-csv" title="The rows listed right now, after the toggle and any column filter, in the current sort">↓ CSV, rows shown</a>
+      <a href="#" id="snv-csv" title="The rows listed right now, after the buttons and any column filter, in the current sort. Every other file: Files and read-level views, below">↓ CSV of this table</a>
     </div>
+  </div>
+  <div class="mut-status">
+    <span class="row-count" id="mut-count" title="Rows listed after the buttons and the filters under the column names"></span>
+    <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons, Strong copy-number changes only included, and empty every column filter; the sort stays">Clear filters</button>
   </div>
   <div id="snv-table"></div>
   <p class="legend">
-    <span class="k"><span class="vaf vaf-high mono" style="min-width:0">100%</span>fixed</span>
+    <span class="k"><span class="vaf vaf-high mono" style="min-width:0">100%</span>short variant, fixed</span>
     <span class="k"><span class="vaf vaf-mid mono" style="min-width:0">45%</span>sub-population or noise</span>
     <span class="k"><span class="mono g1">3×</span>depth below {{ qc_thresholds.min_dp }}× in that sample</span>
+    <span class="k"><span class="sv-call"><b>Manta + TIDDIT</b></span>SV, the caller(s) that found it in that sample</span>
+    <span class="k"><span class="cn-fc cn-gain">1.28</span><span class="cn-fc cn-fc-none">1.02</span>CNV, fold change over the region: coloured where that sample is called, grey where it is not</span>
+    <span class="k"><span class="mono">[ADH1]</span>SV starts or ends inside this gene (reported breakpoint)</span>
     <span class="k"><span class="multi-mark">‡</span>multi-allelic site, one row per allele</span>
     <span class="k"><span class="vaf-none">no reads</span>no informative reads there; neither carrier nor reference</span>
-    <span>Hover a cell for GT and AD; click a row for every sample</span>
+    <span>Filter under a sample's name: <em>found</em>, <em>not found</em> or <em>no reads</em>; the filters of several samples combine.</span>
+    {%- if cn_reg_rows %}<span>The table opens on the strong copy-number changes: fold change ≤ {{ cn_strong.loss }} or ≥ {{ cn_strong.gain }} in a sample called on the row. Switch <em>Strong copy-number changes only</em> off for every changed region, or change the two values (a one-copy change is weaker the higher the ploidy, see Methods).</span>{% endif %}
+    <span>A CNV row needs a change of about {{ bp(3 * cn_bin) }} or more ({{ bp(cn_bin) }} bins); the mitochondrial contig is never a CNV row, see <em>Chromosome copy number</em>.</span>
+    <span>A row found in every sample is usually the strain background against the reference, not a mutation.</span>
+    <span>Hover a cell for detail; click a row for every sample. Up- and downstream: within 5 kb of a gene (SnpEff's window); intergenic: no gene that close</span>
   </p>
 </section>
 {%- endif %}
 
-{%- if has_sv %}
-{%- set ns.n = ns.n + 1 %}
-<section id="sv">
-  <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Structural variants</h2><span class="h2-sub">Manta + TIDDIT, merged with SVDB</span></div>
-  <p class="lede"><strong>{{ sv_rows | length }}</strong> PASS events, <span data-fill="sv-both"></span> supported by both callers, <span data-fill="sv-differ"></span> differ between samples. An overview, not a final call set: verify loci against <code>vcf/manta/</code> and <code>vcf/tiddit/</code>.</p>
-  <div class="toolbar">
-    <div class="seg">
-      <button class="btn sv-view" data-view="all" aria-pressed="true">All · {{ sv_rows | length }}</button>
-      <button class="btn sv-view" data-view="diff" aria-pressed="false">Differ between samples · <span data-fill="sv-differ"></span></button>
-    </div>
-    <div class="dl-row">
-      <a href="{{ downloads.sv_csv | default('data/sv_cohort_matrix_union_pass.csv') }}" download>↓ CSV</a>
-      <a href="{{ downloads.sv_vcf | default('data/sv_cohort_merged_union_pass.vcf.gz') }}" download>↓ VCF</a>
-    </div>
-  </div>
-  <div id="sv-table"></div>
-</section>
-{%- endif %}
-
-{%- if has_cn %}
+{%- if contig_cn_rows or cn_chr_rows %}
 {%- set ns.n = ns.n + 1 %}
 <section id="cn">
-  <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Copy number</h2><span class="h2-sub">read depth relative to each sample's genome-wide median</span></div>
+  <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Chromosome copy number</h2><span class="h2-sub">read depth relative to each sample's genome-wide median</span></div>
   <p class="lede"><strong id="cn-changed-n"></strong> <span id="cn-summary"></span></p>
   <div class="toolbar">
     <div class="group">
-      <div class="seg">
-        {%- if contig_cn_rows %}<button class="btn cn-src" data-src="tiddit">TIDDIT · whole contig</button>{% endif %}
-        {%- if cn_chr_rows %}<button class="btn cn-src" data-src="cnvkit">CNVKit · segments</button>{% endif %}
-      </div>
+      {#- one source: TIDDIT's whole-contig table; CNVKit's chromosome value only in a run without it (see Methods) #}
       <div class="seg">
         <button class="btn cn-metric" data-metric="fold" aria-pressed="true">Fold change</button>
         <button class="btn cn-metric" data-metric="log2" aria-pressed="false">log2 ratio</button>
@@ -341,13 +339,12 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     </div>
     <div class="dl-row">
       {%- if contig_cn_rows %}<a href="{{ downloads.contig_cn_csv | default('data/contig_copy_number.csv') }}" download>↓ TIDDIT CSV</a>{% endif %}
-      {%- if cn_chr_rows %}<a href="{{ downloads.cn_chr_csv | default('data/cn_matrices/cn_chr_summary_germline.csv') }}" download>↓ CNVKit CSV</a>{% endif %}
-      {%- if cn_reg_rows %}<a href="{{ downloads.cn_reg_csv | default('data/cn_changed_regions.csv') }}" download title="One row per changed region, every sample's fold change, log2, call and interval">↓ Regions CSV</a>
-      <a href="{{ downloads.cn_full_csv | default('data/cn_cohort_full.csv') }}" download title="Every CNVKit bin for every sample">↓ All bins CSV</a>{% endif %}
+      {%- if cn_chr_rows and not contig_cn_rows %}<a href="{{ downloads.cn_chr_csv | default('data/cn_matrices/cn_chr_summary_germline.csv') }}" download>↓ CNVKit CSV</a>{% endif %}
+      {%- if cn_reg_rows %}<a href="{{ downloads.cn_full_csv | default('data/cn_cohort_full.csv') }}" download title="Every CNVKit bin for every sample">↓ All bins CSV</a>{% endif %}
     </div>
   </div>
 
-  <h3 id="cn-chr">Whole chromosomes <span class="sub" id="cn-chr-sub"></span></h3>
+  <p class="note" id="cn-chr" style="margin:14px 0 8px"><span id="cn-chr-sub"></span></p>
   <div id="cn-chr-table"></div>
   <p class="legend">
     <span class="k"><span class="sw" style="background:var(--loss-bg)"></span>loss, fold change &lt; {{ '%.2f' | format(2 ** cn_thresholds.loss) }}</span>
@@ -356,17 +353,27 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     {% if multi_copy_contigs %}<span>{{ multi_copy_contigs | join(', ') }}: multi-copy (reference manifest), coloured against the cohort median, not 1</span>{% elif has_contig_manifest %}<span>every contig is coloured against 1 (the GenBank reference marks no contig as an organelle or a plasmid)</span>{% else %}<span>every contig, the mitochondrion included, is coloured against 1 (a FASTA reference has no contig manifest)</span>{% endif %}
   </p>
 
-  {%- if cn_reg_rows %}
-  <h3 id="cn-win" style="margin-top:32px">Changed regions <span class="sub" id="cn-win-sub"></span></h3>
-  <div class="group" style="margin-bottom:10px;font-size:13px">
-    <div class="seg" id="win-chr"></div>
-    <button class="btn" id="win-differ" aria-pressed="false" title="At least one sample is called changed in the region's direction and at least one is not">Differ between samples</button>
-    <span class="hint">A region changed in every sample is usually the strain background against the reference, not a mutation.</span>
-  </div>
-  <div id="cn-win-table"></div>
-  {%- endif %}
 </section>
 {%- endif %}
+
+{%- set ns.n = ns.n + 1 %}
+<section id="views">
+  <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Files and read-level views</h2><span class="h2-sub">the tables and VCFs behind this page · the reads behind a call, per caller</span></div>
+  <p class="note">Every file holds all samples. A view is named by its caller and by the viewer it opens in: an IGV page lists that caller's calls and shows the reads at the one you click. The overview does this for every sample side by side. A row of the Mutations table links the same views at its own position: click the row.</p>
+  <div style="overflow-x:auto"><table class="views">
+    <thead><tr><th></th>{% if has_snv %}<th id="views-mut-col">Mutations table</th>{% endif %}<th>Short variants</th><th>SV</th><th>CNV</th></tr></thead>
+    <tbody id="views-body">
+      <tr class="all files"><th>All samples, files</th>
+        {%- if has_snv %}<td class="dl">{% if downloads.mut_csv %}<a href="{{ downloads.mut_csv }}" download title="Every row of the Mutations table, whatever is filtered there: short variants, SV and CNV, one set of columns per sample">↓ CSV</a>{% else %}<a href="#" id="mut-csv-all" title="Every row of the Mutations table, whatever is filtered there; written by this page, not a file of the output folder">↓ CSV</a>{% endif %}</td>{% endif %}
+        <td class="dl">{% if has_snv %}<a href="{{ downloads.snv_csv | default('data/snv_indel_sites.csv') }}" download title="Every called site with its FILTER, one set of columns per sample">↓ CSV</a> <a href="{{ downloads.snv_vcf | default('vcf/haplotypecaller/cohort_haplotypecaller_annotated.vcf.gz') }}" download title="The joint call with SnpEff annotation, every FILTER status">↓ VCF</a>{% endif %}</td>
+        <td class="dl">{% if has_sv %}<a href="{{ downloads.sv_csv | default('data/sv_cohort_matrix_union_pass.csv') }}" download title="One row per PASS SV, the caller(s) per sample">↓ CSV</a> <a href="{{ downloads.sv_vcf | default('data/sv_cohort_merged_union_pass.vcf.gz') }}" download title="The merged PASS record per SV">↓ VCF</a>{% endif %}</td>
+        <td class="dl">{% if has_cn %}{% if downloads.cn_reg_csv %}<a href="{{ downloads.cn_reg_csv }}" download title="One row per changed region, every sample's fold change, log2, call and interval">↓ Regions CSV</a> {% endif %}{% if downloads.cn_full_csv %}<a href="{{ downloads.cn_full_csv }}" download title="Every CNVKit bin for every sample">↓ All bins CSV</a> {% endif %}{% if downloads.cn_seg_csv %}<a href="{{ downloads.cn_seg_csv }}" download title="Every CNVKit segment of every sample, changed or not, with its log2, fold change and bin count: what the changed regions are cut from">↓ Segments CSV</a> {% endif %}{% if downloads.cn_chr_csv and not downloads.contig_cn_csv %}<a href="{{ downloads.cn_chr_csv }}" download title="Whole chromosomes from CNVKit, one value per contig and sample: an average over its segments, which a deleted gene pulls down">↓ Chromosomes CSV (CNVKit)</a> {% endif %}{% if downloads.contig_cn_csv %}<a href="{{ downloads.contig_cn_csv }}" download title="Whole contigs from TIDDIT's coverage, the mitochondrial contig included">↓ Chromosomes CSV (TIDDIT)</a>{% endif %}{% endif %}</td></tr>
+      <tr class="all"><th>All samples, overview</th>{% if has_snv %}<td></td>{% endif %}
+        <td>{% if downloads.cohort_igv or has_snv %}<a href="{{ downloads.cohort_igv | default('cohort_report.html') }}" target="_blank" title="One page for the cohort: a list of every called HaplotypeCaller site, PASS or not (filter on its VCF_FILTER column); click a site to see the reads of every sample there">HaplotypeCaller (IGV) ↗</a>{% endif %}</td><td></td><td></td></tr>
+    </tbody>
+  </table></div>
+  <div class="dl-row" style="margin-top:6px"></div>
+</section>
 
 {%- set ns.n = ns.n + 1 %}
 <section id="methods" class="methods">
@@ -390,7 +397,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         variant</strong>. Filters use <code>vc.isSNP()</code> / <code>vc.isIndel()</code> JEXL syntax.</p>
       <p><strong>Note:</strong> these filters evaluate metrics computed across <em>all samples combined</em> (total read depth,
         overall strand bias), not per sample. PASS means the site meets the thresholds when all samples are pooled; an
-        individual sample may still have low coverage or quality there, which is what the amber depth in the events table marks.</p>
+        individual sample may still have low coverage or quality there, which is what the amber depth in the Mutations table marks.</p>
       <h4>Universal filters (SNPs + INDELs)</h4>
       <table>
         <tr><th>Filter name</th><th>Expression</th></tr>
@@ -417,14 +424,25 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         <tr><td><code>ReadPosRankSum_INDEL_filter</code></td><td>vc.isIndel() &amp;&amp; ReadPosRankSum &lt; &minus;20.0</td></tr>
       </table>
       <p><em>No SOR, MQ or MQRankSum filters for INDELs, per GATK recommendation.</em></p>
-      <p>Config: <code>conf/modules/joint_germline.config</code> &rarr; <code>VARIANTFILTRATION_FALLBACK</code></p>
+      <h4>Read support of the carriers (SNPs + INDELs)</h4>
+      <table>
+        <tr><th>Filter name</th><th>Rule</th></tr>
+        <tr><td><code>LowAltSupport</code></td><td>no sample that carries the site shows the change in at least 5 reads (the ALT part of its AD)</td></tr>
+      </table>
+      <p>The filters above read values of the whole cohort, so a site resting on one or two reads could pass them. This
+        rule looks at the samples that carry the site: one carrier with 5 or more reads keeps it for every sample, and
+        samples that do not carry it are not looked at. The value is the pipeline's default (<code>--hc_min_alt_reads</code>,
+        0 switches the rule off) and was set on clonal haploid samples; a mutation in a small part of a population sample can
+        have fewer reads. A tagged site stays in the VCFs, the all-samples IGV page and the short-variant CSV.</p>
+      <p>Config: <code>conf/modules/joint_germline.config</code> &rarr; <code>VARIANTFILTRATION_FALLBACK</code>, then
+        <code>LOW_ALT_SUPPORT_FILTER</code></p>
     </div>
   </details>
 
   <details>
-    <summary>Prepared VCF behind the IGV reports and the events table</summary>
+    <summary>Prepared VCF behind the IGV reports and the short-variant rows</summary>
     <div class="body">
-      <p>The cohort and per-sample IGV reports, and the SNV / InDel events table above, read a post-processed copy of the
+      <p>The cohort and per-sample IGV reports, and the short-variant rows of the Mutations table above, read a post-processed copy of the
         annotated VCFs. This does <strong>not</strong> alter the downloadable VCFs, only what the interactive tables show.</p>
       <ol>
         <li><strong>Multi-allelic splitting</strong>: <code>bcftools norm -m-</code> expands multi-allelic sites into one row
@@ -470,40 +488,74 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         <code>--hard_filter_haplotypecaller_joint</code> (off by default) the pipeline also writes per-sample hard-filtered
         VCFs (<code>*.hard_filtered*.vcf.gz</code>) with exactly these thresholds: PASS + GQ &ge; 20 + DP &ge; 8 + ALT
         allele fraction &ge; 0.80 (clonal) / &ge; 0.05 (population).</p>
-      <h4>SNV / InDel events table</h4>
-      <p>Built from the same prepared cohort VCF as the all-samples IGV report (after the multi-allelic split, so one row per
-        ALT allele). Every PASS site is in the table. A site <em>differs between samples</em> when at least one called sample
-        carries the variant while at least one is called reference; the table opens on <em>All PASS sites</em>, which also
-        holds the rest: the strain background every sample shares against the reference, and carried sites with no sample to
-        compare against (below). <em>Differ between samples</em> keeps the differing sites. With SnpEff annotation,
-        <em>Protein-changing</em> keeps every PASS site of HIGH or MODERATE impact (the first ANN entry for the row's allele),
-        the ones every sample shares included; its differing rows come first.
-        With one sample in the run every PASS site it carries is kept. Without SnpEff the table has no gene columns.
-        Rows are ordered differing first, then by impact, contig and position; no row is left out, whatever the number.
+      <h4>Mutations table</h4>
+      <p>Short variants and structural variants in one table; the <em>Class</em> column says which. <em>Short variant</em>
+        rows are built from the same prepared cohort VCF as the all-samples IGV report (after the multi-allelic split, so one
+        row per ALT allele), every PASS site. <em>SV</em> rows are the PASS view of the cohort SV merge
+        (<code>data/sv_cohort_merged_union_pass.vcf.gz</code>, one row per merged event). <em>Found in</em> counts the samples that carry a row: for a short variant, carriers among the samples with
+        reads at the site; for an SV, the samples where Manta or TIDDIT found it. The table lists every row, the strain
+        background every sample shares against the reference included; <em>Shared by 2+ samples</em> keeps the rows found in two or
+        more samples; to list the rows found in some samples and not in others, use the filter under <em>Found in</em> or
+        under a sample's name. With SnpEff annotation, <em>Changes a protein or gene copy number</em> keeps the rows of HIGH or MODERATE impact (a short
+        variant: the first ANN entry for the row's allele; an SV: the highest impact over the genes it hits) and the CNV rows that cover at least one gene, and combines
+        with the other two. <em>Gene hit in 2+ samples</em> (with SnpEff annotation and two or more samples) keeps the rows of the genes
+        that samples changed in different ways. Every kind of row counts: a short variant of any effect under the gene of its <em>Gene</em> cell (so an upstream variant counts for the gene it is next to),
+        an SV or a CNV row under every gene it covers. Rows every sample carries are left out, and a gene is kept when it has two or more such rows carried by different sets of samples.
+        A large SV or changed region counts for every gene under it, so one event can bring many genes in, with their other rows; an SV typed as a long inversion at an engineered junction does that.
+        With <em>Strong copy-number changes only</em> switched on, a CNV row that filter hides does not count, so the genes follow it and its two values.
+        <em>Gene hit in 2+ samples, short variants only</em> is the narrow form: only short variants count and only short-variant rows are listed; the two buttons are one choice.
+        The report does not know which samples belong to one lineage or which one is the parent, so each sample counts as a lineage:
+        a parent's own mutations and two clones of one lineage can make a gene appear here. Together with <em>Changes a protein or gene copy number</em> it lists the protein-changing rows of those genes.
+        {% if cn_reg_rows %}<em>Strong copy-number changes only</em> is on when the page opens. It touches CNV rows only: a
+        changed region is listed when a sample called on it has a fold change of {{ cn_strong.loss }} or less, or of
+        {{ cn_strong.gain }} or more. The other changed regions are mostly weak gains that follow the library and not the
+        genome; they are one click away (switch the button off, or <em>Clear filters</em>), and no file is filtered: the
+        Regions CSV and the Mutations CSV hold every changed region, the All bins CSV and the Segments CSV every bin and
+        every segment with no cut-off at all. The two values can be changed, down to the cut-offs of a changed region.
+        The numbers of the Summary and of the sentence above the table are counted at the values the page opens with.{% endif %}
+        With one sample in the run every PASS site it carries is kept. Without SnpEff the table has no gene
+        columns. Rows are in genomic order (contig, then position); no row is left out, whatever the number.
+        An SV's <em>Gene</em> cell lists the genes it hits (SnpEff's upstream, downstream and intergenic entries are not
+        hits) up to 15, else the first and last and the count; the row detail has the full list. In a list of two or more,
+        <code>[gene]</code> marks a gene the event starts or ends inside, judged at the reported breakpoint (the breakpoint's
+        uncertainty is in the row detail). A breakend's genes are the ones at its two ends. A row that hits no gene says in
+        <em>Details</em> where it is: up- or downstream of a gene within SnpEff's 5 kb window, with the distance SnpEff
+        writes, or between two genes. The SV sample cells name the caller(s) that found the event in that sample (rules in
+        <em>SV event matrix</em> below); clicking an SV row opens its breakpoints, the SVDB merge, every gene with its
+        effect and, per sample, the genotype and read support with links to the Manta and TIDDIT IGV reports.
+        For short variants a site <em>differs between samples</em> when at least one called sample carries the variant while
+        at least one is called reference (the CSV's <code>differs_between_samples</code> flag).
         <em>Type</em> and <em>Change</em> describe the bases that change, after the bases REF and ALT share are dropped
         (the anchor base of a VCF indel among them): SNP (<code>C→T</code>), INS (<code>+A</code>), DEL
         (<code>Δ12 bp</code>), SUB for anything else (<code>2 bp→AC</code>); inserted or substituted sequence longer than
         12 bases is given as a length. The locus is the VCF position, so for an insertion or deletion it is the base before
         the change. <em>Details</em> is SnpEff's effect followed by the protein change (HGVS p.) or, where there is none,
-        the coding-sequence change (HGVS c.), which for a site outside a gene carries the distance to it.
+        the coding-sequence change (HGVS c.); a site outside a gene names the gene it is up- or downstream of and the distance.
         VAF = ALT reads / (REF + ALT reads) from <code>FORMAT/AD</code> (bcftools <code>fill-tags</code> on the prepared
         VCF), shown as a percent and independent of the genotype call. The depth next to it is the caller's
         <code>FORMAT/DP</code> for that sample; it turns amber below {{ qc_thresholds.min_dp }}&times;. A sample with no reads at
         the site reads <em>no reads</em> (the CSV keeps its genotype and leaves the VAF empty) and counts as neither carrier nor
-        reference, so a carried site where every other sample has no reads is not a differing site and appears under
-        <em>All PASS sites</em> only. That pattern is usually a junction between the genome and a foreign sequence, which
+        reference, so a carried site where every other sample has no reads is not a differing site. That pattern is usually a junction between the genome and a foreign sequence, which
         HaplotypeCaller assembled from soft-clipped reads in one sample and recorded as a zero-depth reference block in the
         others; on an engineered strain it marks the deletion cassettes and marker alleles every sample shares, not a
         mutation. On a multi-allelic site (&Dagger;) the split leaves one row per allele, so a sample carrying the other
         allele is 0 on this row while its VAF here counts REF and this allele only; the CSV lists the original alleles in
         <code>multiallelic_site_alleles</code>. Clicking a row opens every sample's GT, AD, DP and VAF with a link into that
         sample's IGV report at the locus.</p>
-      <p>Downloads: <em>CSV, all sites</em> (<code>data/snv_indel_sites.csv</code>) lists every row of the prepared cohort VCF
+      <p>Downloads: <em>CSV, short variants</em> (<code>data/snv_indel_sites.csv</code>) lists every row of the prepared cohort VCF
         with FILTER kept, SnpEff gene / effect / impact / HGVS, a <code>differs_between_samples</code> flag and per-sample GT,
         AD, DP and VAF (fraction). DP is the caller's read depth at the site and AD the reads it assigned to REF and ALT, so
-        DP &ge; REF + ALT and the gap is reads it could not assign (other alleles, ambiguous). <em>VCF, all sites</em> is the
+        DP &ge; REF + ALT and the gap is reads it could not assign (other alleles, ambiguous). <em>VCF, short variants</em> is the
         cohort VCF under <code>vcf/haplotypecaller/</code>, before the multi-allelic split. <em>CSV, rows shown</em> exports
-        the table as currently filtered and sorted.</p>
+        the table as currently filtered and sorted, all classes, one typed column per value: <code>class</code>,
+        <code>type</code>, <code>chromosome</code>, <code>start</code>, <code>end</code> (1-based, inclusive, as in the
+        VCFs; a short variant's <code>start</code> is its VCF position), <code>chromosome_2</code> and
+        <code>position_2</code> for the far end of a breakend, <code>size_bp</code>, gene, effect and impact, the fields
+        only one class has (alleles and HGVS; <code>sv_position_from</code>, the caller whose position an SV row shows,
+        with the merge, breakpoint and filter; <code>cn_bins</code>), and nine columns per sample (VAF, GT, AD, DP; SV
+        caller and read support; copy-number fold change, log2 and call). A column a class does not have stays empty.
+        The VCFs remain the source for anything deeper: calls that did not pass, every annotation per gene, each
+        caller's full record.</p>
       <h4>Notes</h4>
       <ul>
         <li>The Summary row counts unique variant <em>sites</em> in the joint VCF (one row per site), so it is lower than the
@@ -537,7 +589,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
           <a href="https://github.com/J35P312/SVDB">SVDB</a> into one multi-sample VCF (Manta is already multi-sample: it
           runs jointly per experiment). Merging is type-strict; within-file clustering is disabled.</li>
         <li><strong>Across callers.</strong> The Manta and TIDDIT cohort VCFs are merged with
-          <code>svdb --merge --priority manta,tiddit</code>. This is the VCF download of the SV section
+          <code>svdb --merge --priority manta,tiddit</code>. This is the SV VCF of <em>Files and read-level views</em>
           (<code>data/sv_cohort_merged_union_pass.vcf.gz</code>): one record per event, one genotype column per sample, and
           per-caller provenance in INFO (<code>set=Intersection/manta/tiddit/&hellip;</code>, <code>manta_POS</code>,
           <code>tiddit_POS</code>, per-sample <code>&lt;sample&gt;.tiddit_SAMPLE</code> keys).</li>
@@ -561,8 +613,8 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
           breakend (<code>BND</code>) rows show the partner position after the arrow. The per-sample reports and the Samples
           table counts still show Manta's raw records, where a junction is two breakend records.</li>
         <li>"Union" means an event is listed if <em>either</em> caller reported it in at least one sample;
-          <code>Manta + TIDDIT</code> marks the subset supported by both callers in that sample. The <em>Differ between
-          samples</em> toggle keeps the rows whose per-sample cells are not all the same.</li>
+          <code>Manta + TIDDIT</code> marks the subset supported by both callers in that sample. In the Mutations table the <em>Callers</em>
+          column names the callers of a row over all samples.</li>
         <li><strong>TIDDIT calls face three extra vetoes in this PASS view</strong>, mirroring Manta's own filter design:
           <code>LowSupport</code> (&lt; 6 supporting read pairs + splits), <code>LowQual</code> (TIDDIT quality &lt; 40/80)
           and <code>HighMQ0</code> (&gt; 40 % ambiguously mapped reads at a breakend). These are <em>soft</em> tags on the
@@ -589,8 +641,9 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
           gives the union.</li>
         <li><strong>Samples table, SV Manta / SV TIDDIT columns</strong>: per-sample record counts shown as "PASS / all"
           from each caller's own VCF; not deduplicated across callers, and breakend pairs count twice.
-          <strong>CNVKit column</strong>: raw unfiltered segment count. CNVKit IGV reports show read depth and log2 ratio
-          tracks (~5 kb bins, &plusmn;50 kb context); Manta and TIDDIT IGV reports include read alignment views at
+          <strong>CNVKit column</strong>: the changed regions the sample is called on (strong or not), which are the rows of
+          its CNVKit IGV report. CNVKit IGV reports show read depth and log2 ratio
+          tracks ({{ bp(cn_bin) }} bins, &plusmn;50 kb context); Manta and TIDDIT IGV reports include read alignment views at
           breakpoints (&plusmn;500 bp).</li>
       </ul>
       <p>Per-sample "all" counts are much higher because they include non-PASS calls and are not deduplicated. TIDDIT in
@@ -612,35 +665,54 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
         judged against the cohort median of its fold change rather than against 1: one the reference's contig manifest
         types as an organelle (mitochondrion) or a plasmid, which a GenBank reference states in its qualifiers. A
         reference given as FASTA has no manifest, and then every contig, the mitochondrion included, is judged against 1.
-        <strong>Changed regions</strong>: the number of rows of the Changed regions table; the note gives how many differ
+        <strong>Changed regions</strong>: the number of CNV rows of the Mutations table; the note gives how many differ
         between samples.</p>
       <h4>Display values</h4>
-      <p>Default: <strong>fold change</strong> = 2<sup>log2</sup> (depth ratio against the reference; 1.0 = baseline). Toggle
-        to the <strong>log2 ratio</strong> (segmented depth against the flat reference). Colours always track log2: light red
+      <p>Default: <strong>fold change</strong> = 2<sup>log2</sup> (depth ratio against the reference; 1.0 = baseline). The Chromosome copy number table can be switched
+        to the <strong>log2 ratio</strong> (segmented depth against the flat reference); a CNV row of the Mutations table shows
+        fold change, and its log2 is in the Regions CSV. Colours always track log2: light red
         below {{ cn_thresholds.loss }} (loss), dark red below {{ cn_thresholds.deep_loss }} (deep loss), light blue above
         {{ cn_thresholds.gain }} (gain), dark blue at or above {{ cn_thresholds.amp }} (amplification).</p>
       <h4>CN source</h4>
       <p>Segments from <code>*.germline.call.cns</code>: the stringent tier (germline mode, CI-filtered, stricter
         segmentation).</p>
-      <h4>The two tables</h4>
-      <p><strong>Whole chromosomes</strong>: one row per sample. The source toggle switches between TIDDIT's whole-contig
-        depth ratio (see the next entry) and CNVKit's chromosome value, the weighted-average log2 across its segments, with
-        fold change derived from that average (2<sup>log2</sup>).<br>
-        <strong>Changed regions</strong>: built from CNVKit's segments. In each sample, a segment of <code>*.md.cns</code>
-        (CBS segmentation) or of <code>*.md.germline.call.cns</code> (the same segments after CNVKit's confidence-interval
-        merge) is changed when its log2 is &lt; {{ cn_thresholds.loss }} or &gt; {{ cn_thresholds.gain }}. Changed segments of
-        all samples are joined when they overlap or touch and change in the same direction; a region runs from the first to
-        the last base of its segments. Every sample then gets a value on every row: the mean log2 of its CNVKit bins over the
-        region, its fold change 2<sup>mean</sup>, and a call by the same thresholds, shown in the per-sample strip (compact
-        blocks with hover above eight samples). Hovering a cell also gives the 50 % interval of the sample's segment when one
-        segment spans exactly the region. The chromosome chips narrow the table to one chromosome; <em>Differ between
+      <h4>Chromosome copy number and changed regions</h4>
+      <p><strong>Chromosome copy number</strong>: one row per sample, from TIDDIT's whole-contig
+        depth ratio (see the next entry). CNVKit's chromosome value, the weighted-average log2 across its segments with
+        fold change 2<sup>log2</sup>, is shown only in a run without the TIDDIT table. It is not a good measure of a
+        chromosome at bins this small: a deleted gene is a segment of its own with a log2 far below zero, and a few
+        of them pull the average of a whole chromosome under the loss threshold. The median TIDDIT uses does not move
+        for them. The file stays in the output folder (<code>data/cn_matrices/cn_chr_summary_germline.csv</code>).<br>
+        <strong>Changed regions</strong> (the CNV rows of the Mutations table): built from CNVKit's segments. In each sample, a segment of <code>*.md.cns</code>
+        (CBS segmentation) is changed when its log2 is &lt; {{ cn_thresholds.loss }} or &gt; {{ cn_thresholds.gain }}. The segmentation
+        (circular binary segmentation) starts a new segment where the depth changes with p &lt; 0.000001, the value
+        <code>cnvkit.py batch</code> sets for whole-genome data; it applies to each candidate change point and is not
+        adjusted for multiple testing. A single bin beyond a threshold is therefore usually not a segment, and not a
+        region. A sample's changed
+        segments are joined when they overlap or touch and change in the same direction. The rows are then cut wherever such
+        a stretch of any sample starts or ends, so no two regions overlap and a region is a gain, a loss, or mixed (one
+        sample gains where another loses). Every sample then gets a value on every row: the mean log2 of its CNVKit bins over the
+        region, its fold change 2<sup>mean</sup>, and a call by the same thresholds, shown in the sample's column. The 50 % interval of a sample's segment, when one
+        segment spans exactly the region, is in the Regions CSV. <em>Differ between
         samples</em> keeps the regions called changed in some samples and not in others, and so hides what every sample
-        shares, which is most likely a difference between the strain and the reference rather than a mutation. Both
-        segment files are used because each misses an event the other finds (the confidence-interval merge can absorb a
-        short gain into a long neutral neighbour; CBS can split a gain around a low-reading stretch). A change shorter than about
-        three bins (15 kb) is usually not cut out as a segment and so is not a region: a single-gene deletion, like the
-        deleted transporter genes of an engineered strain, shows in the <em>All bins CSV</em>, not in this table. <em>Only samples with a change</em> narrows both tables to the
-        samples the Whole chromosomes table flags.</p>
+        shares, which is most likely a difference between the strain and the reference rather than a mutation. CNVKit's
+        second segment file (<code>*.md.germline.call.cns</code>, the same segments after its confidence-interval merge)
+        is not used for the regions: at bins of this size the merge joins a short change to the stretch beside it. CBS can
+        in turn split one long weak gain around a low-reading stretch, so a gained chromosome may show as two or more
+        regions; read whole chromosomes from <em>Chromosome copy number</em>. A change shorter than about
+        three bins ({{ bp(3 * cn_bin) }}) is usually not cut out as a segment and so is not a region; it shows in the
+        <em>All bins CSV</em> only. A region's ends are good to about one bin ({{ bp(cn_bin) }}). A contig on which CNVKit
+        keeps bins over less than half of its length (it drops bins outside 0.30 to 0.70 GC, which is nearly all of a
+        mitochondrial genome) gives no region.<br>
+        <strong>Ploidy.</strong> Fold change is depth against the sample's own baseline, so one copy more or less
+        reads 0 and 2.0 in a haploid, 0.5 and 1.5 in a diploid, 0.67 and 1.33 in a triploid, 0.75 and 1.25 in a
+        tetraploid. The cut-offs of a changed region ({{ '%.2f' | format(2 ** cn_thresholds.loss) }} and
+        {{ '%.2f' | format(2 ** cn_thresholds.gain) }}) keep a one-copy change up to triploid and sit on it at
+        tetraploid; the values <em>Strong copy-number changes only</em> opens with are a haploid's, so set them for
+        other samples (about 0.6 and 1.4 for a diploid). From tetraploid up, and for a population sample in which only
+        part of the cells carry a change, look in the All bins CSV and the Segments CSV for now. Strains up to
+        tetraploid are fairly common; a pentaploid is rare and usually unstable. <em>Only samples with a change</em> narrows the
+        Chromosome copy number table to the samples it flags.</p>
       <h4>Missing chromosomes</h4>
       <p>A contig absent from the CNVKit tables was <strong>not evaluated</strong>; absence is not a "no change" call. Two
         known causes:</p>
@@ -649,7 +721,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
           content is outside a hard-coded 0.30&ndash;0.70 window (<code>cnvlib/params.py</code>; no CLI override, and
           <code>--no-gc</code> does not lift it), and yeast mtDNA is about 17 % GC. The mask acts upstream of segmentation, so
           it removes Mito from <em>every</em> CNVKit view: the changed regions, the chromosome values, the CNV VCF and the IGV log2
-          track. Read Mito from the TIDDIT source of the Whole chromosomes table. The mask is not Mito-specific: any region
+          track. Read Mito from the TIDDIT source of the Chromosome copy number table. The mask is not Mito-specific: any region
           outside 30&ndash;70 % GC vanishes the same silent way (none exist on S288C nuclear chromosomes).</li>
         <li><strong>Very short contigs (below about 150 kb)</strong> may additionally be dropped by CNVKit's WGS binning
           heuristics (telomeric skip during antitarget generation).</li>
@@ -716,7 +788,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       </ol>
       <p>The cohort report uses the soft-filtered joint VCF (all variants, FILTER column visible). Per-sample reports use the
         annotated individual VCFs from joint calling. Both include <strong>all non-reference variants</strong>, so tagged
-        variants can be inspected in IGV. The per-sample links in the events table open the sample's report at that locus
+        variants can be inspected in IGV. The per-sample links in the Mutations table open the sample's report at that locus
         (<code>?locus=</code>).</p>
       <p><strong>VCF downloads.</strong> The <code>vcf/</code> folder contains pre-normalisation annotated VCFs suitable for
         sharing and downstream analysis, organised by variant caller (<code>haplotypecaller/</code>, <code>cnvkit/</code>,
@@ -772,15 +844,14 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
   const SAMPLES   = {{ samples | tojson }};
   const QC_T      = {{ qc_thresholds | tojson }};
   const CN_T      = {{ cn_thresholds | tojson }};
+  const CN_BIN    = {{ bp(cn_bin) | tojson }}, CN_BIN3 = {{ bp(3 * cn_bin) | tojson }};   // the run's CNVKit bin size, as text
   const MULTI     = {{ (multi_copy_contigs or []) | tojson }};   // graded against the cohort median; empty without a manifest
   const IGV_LOCUS = {{ (igv_locus_template or 'samples/{sample}_hc_report.html?locus={chrom}:{pos}') | tojson }};
   const CHROMS    = {{ (chromosomes or []) | tojson }};
   const QC        = {{ summary_data | tojson }};
   const SNV       = {{ (snv_rows or []) | tojson }};
-  const SV        = {{ (sv_rows or []) | tojson }};
   const CN_CHR    = {{ (cn_chr_rows or []) | tojson }};
   const CN_CONTIG = {{ (contig_cn_rows or []) | tojson }};
-  const CN_WIN    = {{ (cn_reg_rows or []) | tojson }};
 
   // ---------- helpers ----------
   const $  = s => document.querySelector(s);
@@ -796,8 +867,8 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
   const press = (btns, active) => btns.forEach(b => b.setAttribute("aria-pressed", String(b === active)));
   const chrIdx = (() => {
     const order = CHROMS.slice();
-    [...CN_CONTIG, ...CN_CHR, ...CN_WIN].forEach(r => { if (!order.includes(r.chromosome)) order.push(r.chromosome); });
-    [...SNV, ...SV].forEach(r => { if (!order.includes(r.chrom)) order.push(r.chrom); });
+    [...CN_CONTIG, ...CN_CHR].forEach(r => { if (!order.includes(r.chromosome)) order.push(r.chromosome); });
+    SNV.forEach(r => { if (!order.includes(r.chrom)) order.push(r.chrom); });
     return c => { const i = order.indexOf(c); return i < 0 ? 1e6 : i; };
   })();
   const shortAllele = a => a.length > 8 ? a.slice(0, 4) + "…+" + (a.length - 1) : a;
@@ -836,8 +907,10 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
   $("#qc-fail-lines").innerHTML = fails.map(f => '<div class="fail-line"><b>' + esc(f.sample) + "</b> " + esc(f.reason) + ". Treat its calls as unreliable.</div>").join("");
 
   const sumRows = [];
-  function sumRow(n, label, href, note) {
-    sumRows.push('<div class="sum-row"><div class="sum-n">' + n + '</div><div class="sum-label"><a href="' + href + '">' + esc(label) + '</a></div><div class="sum-note">' + esc(note) + "</div></div>");
+  // mut: the header filters of the Mutations table that list exactly the n rows of the line ({ field: value }); the click sets them
+  function sumRow(n, label, href, note, mut, tip) {
+    sumRows.push('<div class="sum-row"><div class="sum-n">' + n + '</div><div class="sum-label"><a href="' + href + '"' +
+      (mut ? " data-mut='" + esc(JSON.stringify(mut)) + "'" : "") + (tip ? ' title="' + esc(tip) + '"' : "") + '>' + esc(label) + '</a></div><div class="sum-note">' + esc(note) + "</div></div>");
   }
 
   // ---------- Samples ----------
@@ -851,6 +924,15 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     const t = passField ? (r[passField] == null ? "–" : r[passField]) + " / " + v : v;
     return r[linkField] ? '<a href="' + esc(r[linkField]) + '" target="_blank">' + t + "</a>" : t;
   };
+  // Read-level views: one row per sample in the order of the table columns, the same pages the counts of the Samples table link
+  {
+    const link = (href, label) => href ? '<a href="' + esc(href) + '" target="_blank">' + label + " (IGV) ↗</a> " : "";
+    const none = '<span class="none">–</span>';
+    $("#views-body").insertAdjacentHTML("beforeend", QC.slice().sort((a, b) => SAMPLES.indexOf(a.sample) - SAMPLES.indexOf(b.sample)).map(r =>
+      "<tr><th>" + esc(r.sample) + "</th>" + ($("#views-mut-col") ? "<td></td>" : "") + "<td>" + (link(r.igv_link, "HaplotypeCaller") || none) + "</td><td>" +
+      ((link(r.manta_igv_link, "Manta") + link(r.tiddit_igv_link, "TIDDIT")) || none) + "</td><td>" + (link(r.cnvkit_igv_link, "CNVKit") || none) + "</td></tr>").join(""));
+  }
+
   new Tabulator("#samples-table", {
     data: QC, layout: "fitDataFill", headerSortTristate: true, initialSort: [{ column: "sample", dir: "asc" }],
     placeholder: "No samples",
@@ -863,147 +945,397 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       { title: th("Duplicates", "&lt; " + QC_T.dup_pass + " %"), titleFormatter: "html", titleDownload: "Duplicates %", field: "dup_pct", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: qcCell("dup", v => v.toFixed(1) + " %") },
       { title: th("Mapped reads", "millions"), titleFormatter: "html", titleDownload: "Mapped reads (M)", field: "mapped_reads_m", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: c => c.getValue() == null ? "" : c.getValue().toFixed(1) + " M" },
       { title: th("SNV / InDel", "all non-ref"), titleFormatter: "html", titleDownload: "SNV/InDel", field: "hc_variants", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: countCell("igv_link") },
-      { title: th("CNVKit", "segments, unfiltered"), titleFormatter: "html", titleDownload: "CNVKit events", field: "cnvkit_events", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: countCell("cnvkit_igv_link") },
+      { title: th("CNVKit", "changed regions"), titleFormatter: "html", titleDownload: "CNVKit events", field: "cnvkit_events", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: countCell("cnvkit_igv_link") },
       { title: th("SV Manta", "PASS / all"), titleFormatter: "html", titleDownload: "Manta all", field: "manta_svs", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: countCell("manta_igv_link", "manta_pass") },
       { title: th("SV TIDDIT", "PASS / all"), titleFormatter: "html", titleDownload: "TIDDIT all", field: "tiddit_svs", hozAlign: "right", sorter: "number", cssClass: "mono", formatter: countCell("tiddit_igv_link", "tiddit_pass") },
     ],
   });
 
-  // ---------- SNV / InDel ----------
+  // ---------- Mutations: short variants and SVs in one table ----------
   if ($("#snv-table")) {
-    // counts come from the renderer when it passed them; SNV holds every PASS row
-    const SNV_META = { single: {{ snv_single | tojson }}, hasAnn: {{ snv_ann | tojson }}, listed: {{ snv_listed | tojson }}, coding: {{ snv_coding | tojson }}, all: {{ snv_all | tojson }} };
-    const isDiff = d => d.differs !== false;   // rows without the flag (older renderers) were all differing
-    const isCoding = d => d.impact === "HIGH" || d.impact === "MODERATE";
-    const VIEWS = { coding: isCoding, differ: isDiff, pass: () => true };   // the two filters are independent
-    const nCoding = SNV_META.coding != null ? SNV_META.coding : SNV.filter(VIEWS.coding).length;
-    fill("snv-coding", nCoding); fill("snv-differ", SNV_META.listed);
-    sumRow(SNV_META.listed, SNV_META.single ? pl(SNV_META.listed, "SNV / InDel PASS site", "SNV / InDel PASS sites")
-                                            : pl(SNV_META.listed, "SNV / InDel site differs", "SNV / InDel sites differ"), "#snv",
-      "of " + {{ counts.snv_called | tojson }} + " called · " + {{ counts.snv_pass | tojson }} + " PASS");
+    const SNV_META = { single: {{ snv_single | tojson }}, hasAnn: {{ snv_ann | tojson }} };
+    const isSV = d => d.cls === "SV", isCNV = d => d.cls === "CNV", isShort = d => !isSV(d) && !isCNV(d);
+    const hasRange = d => isSV(d) || isCNV(d);   // rows with an end and a gene list
+    const isShared = d => (d.found_n || 0) >= 2;
+    const isCoding = d => d.impact === "HIGH" || d.impact === "MODERATE" || (isCNV(d) && (!d.genes_known || (d.genes || []).length > 0));   // a copy-number change over a gene changes its dosage; without a GFF3 the genes are unknown and the row is kept
+    let sharedOnly = false, codingOnly = false, geneHit = null;   // geneHit: null, "all" (every class) or "short"
+    // Strong copy-number changes: a sample called on the row at or beyond one of two fold changes. The page opens
+    // with the filter on and the default cut-offs; the counts in the sentence and the Summary use those defaults.
+    const CN_STRONG = {{ cn_strong | tojson }}, CN_FLOOR = { loss: Math.pow(2, CN_T.loss), gain: Math.pow(2, CN_T.gain) };
+    const strongAt = (lo, hi) => d => !isCNV(d) || SAMPLES.some(s => d[s + "_cn_call"] && d[s + "_cn_call"] !== "none" && d[s + "_cn_fc"] != null && (d[s + "_cn_fc"] <= lo || d[s + "_cn_fc"] >= hi));
+    const sLo = $("#mut-strong-lo"), sHi = $("#mut-strong-hi"), tb = $("#mut-strong");
+    let strongOnly = !!tb;
+    const fcTxt = v => Number.isInteger(v) ? v.toFixed(1) : String(v);
+    CN_FLOOR.loss = Math.ceil(CN_FLOOR.loss * 100) / 100; CN_FLOOR.gain = Math.floor(CN_FLOOR.gain * 100) / 100;   // two decimals, never tighter than the regions' own rule
+    const cut = (el, dflt, lo, hi) => { const v = el ? parseFloat(el.value) : NaN; return isNaN(v) ? dflt : Math.min(hi, Math.max(lo, v)); };
+    const isStrong = d => strongAt(cut(sLo, CN_STRONG.loss, 0, CN_FLOOR.loss), cut(sHi, CN_STRONG.gain, CN_FLOOR.gain, Infinity))(d);
+    const nShort = SNV.filter(isShort).length, nSV = SNV.filter(isSV).length, nCNV = SNV.filter(isCNV).length;
+    const nStrong = SNV.filter(d => isCNV(d) && strongAt(CN_STRONG.loss, CN_STRONG.gain)(d)).length;
+    $("#mut-lede").innerHTML = "<strong>" + fmt(nShort) + "</strong> short-variant PASS sites, <strong>" + fmt(nSV) + "</strong> PASS structural variants and " + (tb ? "<strong>" + fmt(nStrong) + "</strong> strong copy-number " + pl(nStrong, "change", "changes") + ", of " + fmt(nCNV) + " changed " + pl(nCNV, "region", "regions") : "<strong>" + fmt(nCNV) + "</strong> changed copy-number " + pl(nCNV, "region", "regions")) + "." + (SNV_META.hasAnn ? "" : " No SnpEff annotation in this run, so no gene columns.") +
+      " SV rows are an overview, not a final call set: verify loci against <code>vcf/manta/</code> and <code>vcf/tiddit/</code>." +
+      (SNV_META.single ? "" : " <em>Found in</em> is weaker for SV rows than for short variants: a sample missing from an SV row can have the event with a call that did not pass that sample's filter.");
+    // Summary: a line's number is the number of rows its click lists in this table
+    const toRows = "Opens the Mutations table on these rows (other filters of the table are cleared).";
+    sumRow(fmt(nShort), pl(nShort, "Short variant", "Short variants"), "#snv",
+      "PASS, of " + {{ counts.snv_called | tojson }} + " called",
+      { cls: "Short variant" }, toRows + " The called sites that did not pass are in the all-samples IGV overview and in the short-variant CSV.");
+    if ({{ (has_sv and true or false) | tojson }}) {
+      const nBoth = SNV.filter(d => isSV(d) && (d.merged_from || "").includes("+")).length;
+      sumRow(nBoth, "SV found by both callers", "#snv", "PASS in Manta and TIDDIT · " + nSV + " PASS in at least one caller",
+        { cls: "SV", callers: "Manta + TIDDIT" }, toRows);
+    }
+    if (nCNV) sumRow(nStrong, pl(nStrong, "Strong copy-number change", "Strong copy-number changes"), "#snv",
+      "fold change ≤ " + fcTxt(CN_STRONG.loss) + " or ≥ " + fcTxt(CN_STRONG.gain) + " · of " + fmt(nCNV) + " changed " + pl(nCNV, "region", "regions") + " (CNVKit segments)", { cls: "CNV", _strong: true }, toRows);
 
     const open = new Set();
-    const key = d => d.chrom + ":" + d.pos + ":" + d.ref + ">" + d.alt;
+    const key = d => d.cls + ":" + d.chrom + ":" + d.pos + ":" + (hasRange(d) ? d.mut_type + ":" + d.end : d.ref + ">" + d.alt);
     const isRef = gt => !gt || /^[0.\/|]+$/.test(gt);
-    const changeText = (e, cell) => { const d = cell.getRow().getData(); return d.ref + " > " + d.alt + (d.orig_alt ? "  (multi-allelic: " + d.orig_alt + ")" : ""); };
+    // Gene hit in 2+ samples: a gene with two or more rows carried by different sets of samples. A short variant
+    // counts for the gene of its Gene cell, an SV or CNV row for every gene it covers; rows every sample carries are
+    // the strain background and are not counted. Mode "short" counts and lists short variants only. With the strong
+    // copy-number filter on, a CNV row it hides does not count either, so the genes follow that filter and its two
+    // values. The page does not know lineages: each sample counts as one.
+    const hitGenes = (d, mode) => isShort(d) ? (d.gene ? [d.gene] : []) : mode === "short" ? [] : (d.genes || []);
+    const carriersOf = d => SAMPLES.filter(s => isCNV(d) ? (d[s + "_cn_call"] && d[s + "_cn_call"] !== "none") : isSV(d) ? (d[s + "_sv"] || "-") !== "-" : (!isRef(d[s + "_gt"]) && !/^[0,]+$/.test(d[s + "_ad"] || "")));   // as Found in: a call with no reads is not a carrier
+    const countsAsHit = (d, mode) => {
+      if (!hitGenes(d, mode).length) return false;
+      const n = carriersOf(d).length; return n > 0 && n < SAMPLES.length;
+    };
+    const hitSetCache = {};
+    const hitSet = mode => {   // the genes of the mode, for the strong filter as it is set now
+      const strongNow = mode === "all" && strongOnly;
+      const key = mode + (strongNow ? "|" + cut(sLo, CN_STRONG.loss, 0, CN_FLOOR.loss) + "|" + cut(sHi, CN_STRONG.gain, CN_FLOOR.gain, Infinity) : "");
+      if (!hitSetCache[key]) {
+        const sets = {};
+        SNV.filter(d => countsAsHit(d, mode) && (!strongNow || isStrong(d))).forEach(d => {
+          const c = carriersOf(d).join("\u0001"); hitGenes(d, mode).forEach(g => (sets[g] = sets[g] || new Set()).add(c)); });
+        hitSetCache[key] = new Set(Object.keys(sets).filter(g => sets[g].size >= 2));
+      }
+      return hitSetCache[key];
+    };
+    const isGeneHit = d => { const hs = hitSet(geneHit); return countsAsHit(d, geneHit) && hitGenes(d, geneHit).some(g => hs.has(g)); };
+    const changeText = (e, cell) => { const d = cell.getRow().getData(); return isCNV(d) ? fmt(d.svlen) + " bp, " + d.bins + " CNVKit bins" : isSV(d) ? (d.mut_type === "BND" ? "breakend, no length" : fmt(d.svlen || (d.end - d.pos)) + " bp") : d.ref + " > " + d.alt + (d.orig_alt ? "  (multi-allelic: " + d.orig_alt + ")" : ""); };
+    const igv = (s, chrom, pos) => IGV_LOCUS.replace("{sample}", encodeURIComponent(s)).replace("{chrom}", encodeURIComponent(chrom)).replace("{pos}", pos);
+    const svIgv = (s, caller, chrom, pos) => "samples/" + encodeURIComponent(s) + "_" + caller + "_report.html?locus=" + encodeURIComponent(chrom) + ":" + pos;
+    const contigShort = n => { n = String(n); return n.length > 14 ? esc(n.slice(0, 6)) + "…" + esc(n.slice(-6)) : esc(n); };   // a long contig name keeps its two ends, where such names differ
+    const locusText = d => isCNV(d) ? d.chrom + ":" + fmt(d.pos) + "–" + fmt(d.end) : isSV(d) ? (d.mut_type === "BND" ? d.chrom + ":" + fmt(d.pos) + " → " + d.chrom2 + ":" + fmt(d.end) : d.chrom + ":" + fmt(d.pos) + "–" + fmt(d.end)) : d.chrom + ":" + fmt(d.pos);
+    // the Locus filter: a contig name keeps the rows with either end on that contig (the whole name, so I does not keep II or VIII); any other text is searched in the locus as shown
+    const MUT_CONTIGS = [...new Set(SNV.flatMap(d => isSV(d) && d.chrom2 ? [d.chrom, d.chrom2] : [d.chrom]))].sort((a, b) => chrIdx(a) - chrIdx(b));
+    const locusFilter = (t, v, d) => {
+      const q = String(t).trim(), same = MUT_CONTIGS.filter(c => String(c).toLowerCase() === q.toLowerCase());
+      const contig = MUT_CONTIGS.includes(q) ? q : same.length === 1 ? same[0] : null;   // typed in another case: taken as the contig when only one has that name
+      if (contig !== null) return d.chrom === contig || (isSV(d) && d.chrom2 === contig);
+      return locusText(d).toLowerCase().replace(/,/g, "").includes(q.toLowerCase().replace(/,/g, ""));
+    };
+    const GENE_LIMIT = 15;   // display rule only: the row keeps the full list (genes) for the detail and the CSV
+    const geneMark = (d, g) => (d.genes.length > 1 && (d.genes_cut || []).includes(g)) ? "[" + g + "]" : g;
+    function geneText(d) {
+      if (!hasRange(d)) return d.gene || "";
+      const g = d.genes || [];
+      if (!g.length) return "";
+      if (g.length <= GENE_LIMIT) return g.map(x => geneMark(d, x)).join(", ");
+      return geneMark(d, g[0]) + "–" + geneMark(d, g[g.length - 1]) + " (" + g.length + " genes)";
+    }
+    const svCall = v => !v || v === "-" ? '<span class="vaf-ref">—</span>' : '<span class="sv-call">' + (v.includes("+") ? "<b>" + esc(v.replace("+", " + ")) + "</b>" : esc(v)) + "</span>";
 
-    function vafCell(cell) {
-      const s = cell.getField().replace(/_vaf$/, ""), d = cell.getRow().getData(), v = d[s + "_vaf"], dp = d[s + "_dp"];
+    // copy number: the sample's fold change over the region, coloured when the sample itself is called
+    const cnClass = l2 => l2 < CN_T.deep_loss ? "cn-deep" : l2 < CN_T.loss ? "cn-loss" : l2 >= CN_T.amp ? "cn-amp" : l2 > CN_T.gain ? "cn-gain" : "";
+    const cnCall = (d, s) => { const fc = d[s + "_cn_fc"], l2 = d[s + "_cn_l2"]; if (fc == null) return '<span class="vaf-ref">—</span>';
+      const c = cnClass(l2); return '<span class="cn-fc ' + (c || "cn-fc-none") + '">' + fc.toFixed(2) + "</span>"; };
+    function sampleCell(cell) {
+      const s = cell.getField().replace(/_vaf$/, ""), d = cell.getRow().getData();
+      if (isCNV(d)) return cnCall(d, s);
+      if (isSV(d)) return svCall(d[s + "_sv"]);
+      const v = d[s + "_vaf"], dp = d[s + "_dp"];
       let pill;
       if (v == null) pill = /^[0,]*$/.test(d[s + "_ad"] || "") ? '<span class="vaf-none">no reads</span>' : '<span class="vaf vaf-ref">' + esc(d[s + "_gt"] || "") + "</span>";
       else pill = '<span class="vaf ' + (v >= 0.8 ? "vaf-high" : v >= 0.2 ? "vaf-mid" : v > 0 ? "vaf-low" : "vaf-ref") + '">' + Math.round(v * 100) + "%</span>";
       const dpTxt = dp == null ? "" : '<span class="dp' + (dp < QC_T.min_dp ? " low" : "") + '">' + dp + "×</span>";
       return '<span class="vaf-cell">' + pill + dpTxt + "</span>";
     }
-    function vafTip(e, cell) {
+    const supText = (sup) => [sup.manta ? "Manta " + Object.entries(sup.manta).map(([k, v]) => k + " " + v).join(" · ") : "",
+                              sup.tiddit ? "TIDDIT " + Object.entries(sup.tiddit).map(([k, v]) => k + " " + v).join(" · ") : ""].filter(Boolean).join("  |  ");
+    function sampleTip(e, cell) {
       const s = cell.getField().replace(/_vaf$/, ""), d = cell.getRow().getData();
+      if (isCNV(d)) return d[s + "_cn_fc"] == null ? "" : s + " · fold change " + d[s + "_cn_fc"].toFixed(2) + " · " + (d[s + "_cn_call"] === "none" ? "not called" : d[s + "_cn_call"]);
+      if (isSV(d)) { const t = supText(d[s + "_svsup"] || {}); return s + " · " + (d[s + "_sv"] === "-" ? "not found" : d[s + "_sv"]) + (t ? " · " + t : ""); }
       if (d[s + "_gt"] == null) return "";
       const dp = d[s + "_dp"];
       return s + " · GT " + d[s + "_gt"] + " · AD " + d[s + "_ad"] + (dp == null ? "" : " · DP " + dp) +
         (d[s + "_vaf"] == null ? "" : " · VAF " + d[s + "_vaf"].toFixed(2)) + (dp != null && dp < QC_T.min_dp ? " · depth below " + QC_T.min_dp + "×" : "");
     }
-    function detailHtml(d) {
+
+    // Depth vs sample median cov.: the site's DP as a share of the sample's median coverage (Samples table). Marked for carriers only:
+    // a sample without the variant has the lowest depth of a reference block as its DP, which is low at most sites.
+    const MED_COV = Object.fromEntries(QC.map(r => [r.sample, r.median_coverage]));
+    const DEPTH_LOW = 0.3, DEPTH_HIGH = 2;
+    const depthShare = (s, dp, carrier) => {
+      const m = MED_COV[s]; if (dp == null || !m) return '<td class="r"></td>';
+      const x = dp / m, odd = carrier && (x < DEPTH_LOW || x > DEPTH_HIGH);
+      return '<td class="r' + (odd ? " g1" : carrier ? "" : " muted") + '">' + Math.round(x * 100) + "% of " + m + "×</td>";
+    };
+    function shortDetail(d) {
       const rows = SAMPLES.map(s => {
         const gt = d[s + "_gt"], dp = d[s + "_dp"], vaf = d[s + "_vaf"];
-        const url = isRef(gt) ? "" : IGV_LOCUS.replace("{sample}", encodeURIComponent(s)).replace("{chrom}", encodeURIComponent(d.chrom)).replace("{pos}", d.pos);
+        const url = isRef(gt) ? "" : igv(s, d.chrom, d.pos);
         return "<tr><td class=\"s\">" + esc(s) + "</td><td>" + esc(gt == null ? "" : gt) + '</td><td class="r">' + esc(d[s + "_ad"] == null ? "" : d[s + "_ad"]) +
-          '</td><td class="r' + (dp != null && dp < QC_T.min_dp ? " g1" : "") + '">' + (dp == null ? "" : dp) + '</td><td class="r">' + (vaf == null ? "–" : vaf.toFixed(2)) +
+          '</td><td class="r' + (dp != null && dp < QC_T.min_dp ? " g1" : "") + '">' + (dp == null ? "" : dp) + "</td>" + depthShare(s, dp, !isRef(gt)) + '<td class="r">' + (vaf == null ? "–" : vaf.toFixed(2)) +
           "</td><td>" + (url ? '<a href="' + url + '" target="_blank">Sample ↗</a>' : "") + "</td></tr>";
       }).join("");
-      return '<div class="snv-detail"><div class="meta"><span>FILTER <b class="mono">' + esc(d.filter || "PASS") + '</b></span><span class="mono" style="overflow-wrap:anywhere">' +
-        esc(d.ref) + " &gt; " + esc(d.alt) + "</span>" + (d.orig_alt ? "<span>Multi-allelic site: " + esc(d.orig_alt) + "</span>" : "") +
-        '</div><div class="tbl"><table><thead><tr><th>Sample</th><th>GT</th><th class="r">AD ref,alt</th><th class="r">DP</th><th class="r">VAF</th><th>IGV</th></tr></thead><tbody>' + rows + "</tbody></table></div></div>";
+      return '<div class="snv-detail"><div class="meta"><span>Short variant</span><span>FILTER <b class="mono">' + esc(d.filter || "PASS") + '</b></span><span class="mono" style="overflow-wrap:anywhere">' +
+        esc(d.ref) + " &gt; " + esc(d.alt) + "</span>" + (d.hgvs_c ? '<span class="mono">' + esc(d.hgvs_c) + "</span>" : "") + (d.hgvs_p ? '<span class="mono">' + esc(d.hgvs_p) + "</span>" : "") +
+        (d.orig_alt ? "<span>Multi-allelic site: " + esc(d.orig_alt) + "</span>" : "") +
+        '</div><div class="tbl"><table><thead><tr><th>Sample</th><th>GT</th><th class="r">AD ref,alt</th><th class="r">DP</th><th class="r" title="DP as a share of the median coverage of the sample">Depth vs sample median cov.</th><th class="r">VAF</th><th>IGV</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+        '<div class="foot" style="max-width:1000px;line-height:1.5"><b>Depth vs sample median cov.</b> is DP as a share of the sample\'s median coverage (Samples table). DP counts only the reads HaplotypeCaller kept after its own read filters and local reassembly, ' +
+        "so it is usually well below 100%. Amber, for samples that carry the variant: under " + DEPTH_LOW * 100 + "% (few reads behind the call) or over " + DEPTH_HIGH * 100 + "% (a repeat or an amplified region). " +
+        "For a sample without the variant, DP is the lowest depth over a block of positions and reads lower still.</div></div>";
     }
+    function svDetail(d) {
+      const g = d.genes || [], eff = d.gene_effects || {};
+      const genes = g.length ? '<div class="genes"><b>' + g.length + " " + pl(g.length, "gene", "genes") + ":</b> " +
+        g.map(x => '<span class="mono">' + esc((d.genes_cut || []).includes(x) ? x + " (cut)" : x) + "</span>" + (eff[x] ? ' <span class="muted">' + esc(eff[x][1].replace(/_variant$/, "").replace(/_/g, " ")) + "</span>" : "")).join(", ") + "</div>" : "";
+      const near = (d.near || []).length ? '<div class="genes"><b>Nearby (SnpEff up- and downstream, distance as SnpEff writes it):</b> ' + d.near.slice(0, 4).map(n => esc(n[2] + " of " + n[0]) + ' <span class="muted">' + fmt(n[1]) + " bp</span>").join(", ") + "</div>" : "";
+      const rows = SAMPLES.map(s => {
+        const c = d[s + "_sv"] || "-", sup = d[s + "_svsup"] || {};
+        const links = c === "-" ? "" : c.split("+").map(x => x.toLowerCase()).map(x =>
+          '<a href="' + svIgv(s, x, d.chrom, d.pos) + '" target="_blank">' + (x === "manta" ? "Manta" : "TIDDIT") + " ↗</a>").join(" ");
+        return '<tr><td class="s">' + esc(s) + "</td><td>" + svCall(c) + "</td><td>" + esc(supText(sup)) + "</td><td>" + links + "</td></tr>";
+      }).join("");
+      return '<div class="snv-detail"><div class="meta"><span>SV <b>' + esc(d.mut_type) + '</b></span><span>FILTER <b class="mono">' + esc(d.filter || "PASS") + '</b></span><span class="mono">' + esc(locusText(d)) +
+        "</span><span>" + (d.mut_type === "BND" ? "" : esc(fmt(d.svlen || (d.end - d.pos)) + " bp · ")) + esc(d.precision || "") + "</span>" +
+        (d.position_from ? "<span>position from " + (d.position_from === "manta" ? "Manta" : "TIDDIT") + "</span>" : "") +
+        (d.merged_from ? "<span>merged from: " + esc(d.merged_from) + "</span>" : "") + "</div>" + genes + near +
+        '<div class="tbl"><table><thead><tr><th>Sample</th><th>Caller(s)</th><th>Genotype and read support</th><th>IGV</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+        '<div class="foot">Manta: GT genotype, FT sample filter, PR spanning pairs and SR split reads (ref,alt). TIDDIT: DV discordant pairs and RV split reads supporting the event.</div></div>';
+    }
+    // one small plot per sample: the CNVKit bins of the region (shaded) and a few on either side, log2 scale,
+    // with the gain and loss thresholds; all samples of a row share the scale
+    function cnPlot(d, s, range) {
+      const P = d.cn_plot, v = P && P.log2[s];
+      if (!v) return "";
+      const W = 360, H = 56, n = v.length, bw = W / n, [lo, hi] = range, y = l => H - (Math.min(hi, Math.max(lo, l)) - lo) / (hi - lo) * H;
+      const line = (l, cls) => '<line class="' + cls + '" x1="0" x2="' + W + '" y1="' + y(l).toFixed(1) + '" y2="' + y(l).toFixed(1) + '"/>';
+      const bars = v.map((l, i) => { if (l == null) return "";
+        const inside = i >= P.lo && i < P.hi, c = cnClass(l), top = Math.min(y(l), y(0)), h = Math.max(1.5, Math.abs(y(l) - y(0)));
+        return '<rect class="' + (inside ? (c || "in") : "out") + '" x="' + (i * bw + 0.5).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + Math.max(1, bw - 1).toFixed(1) + '" height="' + h.toFixed(1) +
+          '"><title>' + esc(d.chrom + ":" + fmt(P.start[i] + 1) + "–" + fmt(P.end[i]) + " · fold change " + Math.pow(2, l).toFixed(2)) + "</title></rect>"; }).join("");
+      return '<svg class="cn-plot" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="CNVKit bins of the region in ' + esc(s) + '">' +
+        "<title>One scale for the samples of this row, set by the bins of the region; a higher bar beside the region is cut off at the edge</title>" +
+        '<rect class="span" x="' + (P.lo * bw).toFixed(1) + '" y="0" width="' + ((P.hi - P.lo) * bw).toFixed(1) + '" height="' + H + '"/>' +
+        line(CN_T.gain, "thr") + line(CN_T.loss, "thr") + line(0, "zero") + bars +
+        (P.first ? '<line class="edge" x1="1" x2="1" y1="0" y2="' + H + '"><title>start of ' + esc(d.chrom) + "</title></line>" : "") +
+        (P.last ? '<line class="edge" x1="' + (W - 1) + '" x2="' + (W - 1) + '" y1="0" y2="' + H + '"><title>end of ' + esc(d.chrom) + "</title></line>" : "") + "</svg>";
+    }
+    function cnvDetail(d) {
+      const g = d.genes || [], P = d.cn_plot;
+      const all = P ? SAMPLES.flatMap(s => (P.log2[s] || []).slice(P.lo, P.hi).filter(x => x != null)) : [];   // the scale follows the region; bins beside it are cut at its edge
+      const range = [Math.min(-0.8, ...all) - 0.05, Math.max(0.8, ...all) + 0.05];
+      const found = [...new Set((d.source || "").split(";").filter(Boolean).map(x => x.split(":")[0]))];
+      const genes = g.length ? '<div class="genes"><b>' + g.length + " " + pl(g.length, "gene", "genes") + ":</b> " + g.map(x => '<span class="mono">' + esc(x) + "</span>").join(", ") + "</div>" : "";
+      const rows = SAMPLES.map(s => {
+        const call = d[s + "_cn_call"];
+        return '<tr><td class="s">' + esc(s) + "</td><td>" + cnCall(d, s) + "</td><td>" + (call && call !== "none" ? "<b>" + esc(call) + "</b>" : '<span class="muted">not called</span>') +
+          "</td><td>" + cnPlot(d, s, range) +
+          '</td><td><a href="' + svIgv(s, "cnvkit", d.chrom, d.pos) + '" target="_blank">CNVKit ↗</a></td></tr>';
+      }).join("");
+      return '<div class="snv-detail"><div class="meta"><span>CNV <b>' + esc(d.mut_type) + '</b></span><span class="mono">' + esc(locusText(d)) + "</span><span>" + esc(fmt(d.svlen) + " bp · " + d.bins + " bins") +
+        (d.chr_length ? esc(d.whole ? " · the whole contig" : " · " + (100 * d.svlen / d.chr_length).toFixed(0) + " % of " + d.chrom) : "") + "</span>" +
+        (found.length ? "<span>segment found in: " + esc(found.join(", ")) + "</span>" : "") + "</div>" + genes +
+        '<div class="tbl"><table><thead><tr><th>Sample</th><th>Fold change</th><th>Call</th><th>CNVKit bins, ' + (P ? P.hi - P.lo : 0) +
+        " in the region" + (P && (P.lo > 0 || P.hi < P.start.length) ? " and " + (P.lo + P.start.length - P.hi) + " beside it" : "") + '</th><th>IGV</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
+        '<div class="foot" style="max-width:1000px;line-height:1.5"><div><b>Fold change</b> is the average over the whole region. <b>Call:</b> gain when it is above ' + Math.pow(2, CN_T.gain).toFixed(2) + ", loss when it is below " + Math.pow(2, CN_T.loss).toFixed(2) + ".</div>" +
+        "<div><b>Plot:</b> each bar is one bin of about " + CN_BIN + ". Up means more copies, down means fewer.</div>" +
+        "<div>The shaded area is the region. Bars outside it are the neighbouring bins.</div>" +
+        "<div>The dotted lines are the same two thresholds. A blue or red bar is a single bin beyond one of them.</div>" +
+        "<div>A coloured bar alone is not a call. Regions come from CNVKit's segmentation, which starts a new segment only where the change in depth is statistically clear (p &lt; 0.000001, CNVKit's default for whole-genome data); one bin on its own usually is not.</div>" +
+        "<div>A thick vertical line is the end of the chromosome.</div>" +
+        "<div><b>Resolution:</b> at bins of " + CN_BIN + " a region needs a change of about " + CN_BIN3 + " or more, and its ends are good to about " + CN_BIN + ". Shorter changes are in the All bins CSV only. The mitochondrial contig is never a CNV row (see Chromosome copy number).</div></div></div>";
+    }
+    // the locus as tools take it: no thousands separators, a range as chr:start-end, a breakend as its two positions
+    const locusPlain = d => d.chrom + ":" + d.pos + (!hasRange(d) ? "" : isSV(d) && d.mut_type === "BND" ? " " + d.chrom2 + ":" + d.end : "-" + d.end);
+    const locusCopy = d => '<button class="copy-btn loc-copy" type="button" data-copy="' + esc(locusPlain(d)) + '" title="Copy ' + esc(locusPlain(d)) + '">Copy locus</button>';
+    // the button goes at the end of the detail's first line (its .meta, which holds spans only)
+    const detailHtml = d => (isCNV(d) ? cnvDetail(d) : isSV(d) ? svDetail(d) : shortDetail(d)).replace("</div>", locusCopy(d) + "</div>");
 
+    // class-only fields (alleles, HGVS, per-sample GT / AD / DP; SV breakpoint, merge, support) are in the row
+    // detail on the page and are columns of the CSV export (mutationsCsv below), not of this table
+    // the columns that say which row it is stay in place while the sample columns scroll under them; a style rule
+    // lets them scroll again in a narrow window, where they would leave no room
+    // the caller(s) behind a row: one per class, except an SV row, which names those of its merged record over all
+    // samples (SVDB origin), as the cells name them
+    const callerNames = { manta: "Manta", tiddit: "TIDDIT" };
+    SNV.forEach(d => { d.callers = isCNV(d) ? "CNVKit" : !isSV(d) ? "HaplotypeCaller" : (d.merged_from || "").split("+").map(x => callerNames[x.trim()] || x.trim()).filter(Boolean).join(" + "); });
+    const MUT_CALLERS = [...new Set(SNV.map(d => d.callers).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     const cols = [
-      { title: "", field: "_caret", width: 28, headerSort: false, hozAlign: "center", download: false,
+      { frozen: true, title: "", field: "_caret", width: 28, headerSort: false, hozAlign: "center", download: false,
         formatter: c => '<span class="caret">' + (open.has(key(c.getRow().getData())) ? "▼" : "▶") + "</span>" },
-      { title: "Locus", field: "pos", minWidth: 120, cssClass: "mono", titleDownload: "Locus",
-        sorter: (a, b, ar, br) => (chrIdx(ar.getData().chrom) - chrIdx(br.getData().chrom)) || a - b,
-        formatter: c => { const d = c.getRow().getData(); return esc(d.chrom) + ":" + fmt(d.pos); },
-        headerFilter: "input", headerFilterFunc: (t, v, d) => (d.chrom + ":" + d.pos).toLowerCase().includes(String(t).toLowerCase().replace(/,/g, "")),
-        accessorDownload: (v, d) => d.chrom + ":" + d.pos },
-      { title: "Type", field: "mut_type", width: 86, headerFilter: "list", headerFilterParams: { valuesLookup: true }, tooltip: changeText,
+      { frozen: true, title: "Class", field: "cls", width: 126, headerFilter: "list", headerFilterParams: { valuesLookup: true },
+        tooltip: (e, c) => isCNV(c.getRow().getData()) ? "Changed copy-number region: CNVKit segments, read depth" : isSV(c.getRow().getData()) ? "Structural variant: Manta + TIDDIT, merged with SVDB" : "GATK HaplotypeCaller: SNPs, insertions, deletions and substitutions of a few bases",
+        formatter: c => '<span class="cls cls-' + (isCNV(c.getRow().getData()) ? "cnv" : isSV(c.getRow().getData()) ? "sv" : "short") + '">' + esc(c.getValue()) + "</span>" },
+      { frozen: true, title: "Type", field: "mut_type", width: 84, headerFilter: "list", headerFilterParams: { valuesLookup: true }, tooltip: changeText,
         formatter: c => { const v = c.getValue(); return v ? '<span class="mut-type mut-' + esc(v) + '">' + esc(v) + "</span>" : ""; } },
-      { title: "Change", field: "seq_change", width: 130, cssClass: "mono", tooltip: changeText, headerFilter: "input",
-        formatter: c => { const d = c.getRow().getData(); return (d.orig_alt ? '<span class="multi-mark">‡</span> ' : "") + esc(d.seq_change || (shortAllele(d.ref) + " › " + shortAllele(d.alt))); },
-        accessorDownload: (v, d) => v || (d.ref + ">" + d.alt) },
-      { title: "Gene", field: "gene", width: 100, headerFilter: "input", cssClass: "gene" },
-      { title: "Details", field: "details", width: 250, headerFilter: "input", tooltip: true,
+      { frozen: true, title: "Locus", field: "pos", minWidth: 136, cssClass: "mono",
+        sorter: (a, b, ar, br) => (chrIdx(ar.getData().chrom) - chrIdx(br.getData().chrom)) || a - b,
+        tooltip: (e, c) => locusText(c.getRow().getData()),
+        formatter: c => { const d = c.getRow().getData();   // a breakend and a range on two lines (the column is frozen and kept narrow); the filter and the hover use the full text
+          if (isSV(d) && d.mut_type === "BND") return '<div class="loc2">' + contigShort(d.chrom) + ":" + fmt(d.pos) + '</div><div class="loc2">→ ' + contigShort(d.chrom2) + ":" + fmt(d.end) + "</div>";
+          if (hasRange(d)) return '<div class="loc2">' + contigShort(d.chrom) + ":" + fmt(d.pos) + '</div><div class="loc2">– ' + fmt(d.end) + "</div>";
+          return contigShort(d.chrom) + ":" + fmt(d.pos); },
+        headerFilter: "list", headerFilterPlaceholder: "contig or text", headerFilterFunc: locusFilter,
+        headerFilterParams: { values: MUT_CONTIGS, autocomplete: true, freetext: true, allowEmpty: true, listOnEmpty: true, clearable: true },
+        headerTooltip: "Pick a contig to keep every row with an end on it (a breakend is kept under both of its contigs), or type any part of a locus" },
+      { frozen: true, title: "Gene", field: "gene", width: 130, headerFilter: "input", cssClass: "gene",
+        headerFilterFunc: (t, v, d) => (hasRange(d) ? (d.genes || []).join(" ") : (d.gene || "")).toLowerCase().includes(String(t).toLowerCase()),
+        formatter: c => esc(geneText(c.getRow().getData())),
+        tooltip: (e, c) => { const d = c.getRow().getData(); return isCNV(d) ? ((d.genes || []).length ? d.genes.length + " " + pl(d.genes.length, "gene", "genes") + " overlap the region; its ends are bin edges" : "") : isSV(d) && (d.genes || []).length ? d.genes.length + " " + pl(d.genes.length, "gene", "genes") + ((d.genes_cut || []).length && d.genes.length > 1 ? "; [ ] = the event starts or ends inside it (reported breakpoint; " + (d.precision || "") + ")" : "") : ""; } },
+      { title: "Change", field: "seq_change", width: 110, cssClass: "mono", tooltip: changeText, headerFilter: "input",
+        formatter: c => { const d = c.getRow().getData(); return hasRange(d) ? esc(d.seq_change || "") : (d.orig_alt ? '<span class="multi-mark">‡</span> ' : "") + esc(d.seq_change || (shortAllele(d.ref) + " › " + shortAllele(d.alt))); } },
+      { title: "Details", field: "details", width: 230, headerFilter: "input", tooltip: true,
         formatter: c => { const d = c.getRow().getData(); return esc(c.getValue() || [(d.effect || "").replace(/ variant$/, ""), d.hgvs_p].filter(Boolean).join(" · ")); } },
-      { title: "Impact", field: "impact", width: 110, headerFilter: "list", headerFilterParams: { valuesLookup: true }, formatter: c => { const v = c.getValue(); return v ? '<span class="impact impact-' + esc(v) + '">' + esc(v) + "</span>" : ""; } },
-      { title: "Effect", field: "effect", visible: false, download: true },
-      { title: "HGVS c.", field: "hgvs_c", visible: false, download: true },
-      { title: "HGVS p.", field: "hgvs_p", visible: false, download: true },
-      { title: "REF", field: "ref", visible: false, download: true },
-      { title: "ALT", field: "alt", visible: false, download: true },
+      { title: "Impact", field: "impact", width: 100, headerFilter: "list", headerFilterParams: { valuesLookup: true }, tooltip: (e, c) => c.getValue() === "n/a" ? "Not graded: copy number is not annotated by SnpEff, and a region over several genes does not say which gene matters" : "",
+        formatter: c => { const v = c.getValue(); return v === "n/a" ? '<span style="color:var(--muted)">n/a</span>' : v ? '<span class="impact impact-' + esc(v) + '">' + esc(v) + "</span>" : ""; } },
+      { title: "Found in", field: "found_n", width: 100, hozAlign: "center", sorter: "number", headerFilter: "list", headerFilterParams: { valuesLookup: true },
+        formatter: c => { const d = c.getRow().getData(); return '<span class="mono">' + d.found_n + " / " + d.found_of + "</span>"; },
+        tooltip: (e, c) => { const d = c.getRow().getData(); return isCNV(d) ? "samples called a " + (d.mut_type === "mixed" ? "gain or a loss" : d.mut_type) + " over the region" : isSV(d) ? "samples where a caller found it" : "carriers among the " + d.found_of + " samples with reads at the site"; } },
+      { title: "Callers", field: "callers", width: 134, headerFilter: "list", headerFilterParams: { values: MUT_CALLERS, clearable: true },
+        headerFilterFunc: (t, v) => v === t || (!t.includes("+") && String(v || "").split(" + ").includes(t)),   // one caller's name also keeps the rows it shares with another
+        tooltip: (e, c) => isSV(c.getRow().getData()) && c.getValue() ? "the SV caller(s) behind this row, over all samples; each sample's cell names its own" : "" },
     ];
-    SAMPLES.forEach(s => {
-      cols.push({ title: th(nb(s), "VAF · depth"), titleFormatter: "html", titleDownload: s + " VAF", field: s + "_vaf", hozAlign: "center", sorter: "number", minWidth: 120, formatter: vafCell, tooltip: vafTip });
-      cols.push({ title: s + " GT", field: s + "_gt", visible: false, download: true });
-      cols.push({ title: s + " AD", field: s + "_ad", visible: false, download: true });
-      cols.push({ title: s + " DP", field: s + "_dp", visible: false, download: true });
-    });
-    if (!SNV_META.single) cols.push({ title: "Differs between samples", field: "differs", visible: false, download: true, accessorDownload: v => v ? "yes" : "no" });
+    // a sample's state in a row, the same reading as its cell and as Found in: found / not found, and for a
+    // short variant "no reads", which is neither
+    const sampleState = (d, s) => {
+      if (isCNV(d)) return d[s + "_cn_call"] && d[s + "_cn_call"] !== "none" ? "found" : "not found";
+      if (isSV(d)) return d[s + "_sv"] && d[s + "_sv"] !== "-" ? "found" : "not found";
+      if (/^[0,]*$/.test(d[s + "_ad"] || "")) return "no reads";
+      return /[1-9]/.test(d[s + "_gt"] || "") ? "found" : "not found";
+    };
+    SAMPLES.forEach(s => cols.push({ title: th(nb(s), "VAF · depth / SV caller / CN fold change"), titleFormatter: "html", field: s + "_vaf", hozAlign: "center", sorter: "number", minWidth: 130, formatter: sampleCell, tooltip: sampleTip,
+      headerFilter: "list", headerFilterPlaceholder: "any", headerFilterParams: { values: ["found", "not found", "no reads"], clearable: true },
+      headerFilterFunc: (t, v, d) => sampleState(d, s) === t }));
+    if (!SNV_META.hasAnn) ["gene", "details", "impact"].forEach(f => cols.splice(cols.findIndex(c => c.field === f), 1));
 
-    if (!SNV_META.hasAnn) ["gene", "details", "impact", "effect", "hgvs_c", "hgvs_p"].forEach(f => cols.splice(cols.findIndex(c => c.field === f), 1));  // no SnpEff: no gene columns
     const snvAuto = !sized(SNV.length).height;
     const snvTable = new Tabulator("#snv-table", Object.assign({
       data: SNV, layout: "fitDataFill", headerSortTristate: true, columns: cols,
-      placeholder: () => SNV.length ? "No sites match this filter" : "No PASS sites",
+      placeholder: () => SNV.length ? "No rows match this filter" : "No PASS rows",
       rowFormatter: row => {
         const el = row.getElement(), on = open.has(key(row.getData()));
         const old = el.querySelector(":scope > .snv-detail"); if (old) old.remove();
         el.classList.toggle("row-open", on);
         if (on) el.insertAdjacentHTML("beforeend", detailHtml(row.getData()));
       },
-    }, sized(SNV.length)));  // fixed height, not maxHeight: Tabulator 6.3 stalls on maxHeight
-    // opening view: every PASS row; the other views filter on `differs` and on impact
+    }, sized(SNV.length)));
+    // an open row detail keeps the width of the visible part of the table and stays there when the table is
+    // scrolled sideways (the row itself is as wide as all the columns)
+    snvTable.on("tableBuilt", () => {
+      const holder = $("#snv-table .tabulator-tableholder"), setW = () => $("#snv-table").style.setProperty("--mut-w", holder.clientWidth + "px");
+      setW(); new ResizeObserver(setW).observe(holder);
+    });
+    // A click opens or closes the row, but not when it selects text: the mouse-up of a drag over text and the two clicks
+    // of a double-click (which selects a word) are clicks too, and redrawing the row would drop the selection. The short
+    // wait is what tells a single click from the first of two.
+    let rowClickTimer = null;
     snvTable.on("rowClick", (e, row) => {
       if (e.target.closest("a, .snv-detail")) return;
-      const k = key(row.getData()); open.has(k) ? open.delete(k) : open.add(k);
-      row.reformat(); row.normalizeHeight();
-      if (snvAuto) snvTable.redraw(true);  // no fixed height: let the holder grow to fit the detail panel
+      clearTimeout(rowClickTimer);
+      if (e.detail > 1 || String(getSelection()).length) return;
+      rowClickTimer = setTimeout(() => {
+        const k = key(row.getData()); open.has(k) ? open.delete(k) : open.add(k);
+        row.reformat(); row.normalizeHeight();
+        if (snvAuto) snvTable.redraw(true);
+      }, 220);
     });
-    $$(".snv-view").forEach(b => b.addEventListener("click", () => {
-      press($$(".snv-view"), b);
-      b.dataset.view === "pass" ? snvTable.clearFilter() : snvTable.setFilter(VIEWS[b.dataset.view]);
-    }));
-    $("#snv-csv").addEventListener("click", e => { e.preventDefault(); snvTable.download("csv", "snv_indel_events.csv", {}, "active"); });
-  }
-
-  // ---------- SV ----------
-  if ($("#sv-table")) {
-    const differs = d => new Set(SAMPLES.map(s => d[s] || "-")).size > 1;
-    const both = d => SAMPLES.some(s => (d[s] || "").includes("+"));
-    const nDiff = SV.filter(differs).length, nBoth = SV.filter(both).length;
-    fill("sv-differ", nDiff); fill("sv-both", nBoth);
-    sumRow(nBoth, pl(nBoth, "SV event", "SV events"), "#sv", "PASS in both Manta and TIDDIT · " + SV.length + " in at least one");
-    const caller = c => { const v = c.getValue(); return !v || v === "-" ? '<span class="vaf-ref">—</span>' : v.includes("+") ? "<b>" + esc(v.replace("+", " + ")) + "</b>" : esc(v); };
-    const svCols = [
-      { title: "Type", field: "svtype", width: 80, cssClass: "mono", headerFilter: "list", headerFilterParams: { valuesLookup: true }, formatter: c => "<b>" + esc(c.getValue()) + "</b>" },
-      { title: "Location", field: "pos", minWidth: 260, cssClass: "mono", titleDownload: "Location",
-        sorter: (a, b, ar, br) => (chrIdx(ar.getData().chrom) - chrIdx(br.getData().chrom)) || a - b,
-        formatter: c => { const d = c.getRow().getData(); return d.svtype === "BND" ? esc(d.chrom) + ":" + fmt(d.pos) + " → " + esc(d.chrom2) + ":" + fmt(d.end) : esc(d.chrom) + ":" + fmt(d.pos) + "–" + fmt(d.end); },
-        accessorDownload: (v, d) => d.chrom + ":" + d.pos + "-" + d.chrom2 + ":" + d.end },
-      { title: "Length", field: "svlen", width: 100, hozAlign: "right", sorter: "number", cssClass: "mono", formatter: c => c.getRow().getData().svtype === "BND" ? "—" : fmtLen(c.getValue() || 0) },
-    ];
-    SAMPLES.forEach(s => svCols.push({ title: nb(s), field: s, minWidth: 140, formatter: caller, headerFilter: "list", headerFilterParams: { valuesLookup: true } }));
-    const svTable = new Tabulator("#sv-table", Object.assign({
-      data: SV, layout: "fitDataFill", headerSortTristate: true, columns: svCols, placeholder: "No PASS events",
-      initialSort: [{ column: "pos", dir: "asc" }],
-    }, sized(SV.length)));
-    $$(".sv-view").forEach(b => b.addEventListener("click", () => {
-      press($$(".sv-view"), b);
-      b.dataset.view === "diff" ? svTable.setFilter(differs) : svTable.clearFilter();
-    }));
+    $("#snv-table").addEventListener("click", e => {
+      const b = e.target.closest(".loc-copy"); if (!b) return;
+      const t = b.dataset.copy;
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy locus"; }, 1500); },
+        () => { b.textContent = t; const r = document.createRange(); r.selectNodeContents(b); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });   // no clipboard (a sandboxed preview): show the text, selected
+    });
+    const applyFilter = () => {
+      const f = [];
+      if (sharedOnly) f.push(isShared);
+      if (codingOnly) f.push(isCoding);
+      if (geneHit) f.push(isGeneHit);
+      if (strongOnly) f.push(isStrong);
+      f.length ? snvTable.setFilter(d => f.every(fn => fn(d))) : snvTable.clearFilter();
+    };
+    const sb = $("#mut-shared"), cb = $("#mut-coding"), gb = $("#mut-genehit"), gsb = $("#mut-genehit-short");
+    if (sb) sb.addEventListener("click", () => { sharedOnly = !sharedOnly; sb.setAttribute("aria-pressed", String(sharedOnly)); applyFilter(); });
+    if (cb) cb.addEventListener("click", () => { codingOnly = !codingOnly; cb.setAttribute("aria-pressed", String(codingOnly)); applyFilter(); });
+    // the two gene-hit buttons are one choice: pressing one releases the other
+    const setGeneHit = mode => { geneHit = mode; if (gb) gb.setAttribute("aria-pressed", String(mode === "all")); if (gsb) gsb.setAttribute("aria-pressed", String(mode === "short")); };
+    if (gb) gb.addEventListener("click", () => { setGeneHit(geneHit === "all" ? null : "all"); applyFilter(); });
+    if (gsb) gsb.addEventListener("click", () => { setGeneHit(geneHit === "short" ? null : "short"); applyFilter(); });
+    const setStrong = on => { strongOnly = on; if (tb) tb.setAttribute("aria-pressed", String(on)); };
+    if (tb) {
+      tb.addEventListener("click", () => { setStrong(!strongOnly); applyFilter(); });
+      [sLo, sHi].forEach(el => el.addEventListener("change", () => {   // a value outside the range is brought back into it
+        el.value = el === sLo ? cut(sLo, CN_STRONG.loss, 0, CN_FLOOR.loss) : cut(sHi, CN_STRONG.gain, CN_FLOOR.gain, Infinity);
+        setStrong(true); applyFilter(); }));
+      snvTable.on("tableBuilt", applyFilter);   // the page opens with the filter on
+    }
+    // the rows listed, and one way back to all of them
+    const showCount = n => {
+      const some = sharedOnly || codingOnly || geneHit || strongOnly || snvTable.getHeaderFilters().length > 0;
+      $("#mut-count").textContent = n === SNV.length ? fmt(n) + " " + pl(n, "row", "rows") : fmt(n) + " of " + fmt(SNV.length) + " rows";
+      $("#mut-clear").hidden = !some;
+    };
+    snvTable.on("dataFiltered", (filters, rows) => showCount(rows.length));
+    showCount(SNV.length);
+    // a Summary line: clear what is set, then the line's own filters; the link itself scrolls to the table
+    $("#sum-rows").addEventListener("click", e => {
+      const a = e.target.closest("a[data-mut]"); if (!a) return;
+      $("#mut-clear").click();
+      const mut = JSON.parse(a.dataset.mut);
+      if (mut._strong && tb) { sLo.value = fcTxt(CN_STRONG.loss); sHi.value = fcTxt(CN_STRONG.gain); setStrong(true); applyFilter(); }   // the line's number is counted at the default cut-offs
+      delete mut._strong;
+      Object.entries(mut).forEach(([field, value]) => snvTable.setHeaderFilterValue(field, value));
+    });
+    $("#mut-clear").addEventListener("click", () => {
+      sharedOnly = codingOnly = false; [sb, cb].forEach(b => b && b.setAttribute("aria-pressed", "false")); setGeneHit(null);
+      setStrong(false);
+      snvTable.clearHeaderFilter(); applyFilter();
+    });
+    // --- CSV export: the rows listed right now, one typed column per value (a column a class does not have stays empty).
+    // Positions are 1-based and inclusive, as in the VCFs; an SV's are the priority caller's (sv_position_from).
+    function mutationsCsv(rows) {
+      // plain characters only: Excel opens a CSV in the local code page and shows ·, ↔, ±, – and → as garbage
+      const ascii = t => String(t).replace(/ · /g, "; ").replace(/ ↔ /g, " <-> ").replace(/±/g, "+/-").replace(/[–—]/g, "-").replace(/→/g, ">").replace(/Δ/g, "del ").replace(/…/g, "...").replace(/×/g, "x");
+      const plain = t => ascii(t || "").replace(/(\d),(?=\d{3})/g, "$1");
+      const shared = [
+        ["class", d => d.cls], ["type", d => d.mut_type], ["chromosome", d => d.chrom], ["start", d => d.pos],
+        ["end", d => isCNV(d) ? d.end : isSV(d) ? (d.mut_type === "BND" ? d.pos : d.end) : d.pos + Math.max(1, (d.ref || "").length) - 1],
+        ["chromosome_2", d => isSV(d) && d.mut_type === "BND" ? d.chrom2 : ""], ["position_2", d => isSV(d) && d.mut_type === "BND" ? d.end : ""],
+        ["size_bp", d => isCNV(d) ? d.svlen : isSV(d) ? (d.mut_type === "BND" ? "" : d.svlen || (d.end - d.pos)) : Math.abs((d.alt || "").length - (d.ref || "").length)],
+        ["change", d => hasRange(d) ? "" : plain(d.seq_change || (d.ref + ">" + d.alt))],
+        ["gene", d => hasRange(d) ? (d.genes || []).join(";") : d.gene],
+        ["details", d => d.details || [(d.effect || "").replace(/ variant$/, ""), d.hgvs_p].filter(Boolean).join(" · ")],
+        ["effect", d => d.effect], ["impact", d => d.impact], ["found_in", d => d.found_n], ["found_of", d => d.found_of],
+        ["ref", d => isShort(d) ? d.ref : ""], ["alt", d => isShort(d) ? d.alt : ""], ["hgvs_c", d => d.hgvs_c], ["hgvs_p", d => d.hgvs_p],
+        ["sv_position_from", d => d.position_from], ["sv_merged_from", d => d.merged_from], ["sv_breakpoint", d => d.precision], ["sv_filter", d => isSV(d) ? d.filter : ""],
+        ["cn_bins", d => d.bins],
+      ];
+      const perSample = SAMPLES.flatMap(s => [
+        [s + "_VAF", d => isShort(d) ? d[s + "_vaf"] : ""], [s + "_GT", d => d[s + "_gt"]], [s + "_AD", d => d[s + "_ad"]], [s + "_DP", d => d[s + "_dp"]],
+        [s + "_SV_caller", d => isSV(d) && d[s + "_sv"] !== "-" ? d[s + "_sv"] : ""], [s + "_SV_support", d => isSV(d) ? supText(d[s + "_svsup"] || {}).replace(/ · /g, " ").split("  |  ").filter(t => !/^(Manta|TIDDIT) GT \.\/\.$/.test(t)).join("; ") : ""],
+        [s + "_CN_fold_change", d => d[s + "_cn_fc"]], [s + "_CN_log2", d => d[s + "_cn_l2"]], [s + "_CN_call", d => d[s + "_cn_call"]],
+      ]);
+      const colsCsv = shared.concat(perSample);
+      const q = v => { v = v == null ? "" : ascii(v); return /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+      return [colsCsv.map(c => q(c[0])).join(",")].concat(rows.map(d => colsCsv.map(c => q(c[1](d))).join(","))).join("\n") + "\n";
+    }
+    const saveCsv = (rows, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([mutationsCsv(rows)], { type: "text/csv;charset=utf-8" }));
+      a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    $("#snv-csv").addEventListener("click", e => { e.preventDefault(); saveCsv(snvTable.getData("active"), "mutations.csv"); });
+    // every row in genomic order, whatever the table is filtered or sorted by (Files and read-level views)
+    if ($("#mut-csv-all")) $("#mut-csv-all").addEventListener("click", e => { e.preventDefault(); saveCsv(SNV, "mutations_all.csv"); });   // only where the renderer wrote no file
   }
 
   // ---------- Copy number ----------
   if ($("#cn-chr-table")) {
     const isChange = l2 => l2 != null && (l2 < CN_T.loss || l2 > CN_T.gain);
     const cnCls = l2 => l2 < CN_T.deep_loss ? "cn-deep" : l2 < CN_T.loss ? "cn-loss" : l2 >= CN_T.amp ? "cn-amp" : l2 > CN_T.gain ? "cn-gain" : "";
-    let metric = "fold", source = CN_CONTIG.length ? "tiddit" : "cnvkit", onlyChanged = false, winChr = "all", differOnly = false, M = null;
+    let metric = "fold", source = CN_CONTIG.length ? "tiddit" : "cnvkit", onlyChanged = false, M = null;
     const val = (fc, l2) => metric === "log2" ? (l2 >= 0 ? "+" : "") + l2.toFixed(2) : (fc != null ? fc : Math.pow(2, l2)).toFixed(2);
 
     function matrix() {
@@ -1059,86 +1391,17 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
     // Summary rows: aneuploid chromosomes always from TIDDIT (incl. Mito) when available
     const sumM = (() => { const keep = source; source = CN_CONTIG.length ? "tiddit" : "cnvkit"; const m = matrix(); source = keep; return m; })();
     const nAneu = sumM.chrs.filter((c, ci) => sumM.rows.some(r => r["c" + ci] && isChange(r["c" + ci].eff))).length;
-    sumRow(nAneu, pl(nAneu, "Aneuploid chromosome", "Aneuploid chromosomes"), "#cn-chr",
+    sumRow(nAneu, pl(nAneu, "Aneuploid chromosome", "Aneuploid chromosomes"), "#cn",
       "of " + sumM.chrs.length + " · " + sumM.label + " fold change < " + Math.pow(2, CN_T.loss).toFixed(2) + " or > " + Math.pow(2, CN_T.gain).toFixed(2));
 
-    // Changed regions (every row of cn_changed_regions.csv; a row's samples are called on their mean bin log2)
-    let winTable = null;
-    if ($("#cn-win-table")) {
-      const nRegDiffer = CN_WIN.filter(w => w.differs).length;
-      sumRow(CN_WIN.length, pl(CN_WIN.length, "Changed region", "Changed regions"), "#cn-win", nRegDiffer + " differ between samples · CNVKit segments, same thresholds");
-      const chrsPresent = [...new Set(CN_WIN.map(w => w.chromosome))].sort((a, b) => chrIdx(a) - chrIdx(b));
-      $("#win-chr").innerHTML = ["all"].concat(chrsPresent).map(c => '<button class="btn chip" data-chr="' + esc(c) + '" aria-pressed="' + (c === "all") + '">' + (c === "all" ? "All" : esc(c)) + "</button>").join("");
-
-      const winSamples = () => onlyChanged ? M.changed.map(r => r.sample) : SAMPLES;
-      function winData(ss) {
-        return CN_WIN.map(w => {
-          const ls = ss.map(s => ({ s: s, fc: w[s + "_fold_change"], l2: w[s + "_log2"], ci: w[s + "_ci"] }));
-          const ch = ls.filter(x => x.l2 != null && isChange(x.l2)), loss = ch.filter(x => x.l2 < 0).length;
-          const fcs = ch.map(x => x.fc != null ? x.fc : Math.pow(2, x.l2));
-          const inDir = ch.filter(x => (x.l2 < 0) === (w.direction === "loss")).length;
-          return Object.assign({}, w, { _ls: ls, _ch: ch.length, _n: ss.length, _gain: ch.length - loss, _loss: loss, _span: w.end - w.start,
-            _differs: inDir > 0 && inDir < ss.length,
-            _lo: fcs.length ? Math.min(...fcs) : null, _hi: fcs.length ? Math.max(...fcs) : null });
-        }).filter(r => !(differOnly && !r._differs) && (winChr === "all" || r.chromosome === winChr));
-      }
-      function winCols(ss) {
-        const compact = ss.length > (PRESENT ? 12 : 8), w = compact ? Math.max(240, ss.length * 9) : ss.length * 120;
-        const range = r => { if (r._lo == null) return ""; const f = v => metric === "log2" ? Math.log2(v).toFixed(2) : v.toFixed(2); return r._lo === r._hi ? f(r._lo) : f(r._lo) + " – " + f(r._hi); };
-        return [
-          { title: "Locus", field: "start", minWidth: 190, cssClass: "mono", titleDownload: "Locus",
-            sorter: (a, b, ar, br) => (chrIdx(ar.getData().chromosome) - chrIdx(br.getData().chromosome)) || a - b,
-            formatter: c => { const d = c.getRow().getData(); return esc(d.chromosome) + ":" + fmt(d.start) + "–" + fmt(d.end); },
-            accessorDownload: (v, d) => d.chromosome + ":" + d.start + "-" + d.end },
-          { title: "Span", field: "_span", width: 80, hozAlign: "right", sorter: "number", cssClass: "mono", formatter: c => '<span style="color:var(--muted)">' + fmtLen(c.getValue()) + "</span>" },
-          { title: "Chr length", field: "chr_length", width: 100, hozAlign: "right", sorter: "number", cssClass: "mono", formatter: c => c.getValue() == null ? "" : '<span style="color:var(--muted)">' + fmtLen(c.getValue()) + "</span>" },
-          { title: "Bins", field: "bins", width: 64, hozAlign: "right", sorter: "number", cssClass: "mono", tooltip: (e, c) => "CNVKit bins in the region · found by " + c.getRow().getData().source.replaceAll(";", ", ") },
-          { title: "Changed in", field: "_ch", minWidth: 150, sorter: "number",
-            formatter: c => { const r = c.getRow().getData(), p = []; if (r._gain) p.push("gain " + r._gain); if (r._loss) p.push("loss " + r._loss); return r._ch + " / " + r._n + (p.length ? " · " + p.join(", ") : ""); } },
-          { title: metric === "log2" ? "log2 ratio" : "Fold change", field: "_lo", minWidth: 120, hozAlign: "right", sorter: "number", cssClass: "mono", formatter: c => range(c.getRow().getData()) },
-          { title: compact ? '<span style="font-weight:400;color:var(--muted)">' + ss.length + " samples, same order as the table above · hover a cell</span>"
-                           : '<div class="strip-head">' + ss.map(s => "<span>" + esc(nb(s)) + "</span>").join("") + "</div>",
-            titleFormatter: "html", field: "_ls", width: w + 20, headerSort: false, cssClass: "strip-col", download: false,
-            formatter: c => {
-              const d = c.getRow().getData();
-              return '<div class="strip' + (compact ? " compact" : "") + '">' + d._ls.map(x => {
-                const chg = isChange(x.l2), fc = x.fc != null ? x.fc : Math.pow(2, x.l2);
-                const t = esc(x.s + " · " + d.chromosome + ":" + fmt(d.start) + "–" + fmt(d.end) + " · fold change " + (x.l2 == null ? "n/a" : fc.toFixed(2)) + " · log2 " + (x.l2 == null ? "n/a" : x.l2.toFixed(2)) +
-                  (x.ci ? " · segment 50 % interval " + x.ci[0].toFixed(2) + " to " + x.ci[1].toFixed(2) + " (log2)" : ""));
-                return '<span title="' + t + '" class="' + (chg ? cnCls(x.l2) : "cn-none") + '">' + (compact || x.l2 == null ? "" : val(x.fc, x.l2)) + "</span>";
-              }).join("") + "</div>";
-            } },
-        ];
-      }
-      winTable = new Tabulator("#cn-win-table", Object.assign({
-        data: winData(winSamples()), layout: "fitDataFill", columns: winCols(winSamples()), placeholder: "No changed regions for this filter",
-        headerSortTristate: true,
-      }, sized(16)));
-      winTable.refresh = () => {
-        const ss = winSamples(), data = winData(ss);
-        winTable.setColumns(winCols(ss)); winTable.replaceData(data);
-        $("#cn-win-sub").textContent = "CNVKit segments · showing " + data.length + " of " + CN_WIN.length + " regions";
-      };
-      winTable.on("tableBuilt", winTable.refresh);
-      $("#win-chr").addEventListener("click", e => { const b = e.target.closest("[data-chr]"); if (!b) return; winChr = b.dataset.chr; press($$("#win-chr .btn"), b); winTable.refresh(); });
-      $("#win-differ").addEventListener("click", e => { differOnly = !differOnly; e.currentTarget.setAttribute("aria-pressed", String(differOnly)); winTable.refresh(); });
-    }
-
-    $$(".cn-src").forEach(b => {
-      b.setAttribute("aria-pressed", String(b.dataset.src === source));
-      b.addEventListener("click", () => {
-        source = b.dataset.src; press($$(".cn-src"), b);
-        M = matrix(); chrTable.setColumns(chrCols(M)); chrTable.replaceData(M.rows).then(updateChr);
-        if (winTable && onlyChanged) winTable.refresh();
-      });
-    });
+    // one source per page: TIDDIT's table when the run has it, else CNVKit's chromosome value
     $$(".cn-metric").forEach(b => b.addEventListener("click", () => {
       metric = b.dataset.metric; press($$(".cn-metric"), b);
-      chrTable.redraw(true); if (winTable) winTable.refresh();
+      chrTable.redraw(true);
     }));
     $("#cn-only").addEventListener("click", e => {
       onlyChanged = !onlyChanged; e.currentTarget.setAttribute("aria-pressed", String(onlyChanged));
-      updateChr(); if (winTable) winTable.refresh();
+      updateChr();
     });
     chrTable.on("tableBuilt", updateChr);
   }
@@ -1175,7 +1438,7 @@ html.present .strip{height:26px} html.present .strip.compact{height:18px}
       h.textContent = "Inside this preview frame a click cannot download. Right-click and choose \u201cOpen link in new tab\u201d, or use the same file in the run\u2019s Outputs tab.";
       row.appendChild(h);
     });
-    const v = $("#snv-csv"); if (v) v.style.display = "none";
+    ["#snv-csv", "#mut-csv-all"].forEach(s => { const v = $(s); if (v) v.style.display = "none"; });
   }
 })();
 </script>

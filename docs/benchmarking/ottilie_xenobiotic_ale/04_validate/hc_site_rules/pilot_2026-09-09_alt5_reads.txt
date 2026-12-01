@@ -1,0 +1,6 @@
+rows: hc_site_rules/pilot_2026-09-09_alt5_rows.tsv
+records 38 -> hc_site_rules/pilot_2026-09-09_alt5_reads.tsv
+SNP      9: artefact-like 5, plausible 2, unclear 2
+indel   29: artefact-like 27, plausible 1, unclear 1
+all     38: artefact-like 32, plausible 3, unclear 3
+HIGH or MODERATE impact among them: 4: III:200861 MATALPHA1 artefact-like; IV:727547 YCF1 plausible; XIV:300929 YNL179C artefact-like; XIV:300948 YNL179C artefact-like

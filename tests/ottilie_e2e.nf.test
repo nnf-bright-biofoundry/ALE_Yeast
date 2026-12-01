@@ -34,6 +34,11 @@ nextflow_pipeline {
     //                  (the HTML file itself is .nftignore-excluded); hashed since blobs reach ~160 KB.
     //   hc_cohort_vcf — the joint/cohort HaplotypeCaller VCF records (## headers stripped: they carry a
     //                  wall-clock GATK timestamp), hashed. The complete SNV/INDEL superset.
+    //   sv_cohort_ann — per cohort SV view, [records, records with snpEff ANN] (2026-11-17).
+    //   index_mutations — the index's merged table: rows per class, and every SV row as type, locus, gene
+    //                  cell (brackets = cut genes), Details, impact, Found in (2026-11-20), breakpoint text and the caller its position is from (2026-11-24); every CNV
+    //                  row as type, locus, size, gene cell, Details, Found in, each sample's fold change
+    //                  and call, and the bins its plot draws: left of, in and right of the region (2026-11-23).
     // Determinism of every hashed/snapshotted item verified across two independent runs.
 
     test("ottilie 2-sample: full ALE workflow + mutation report") {
@@ -82,6 +87,33 @@ nextflow_pipeline {
             // the records and ignores the timestamped ## header. This report-bundle copy also implicitly
             // validates the PUBLISH_VCFS rename/curate step.
             def hc_cohort_vcf = path("$reports/vcf/haplotypecaller/cohort_haplotypecaller_annotated.vcf.gz").vcf.variantsMD5
+
+            // The cohort SV VCFs carry snpEff's gene annotation (2026-11-17). Their md5 is .nftignore'd
+            // (gzip framing), so the snapshot pins, per view, [records, records with ANN]: the merged
+            // records unchanged in number, and annotated.
+            def sv_cohort_ann = ['union', 'union_pass'].collectEntries { mode ->
+                def recs = new java.util.zip.GZIPInputStream(new File("$reports/data/sv_cohort_merged_${mode}.vcf.gz").newInputStream())
+                    .getText().readLines().findAll { !it.startsWith('#') }
+                [(mode): [ recs.size(), recs.count { it.split('\t')[7].split(';').any { f -> f.startsWith('ANN=') } } ]]
+            }
+
+            // The index's merged table (2026-11-20): short-variant and SV rows in one table (the page's SNV data
+            // array). Pinned: the rows per class, and each SV row's annotation as the page builds it, so a change in
+            // the gene cell, the brackets (GFF3 input) or the Details text shows in the snapshot.
+            def index_rows = new groovy.json.JsonSlurper().parseText(
+                (path("$reports/index.html").text =~ /(?m)^\s*const SNV\s*=\s*(\[.*\]);/)[0][1])
+            def index_mutations = [
+                index_rows.countBy { it.cls },
+                index_rows.findAll { it.cls == 'SV' }.collect { r ->
+                    def genes = r.genes.collect { g -> r.genes.size() > 1 && g in r.genes_cut ? "[${g}]" : g }
+                    "${r.mut_type} ${r.chrom}:${r.pos}-${r.chrom2}:${r.end} | ${genes.size() > 15 ? genes.first() + '-' + genes.last() + ' (' + genes.size() + ')' : genes.join(',')} | ${r.details} | ${r.impact} | ${r.found_n}/${r.found_of} | ${r.precision} | position from ${r.position_from}".toString()
+                },
+                index_rows.findAll { it.cls == 'CNV' }.collect { r ->
+                    def cells = r.keySet().findAll { it.endsWith('_cn_fc') }.sort().collect { k -> "${k - '_cn_fc'} ${r[k]} ${r[(k - '_cn_fc') + '_cn_call']}" }
+                    def p = r.cn_plot
+                    "${r.mut_type} ${r.chrom}:${r.pos}-${r.end} | ${r.seq_change} | ${r.genes.size() > 15 ? r.genes.first() + '-' + r.genes.last() + ' (' + r.genes.size() + ')' : r.genes.join(',')} | ${r.details} | ${r.impact} | ${r.found_n}/${r.found_of} | ${cells.join(', ')} | plot bins ${p.lo}+${p.hi - p.lo}+${p.start.size() - p.hi}".toString()
+                }
+            ]
 
             // Post-trim FastQC (2026-09-23): MultiQC must render FastQC twice — raw reads, then the fastp
             // output — with fastp between them, and the two passes must share General Stats ROWS (the
@@ -163,7 +195,9 @@ nextflow_pipeline {
                     stable_name,
                     stable_path,
                     report_tablejson,
-                    hc_cohort_vcf
+                    hc_cohort_vcf,
+                    sv_cohort_ann,
+                    index_mutations
                 ).match() }
             )
         }

@@ -282,6 +282,15 @@ non-obvious rules, each learned by running it — full detail in the same doc:
   `docs/benchmarking/ottilie_xenobiotic_ale/01_data_retrieval/release/generate_test_data.sh`; on a fresh machine
   fetch from the public blob (no creds) with `download_test_data.sh`. Full lineage/prep:
   [`docs/benchmarking/ottilie_xenobiotic_ale/DATA_PROVENANCE.md`](docs/benchmarking/ottilie_xenobiotic_ale/DATA_PROVENANCE.md).
+- **Which dataset answers which question** (written down 2026-11-25): the **2-sample test set** answers "does the
+  code run and give the same output" (the contract test, CI, an install check) and nothing about quality: it is a
+  read subsample on five contigs with 5 truth events, so never judge a caller, a filter or a threshold on it. The
+  **4-sample full-depth pilot** (43 published truth events, all chromosomes, depth as sequenced) is where a caller,
+  filter or threshold is judged and where the report is reviewed on real data; a pilot run is evidence, not
+  validation (it has no snapshot). More samples than four: Tier 2 (86 samples, archived), nothing staged for a
+  large-cohort layout check. More reads do not make a filter review unnecessary: the weak PASS calls behind the
+  open HaplotypeCaller filter review were found on the full-depth pilot. Table:
+  [`docs/benchmarking/ottilie_xenobiotic_ale/README.md` → *Which dataset for which question*](docs/benchmarking/ottilie_xenobiotic_ale/README.md#which-dataset-for-which-question).
 - **Launchers**: `bin/test_ottilie.sh` (minimal 2-sample test) · `bin/test_ottilie_blob.sh` (same test, `ottilie_test_ci` profile — inputs streamed from the public blob, **no local `data/ottilie/`** and, since 2026-11-11, no pre-launch step: the reference is the one test GenBank, a single file; a pre-built `snpeff_cache` is a directory and cannot come from an https URL, which is why the script untarred `snpeff_cache.tar.gz` before) · `docs/benchmarking/ottilie_xenobiotic_ale/03_pipeline/run_ottilie_pilot.sh` (full-depth **4-sample** run, same S288C data). The 2-sample test set is a **contig subset and a read subsample** of 2 of the pilot's 4 libraries (same S288C data), cut by `generate_test_data.sh` from the SRA FASTQs. Both use `-profile azureD4as,docker`.
 - **Resources config**: [`conf/azured4as.config`](conf/azured4as.config) (the `azureD4as` local-VM profile;
   use `-profile azureD4as`, no `-c` needed). See [`docs/dev-practices/compute_resources.md`](docs/dev-practices/compute_resources.md).
@@ -289,7 +298,7 @@ non-obvious rules, each learned by running it — full detail in the same doc:
   derives FASTA, snpEff database (`snpeff_db` = the file's basename unless set), the report's GFF3 and a contig
   manifest from the one file before alignment (`GENBANK_REFERENCE` + `SNPEFF_BUILD`, both in a QC-only run),
   publishes `reference/<db>/` always, and errors when `--genbank` is given with `fasta`/`snpeff_cache`/`report_gff3`
-  or when neither route is given. Contig names = LOCUS, everywhere. **Since 2026-11-11 the three ottilie test
+  or when neither route is given. Contig names = LOCUS, everywhere. Gene names = `/gene`, else the locus tag, everywhere: the builder leaves `/gene_synonym` out of snpEff's copy, which snpEff would otherwise print as the name (since 2026-11-17; `YDR341C` came out as `RRS1`, another gene's symbol; `genbank_reference_input.md` §4b). **Since 2026-11-11 the three ottilie test
   profiles (`ottilie_test`, `_ci`, `_az`) and the contract test take this route** (`genbank` = the 5-contig
   test GenBank, database `S288C_R64_test`; `conf/test/ottilie_common.config` names no `snpeff_db` any more);
   `ottilie_pilot_az` and `bin/test_ottilie_azure_batch.sh` stay on the pre-built files. **Since 2026-11-11 the
@@ -344,7 +353,7 @@ Canonical column reference, conventions, and non-Tier-1 notes:
 
 - **SNV/INDEL — GATK HaplotypeCaller**: joint (cohort) + individual germline calling; joint-germline is the ALE default.
 - **CNV — CNVKit**: `fold_change`-based CN matrices — see the [CNVKit section](#cnvkit-tier-1-cnv-deliverable).
-- **SV — Manta + TIDDIT**: merged via SVDB (`convertInversion` → breakend-pair collapse → across samples → across callers, `--priority manta,tiddit`) into cohort VCFs + matrices — mechanics in [`sv_merge.md`](docs/variant-calling/sv_merge.md), evidence in `04_validate/sv_merge_bench/`. `--joint_manta` (**default `true`** since `37867a5`)
+- **SV — Manta + TIDDIT**: merged via SVDB (`convertInversion` → breakend-pair collapse → across samples → across callers, `--priority manta,tiddit`) into cohort VCFs + matrices (the published cohort VCFs carry snpEff's `ANN` since 2026-11-17) — mechanics in [`sv_merge.md`](docs/variant-calling/sv_merge.md), evidence in `04_validate/sv_merge_bench/`. `--joint_manta` (**default `true`** since `37867a5`)
   runs one Manta call per `experiment` with every sample genotyped at every candidate — upstream-shaped
   (`joint_mutect2` idiom), see [`SAREK_MODIFICATIONS.md`](docs/dev-practices/SAREK_MODIFICATIONS.md).
   `--manta_high_sensitivity` (default off) disables Manta's depth filters (`--exome`) and breakend-hub
@@ -490,10 +499,10 @@ The Tier-1 SNV/INDEL caller. Two ALE-specific customizations on the joint-germli
 #### Soft-filter fallback (VQSR unavailable)
 
 VQSR is unavailable for the custom yeast genome (no known-sites resources). As a fallback, GATK
-`VARIANTFILTRATION_FALLBACK` **soft-filters** the joint VCF — it populates the FILTER column
+`VARIANTFILTRATION_FALLBACK` (then `LOW_ALT_SUPPORT_FILTER`) **soft-filters** the joint VCF — it populates the FILTER column
 (`PASS` or named tags like `QD_filter`) but **does not remove variants**. Output:
 `HaplotypeCaller_joint_calling_soft_filtered.vcf.gz`. Extract PASS-only downstream with
-`bcftools view -f PASS`. Thresholds are GATK's stock values with one ALE deviation: the SNP
+`bcftools view -f PASS`. **Since 2026-11-26 a second step, `LOW_ALT_SUPPORT_FILTER`, adds `LowAltSupport`** to a site none of whose carriers shows the change in at least 5 reads (`hc_min_alt_reads`, hidden; `0` = off; a rule over genotypes, which GATK's site expressions cannot write; pilot 38 of 391 PASS records and Tier 2 255 of 1,286, no truth mutation among them; set on clonal haploid samples). GATK's own thresholds are its stock values with one ALE deviation: the SNP
 strand-bias filter is FS-gated (`SOR_FS_filter`, 2026-09; plain `SOR > 3.0` tagged real mutations
 with zero Fisher-strand bias at deep clonal coverage — Tier 2, 86 samples / 343 truth mutations).
 Details, filter thresholds, and trigger conditions:
@@ -515,12 +524,12 @@ promoted to `FILTER` (`MinGQ`). All per-caller split rules are keyed on `meta.va
 
 ### CNVKit (Tier-1 CNV deliverable)
 
-CNVKit is the **Tier-1 CNV deliverable**. No explicit `--ploidy` is passed (that was reverted
+CNVKit is the **Tier-1 CNV deliverable**. **Bins are 500 bp since 2026-11-26** (hidden `cnvkit_bin_size`, one fixed size for every experiment, user decision; CNVKit's default of 5,000 before): a change of a few kb, such as one deleted gene, is a changed region, at the price of more weak rows, which the report's *Strong copy-number changes only* filter hides when the page opens ([`cn_event_definition.md` §5.12](docs/dev-practices/cn_event_definition.md)). No explicit `--ploidy` is passed (that was reverted
 May 2026 — CNVKit defaults to 2); CN matrices use `fold_change = 2^log2` (ploidy-agnostic depth
 ratio). **Caveat**: CNVKit's integer `cn` always uses `cn=2` as baseline regardless of ploidy,
 so use `fold_change`/`log2` for the true signal. **Second caveat**: `cnvkit.py fix` drops every bin
 outside 0.30–0.70 GC (hard-coded, no override) — the whole mitochondrial contig (~17 % GC) is
-therefore absent from ALL CNVKit output at the pipeline's 5 kb bins (a bin of about 1 kb can pass, measured 2026-11-19); read Mito from the TIDDIT contig copy-number table instead
+therefore all but absent from CNVKit output (3 of its 172 bins pass at the pipeline's 500 bp bins, none at 5 kb; the changed regions leave out a contig with bins over less than half of its length); read Mito from the TIDDIT contig copy-number table instead
 ([`cnvkit_gc_bin_mask.md`](docs/variant-calling/cnvkit/cnvkit_gc_bin_mask.md)). **Third caveat**: CNVKit
 treats a contig literally named `X`/`chrX` as the sex chromosome; only the diagram PDF and the CNVKit VCF export
 see the guess, never `.cnr`/`.cns` or the matrices ([`cnvkit_sex_chromosome_heuristic.md`](docs/variant-calling/cnvkit/cnvkit_sex_chromosome_heuristic.md)). Details:
@@ -578,11 +587,13 @@ in sarek's somatic/tumor-only modes, which an all-germline ALE samplesheet never
 `summarize_variants.py`, `organize_results.sh`, `quick_variant_check.sh`, `create_variant_dashboard.py`)
 were removed during the v1.0.0 code cleanup. Their role — cross-sample / multi-tool variant tables, cohort matrices, and gene /
 tool-comparison views — is now delivered by the **`MUTATION_REPORT` subworkflow + `GENERATE_INDEX`**
-(igv-reports HTML dashboard backed by `cn_changed_regions.csv` (the *Changed regions* table since 2026-11-18: CNVKit segments of `.md.cns` or `.md.germline.call.cns` past the -0.4 / +0.3 log2 rule, joined across samples by direction; [`cn_event_definition.md` §5](docs/dev-practices/cn_event_definition.md)) / `cn_cohort_full.csv` / `sv_cohort_matrix_*.csv` /
+(igv-reports HTML dashboard backed by `cn_changed_regions.csv` (the *Changed regions* table from 2026-11-18, the CNV rows of *Mutations* only since 2026-11-25, when the separate SV section and that table were taken out of the page: CNVKit segments of `.md.cns` (until 2026-11-26 also of `.md.germline.call.cns`) past the -0.4 / +0.3 log2 rule, joined per sample by direction and, since 2026-11-23, cut at every sample's ends so that rows never overlap, direction `gain` / `loss` / `mixed`; [`cn_event_definition.md` §5](docs/dev-practices/cn_event_definition.md)) / `cn_cohort_full.csv` / `sv_cohort_matrix_*.csv` /
 `cn_segments_*.csv` / `contig_copy_number.csv` — the last from TIDDIT's per-contig coverage table,
-plus the prepared cohort VCF read in pure Python for the *SNV / InDel events* table: every PASS site with no row cap,
-opening on all of them, the shared strain background included (since 2026-11-10), with *Differ between samples* and
-*Protein-changing* as filters and ALEdb-style Type (SNP / INS / DEL / SUB), Change and Details columns; a carried site where
+plus the prepared cohort VCF read in pure Python for the *Mutations* table (*SNV / InDel events* until 2026-11-20; since then it also holds
+the PASS SV rows of the annotated cohort SV VCF and, since 2026-11-23, the changed copy-number regions with a per-sample bin plot in the row detail, Class `Short variant` / `SV` / `CNV`, genomic order, a *Shared by 2+ samples* toggle (a view next to *All* until 2026-11-25; the *Differ between samples* toggle left the toolbar on 2026-11-26), the same regions as the row list of each sample's CNVKit IGV page (2026-11-26: `data/cn_regions_vcf/<sample>.cn_regions.vcf`, no longer CNVKit's own VCF, whose merged integer-copy-number calls contradict the index at 500 bp bins), a *Strong copy-number changes only* toggle that is on when the page opens (2026-11-26: CNV rows at fold change ≤ 0.5 or ≥ 2.0 in a called sample, both values editable in the page, no file filtered), a *Gene hit in 2+ samples* toggle (2026-11-25; since 2026-11-26 genes with rows of any class, an SV or CNV row counting for every gene it covers, carried by different sets of samples, each sample taken as a lineage, and a *short variants only* form beside it) and a *Found in*
+column, gene coordinates from the run's GFF3; design `docs/dev-practices/merged_mutation_table.md`): every PASS site with no row cap,
+opening on all of them, the shared strain background included (since 2026-11-10), with *Shared by 2+ samples* (*Differ between samples* until 2026-11-20) and
+*Changes a protein or gene copy number* as filters and ALEdb-style Type (SNP / INS / DEL / SUB), Change and Details columns; a carried site where
 every other sample has *no reads* is not "differing" — on the test strain those are cassette junctions HaplotypeCaller
 assembled in one sample only (measured 2026-10-07, CHANGELOG entry of that date); the report container has no bcftools —
 whole-contig only, and the **only** place the mitochondrial contig is quantified: CNVKit's hard-coded
@@ -593,7 +604,7 @@ learn its own page address) and needs no network: Tabulator 6.3.0 is inlined fro
 index is the redesigned light-only page (template contract: [`docs/igvreports/templates/README.md`](docs/igvreports/templates/README.md));
 its Samples table grades QC pass / warn / fail with the hidden `report_qc_*` params (coverage, breadth at 20×, mapped %,
 duplicates %, plus a relative check at 0.33 of the cohort median coverage), and Mito is counted like any contig.
-In the *Whole chromosomes* table a contig the reference's **contig manifest** types as an organelle or a plasmid
+In the *Chromosome copy number* table (*Whole chromosomes* until 2026-11-25) a contig the reference's **contig manifest** types as an organelle or a plasmid
 (`--genbank` route) is graded against the cohort median of its fold change; a FASTA reference has no manifest, so
 there every contig, Mito included, is graded against 1 (no name list; user decision 2026-11-09, dropping the special
 case altogether is a roadmap review item). The CN and SV cohort CSVs follow the `.fai` contig order (2026-11-09).

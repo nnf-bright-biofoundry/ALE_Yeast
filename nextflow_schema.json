@@ -804,6 +804,15 @@
                     "description": "Copy-number reference for CNVkit",
                     "hidden": true
                 },
+                "cnvkit_bin_size": {
+                    "type": "integer",
+                    "default": 500,
+                    "minimum": 100,
+                    "fa_icon": "fas fa-ruler-horizontal",
+                    "description": "CNVKit bin size in bp for whole-genome data.",
+                    "help_text": "Passed to `cnvkit.py batch` as `--target-avg-size` (not used with `--wes`). 500 bp shows a change of a few kb, such as one deleted gene, at the depth of a clonal yeast sample (40x and more). CNVKit's own default is 5000, which needs a change of about 10 to 20 kb; a low-coverage library is the reason to go back to it.",
+                    "hidden": true
+                },
                 "joint_germline": {
                     "type": "boolean",
                     "fa_icon": "fas fa-toolbox",
@@ -828,6 +837,15 @@
                     "fa_icon": "fas fa-split",
                     "description": "Split HaplotypeCaller joint germline VCF into individual sample VCFs with renamed samples (removes patient prefix)",
                     "help_text": "When enabled with `--joint_germline`, extracts individual sample VCFs from the HaplotypeCaller joint calling output. Sample names in the output VCFs are renamed to remove the patient/experiment prefix (e.g., ALE_Exp1_Sample1 becomes Sample1). Useful for sample-specific annotation, comparison, or downstream analysis.",
+                    "hidden": true
+                },
+                "hc_min_alt_reads": {
+                    "type": "integer",
+                    "default": 5,
+                    "minimum": 0,
+                    "fa_icon": "fas fa-filter",
+                    "description": "Joint HaplotypeCaller soft filter: ALT reads the best-supported carrier of a site must show.",
+                    "help_text": "A site of the joint HaplotypeCaller VCF is tagged `LowAltSupport` in its FILTER column when no sample that carries it shows the change in at least this many reads (the ALT part of the sample's AD). One carrier at or above the value keeps the site as it is for the whole cohort. Nothing is removed from the VCF. `0` tags nothing. The default of 5 was set on clonal haploid samples; a mutation present in a small part of a population sample can have fewer reads.",
                     "hidden": true
                 },
                 "hard_filter_haplotypecaller_joint": {

@@ -11,6 +11,138 @@
 
 ### Changed
 
+- **A pilot run with the changes of 2026-11-26 reproduces their hand-built numbers (run 2026-11-26, recorded
+  2026-12-01).** The 4-sample full-depth pilot was run on the code of commit `54d0fb5` (282 tasks, 67 min, exit 0,
+  local outdir `output_ottilie_pilot_2026-11-26_branch`; the command of `run_ottilie_pilot.sh`). A pilot run is
+  evidence, not validation: it has no snapshot. Read from its outputs (*ad hoc*, no committed script):
+  `cn_changed_regions.csv` is byte-identical to the file built by hand for the entries below (110 regions, 57
+  differing between samples, 35 strong); the per-sample CNVKit pages and the Samples table's CNVKit counts are 102,
+  88, 73 and 51; the joint VCF has 353 PASS records and 38 tagged `LowAltSupport`; 40 of the paper's 42 short
+  variants are at a PASS record, as before the 5-ALT filter (looked up by position, not by the committed scorer of
+  `pilot_results_v3/`). One difference: *Gene hit in 2+ samples* with the strong filter on lists 82 rows (59 short
+  variants, 22 SVs, 1 CNV) where the preview had 80 (20 SVs); the preview used another gene annotation file, which
+  is the likely cause and was not checked row by row. Short variants only: 31 rows in both.
+- **Gene hit in 2+ samples counts every kind of row; a short-variants-only button; Differ between samples leaves
+  the toolbar (2026-11-26).** *Gene hit in 2+ samples* now counts an SV or a CNV row for every gene it covers,
+  next to the short variants (it counted short variants and SVs over one gene). With *Strong copy-number changes
+  only* switched on, a CNV row that filter hides does not count, so the genes follow that filter. A second button,
+  *Gene hit in 2+ samples, short variants only*, counts and lists short variants alone; the two are one choice.
+  *Differ between samples* is removed to keep the toolbar short: the filters under *Found in* and under each
+  sample's name list the rows found in some samples and not in others. 4-sample pilot (500 bp copy number, the
+  5-ALT filter applied to the existing calls; counted in the page, *ad hoc*): 80 rows with the strong filter on (59
+  short variants, 20 SVs, 1 CNV), 107 with it off, 31 for short variants only (4 of them changing a protein). The
+  wide form brings in many genes through a few large SVs (274 genes with every SV, 14 by the rule of before): an
+  inversion of several hundred kb at an engineered junction counts for every gene under it. The user chose the wide
+  form with the narrow one beside it.
+- **A second soft filter on the joint HaplotypeCaller VCF: `LowAltSupport` (2026-11-26).** A site is tagged when
+  no sample that carries it shows the change in at least 5 reads (the ALT part of the carrier's AD; hidden
+  parameter `hc_min_alt_reads`, `0` switches the rule off). One carrier with 5 or more keeps the site as it is for
+  the whole cohort; samples that do not carry it are not looked at. The tag is added to the FILTER column of
+  `HaplotypeCaller_joint_calling_soft_filtered.vcf.gz` by a new step after GATK's VariantFiltration
+  (`LOW_ALT_SUPPORT_FILTER`, one bcftools expression); no record is removed, and everything that reads PASS
+  (the report's Mutations table, PASS counts) follows. Why: GATK's filters look at cohort INFO fields only, so a
+  site resting on one or two reads could be PASS (pilot: a `MATALPHA1` stop gained with one ALT read).
+  Measured with `docs/benchmarking/ottilie_xenobiotic_ale/04_validate/hc_site_rules.py` (outputs in `hc_site_rules/`): the 4-sample pilot goes from 391 to 353
+  PASS records and none of the paper's 40 mutations at a PASS record is tagged (their own ALT reads: at least 9,
+  median 79); Tier 2 (86 samples, old untrimmed-read VCF) 255 of 1,286 PASS records, none of 338. A read-level
+  count on the pilot's 38 (`hc_tagged_rows_reads.py`) labels 32 artefact-like (27 indels, 23 of them next to a
+  run of 15 or more of one base), 3 plausible, 3 unclear; those labels are rules of thumb, not a verdict.
+  Published sensitivity is unchanged by this count (pilot PASS-only 40 of 42); no pipeline run of Tier 2 was made with the rule
+  (the pilot was run with it the same day, entry above). Limits: set on clonal haploid samples; an absolute read count bites harder on a
+  shallow run, and a mutation in a small part of a population sample can have fewer reads.
+- **A sample's CNVKit page lists its changed regions, not CNVKit's VCF (2026-11-26).** The row list of
+  `samples/<sample>_cnvkit_report.html` came from CNVKit's own VCF export: the calls of its confidence-interval merge
+  by integer copy number. At 500 bp bins that is 27 to 48 rows per pilot sample over 22 to 35 % of the genome, with
+  whole chromosomes and stretches of several hundred kb called lost around deleted genes (counted on the CNVKit files
+  of the bin-size run, *ad hoc*), which contradicted the index. The rows are now the changed regions the sample is
+  called on, by the index's rule: new files `mutation_reports/data/cn_regions_vcf/<sample>.cn_regions.vcf`, written
+  by `bin/cn_changed_regions.py --vcf-dir` in `BUILD_CN_MATRIX`, with fold change, log2, bins, the number of samples
+  called on the region and its genes (from the run's GFF3). Pilot, pages built by hand from those files: 102, 88, 73
+  and 51 rows. The page's download button gives the regions CSV; the integer copy number and CNVKit's `CNQ` are no
+  longer shown. The Samples table's CNVKit count is the same number of regions (it was the record count of CNVKit's
+  VCF). CNVKit's VCF is still published in `variant_calling/cnvkit/` and `vcf/cnvkit/`, and is not the report's
+  call set.
+- **Chromosome copy number shows TIDDIT's table only (2026-11-26).** The *CNVKit · segments* source and the
+  *Chromosomes CSV (CNVKit)* link are gone from the page when the run has the TIDDIT table (they stay in a run
+  without it). CNVKit's chromosome value is the length-weighted average log2 of its segments; at 500 bp bins a
+  deleted gene is a segment of its own with a log2 far below zero, and a few of them pull a whole chromosome under
+  the loss threshold. 4-sample pilot, CNVKit files at 500 bp (`cn_chr_summary_germline.csv`, *ad hoc* read): chr XV
+  (four deleted genes) 0.67 to 0.74 in the four samples and chr IX 0.72 to 0.84, where 5,000 bp bins gave 0.97 to
+  1.00; Mito 7 to 19 from three bins. TIDDIT's value is a median and does not move. The Summary's aneuploid count
+  already came from TIDDIT. The file is still written; making it a median of bins, for runs without TIDDIT, is a
+  roadmap item.
+- **The report links the Segments CSV (2026-11-26).** *Files and read-level views* gains *Segments CSV*
+  (`data/cn_matrices/cn_segments_call.csv`: every CNVKit segment of every sample, changed or not) next to *All bins
+  CSV*, so the three layers behind the CNV rows can be reached from the page: bins and segments with no cut-off,
+  changed regions, and the strong ones the table opens on. The file was published before, without a link.
+- **The Mutations table opens on the strong copy-number changes (2026-11-26).** New toggle *Strong copy-number
+  changes only*, on when the page opens: a CNV row is listed when a sample called on it has a fold change of 0.5 or
+  less, or of 2.0 or more. Both values can be changed in the page (never looser than the cut-offs of a changed
+  region, 0.76 and 1.23), and one click shows every region. It is a filter of the page: `cn_changed_regions.csv` and
+  `mutations_all.csv` hold every changed region as before. The sentence above the table and the Summary give the
+  strong count and the total ("35 strong copy-number changes, of 110 changed regions" on the 4-sample pilot at
+  500 bp bins; 7 of the 57 regions that differ between samples are strong). Why: at 500 bp bins most changed regions
+  are weak gains in the evolved libraries, while the changes known to be real read 0.00 or well above 2. A whole
+  chromosome gained in part of the cells (the pilot's chr I, 1.3) is not strong and is read from *Chromosome copy
+  number*. Methods say what a one-copy change reads at each ploidy: the default values are a haploid's, and from
+  tetraploid up the bins and segments files are the place to look for now.
+- **CNVKit runs at 500 bp bins, and the changed regions come from the plain segments (2026-11-26).** New hidden
+  parameter `cnvkit_bin_size` (default 500, `--target-avg-size`; CNVKit's own default of 5,000 was used before).
+  `cn_changed_regions.csv`, and with it the CNV rows of the report, are built from `.md.cns` alone:
+  `.md.germline.call.cns` is no longer read for them, because its confidence-interval merge joins a short change to
+  the stretch beside it at this bin size. A contig on which CNVKit keeps bins over less than half of its length
+  (the mitochondrial contig: 3 of 172 bins pass its GC mask at 500 bp) gives no region. What it buys: a change of a
+  few kb is a region. On the 4-sample pilot the strain's 16 deleted transporter genes (3 to 5 kb each) are 16 rows
+  at fold change 0.00 in every sample; at 5,000 bp none was (`cn_event_definition.md` §5.11 and §5.12). What it
+  costs: more rows, most of them weak gains in the evolved libraries (pilot: 110 regions for 6, 57 that differ
+  between samples for 3; test set: 29 for 1), and a gained chromosome can come out as two or more regions (the
+  chr I gain of CBR110-15-R3a: two regions over 139 of 230 kb, where it was one row for the whole contig), so
+  whole chromosomes are read from the TIDDIT table. Every CNVKit file, the bins CSV (about 10 times the rows) and
+  the per-sample CNVKit IGV pages change; `--cnvkit_bin_size 5000` gives the bins of before, for a low-coverage
+  library. One output name is new on the test set, `mutation_reports/data/cn_matrices/cn_call_vs_germline.csv`
+  (written only when the two segment files disagree somewhere, which they now do). The page's notes on resolution
+  take the bin size from the bins CSV.
+- **The mutation report's SNV / InDel table becomes the *Mutations* table, with the structural variants in it
+  (2026-11-20).** `index.html` lists every PASS short variant and every PASS SV of the merged cohort SV VCF in one
+  table, in genomic order (it opened differing sites first, by impact, before). New columns *Class* (`Short variant`,
+  `SV`) and *Found in* (`n / N` samples); the views are *All* and *Shared by 2+* (replacing *Differ between samples*),
+  with *Protein-changing* as an independent toggle. An SV row shows its range or breakend ends, its size, the genes it
+  hits (up to 15, else a range and the count; `[gene]` marks a gene it starts or ends inside), the strongest effect,
+  and the caller(s) per sample; clicking it opens breakpoint precision, the SVDB merge, every gene with its effect,
+  nearby genes and per-sample read support with links to the Manta and TIDDIT pages. A row that hits no gene says
+  where it is (`upstream of PDR5 (1.2 kb)`, `intergenic, between A and B`), for short variants too. `GENERATE_INDEX`
+  takes the run's GFF3 for the gene coordinates (optional: without it no brackets and no breakend genes). The cohort
+  IGV button reads *IGV, short variants*. The separate SV section stays until the table is reviewed. On the 4-sample
+  pilot the page grows from 958 KB to 1,074 KB (53 SV rows). Design: `docs/dev-practices/merged_mutation_table.md`;
+  the contract test pins the rows per class and every SV row's gene cell, Details, impact and Found in.
+
+- **The copy-number rows join the *Mutations* table (2026-11-23).** Every changed region of
+  `cn_changed_regions.csv` is a row of Class `CNV`, in genomic order with the short variants and the SVs: Type
+  `gain` / `loss` / `mixed`, its size, the genes it overlaps (up to 15, else a range and the count), Details such
+  as `10 bins · 11 % of IX · contig end` or `whole contig · 46 bins`, and *Found in* = the samples called in the
+  row's direction. A sample cell shows the fold change over the region, coloured where that sample is called.
+  Clicking the row opens the gene list and, per sample, fold change, call, a small plot of the CNVKit bins (the region shaded, bins on either side
+  for context, the thresholds, a line where the contig ends) and a link to the sample's CNVKit page. A CNV row has
+  no impact (copy number is not annotated by snpEff) and passes the impact filter when it covers a gene; the button reads *Protein-changing or CNV* for that reason (*Protein-changing* before). Two
+  reading aids added: the table's lead says that *Found in* is weaker for SV rows (a sample missing from an SV row
+  can have the event with a call that did not pass its filter), and *Changed regions* states what CNVKit's 5 kb
+  bins can and cannot show. The *Changed regions* section stays until the table is reviewed. On the 4-sample
+  pilot: 6 CNV rows, page 1,001 KB to 1,025 KB. Design and open review points:
+  `docs/dev-practices/merged_mutation_table.md`; the contract test pins every CNV row.
+
+- **Changed regions no longer overlap (2026-11-23).** `bin/cn_changed_regions.py` joined the changed segments
+  of all samples by direction, so a row took the ends of the longest segment of any sample and a gain in one
+  sample over a loss in another gave two overlapping rows. Now a sample's own changed segments are joined
+  first, and the rows are cut wherever such a stretch of any sample starts or ends: no two rows overlap, each
+  sample's value on a row is the level of its own segment there, and a row where one sample gains and another
+  loses has the direction `mixed` (it always counts as differing between samples). The CSV's name and columns
+  are unchanged. Measured on the 4-sample pilot: 6 regions, 5 before. The one row that changes is
+  XII:449,240-494,164, which read fold change 5.5 to 7.2 and is now the rDNA (to 469,206, fold change 28 to
+  53 in the four samples) and the 25 kb to its right (1.45 to 1.63). On the test set nothing changes (1
+  region, same file). Not measured: how often samples carrying one event with ends a bin apart give one-bin
+  rows in a larger cohort. New module test `tests/build_cn_matrix.nf.test` (hand-made CNVKit files: the cut,
+  a `mixed` row, the per-sample join). Design: `docs/dev-practices/cn_event_definition.md` §5.10.
+
 - **The report's copy-number rows are "changed regions" (2026-11-18).** The *Changed windows* table of
   `index.html` is replaced by *Changed regions*: CNVKit segments of each sample (`.md.cns` or
   `.md.germline.call.cns`) with log2 below -0.4 or above +0.3, joined across samples when they overlap or touch and
@@ -26,6 +158,210 @@
   not cut out as segments. On the test set these are the 14 windows both samples carried, the strain's deleted
   transporter genes (SNQ2, YCF1, PDR15, YOR1, AUS1, PDR5, PDR10) among them; they stay in the *All bins CSV*.
   Decision and evidence: `docs/dev-practices/cn_event_definition.md` §5 (§5.8 for what was dropped).
+
+- **The merged cohort SV VCFs carry gene annotation (2026-11-17).** `mutation_reports/data/sv_cohort_merged_{union,union_pass}.vcf.gz`
+  now go through snpEff with the run's database and the per-sample arguments (`-nodownload -canon -v`) when the run
+  annotates, and the annotated copy is published under the same name; without snpEff they are published as before.
+  Two tasks per run (`SNPEFF_SV_COHORT`, `BGZIPTABIX_SV_COHORT`, one per view, so four). The SV matrix CSVs are
+  unchanged: they are built from the SVDB output. Annotating after the merge gives the same genes as the per-sample
+  files (`docs/dev-practices/cn_sv_gene_annotation.md` §2 item 7); the first consumer is the merged table of the
+  mutation report (`docs/dev-practices/merged_mutation_table.md`). The contract test pins the number of records and
+  of records with `ANN` per view.
+
+- **An open row of the *Mutations* table stays in view when the table is scrolled sideways (2026-11-25).** The
+  detail under a clicked row moved away with the columns, so after scrolling to the samples only its right-hand part
+  was left. It now keeps the width of the visible part of the table and stays in place. Presentation mode also hides
+  the files row of *Files and read-level views*, as it hides the other download links.
+
+- **A *Files and read-level views* section, and a shorter *Mutations* toolbar (2026-11-25).** New section before
+  *Methods*: one table with a column per class (*Short variants*, *SV*, *CNV*) and one for the *Mutations* table.
+  Its first row holds every cohort file the page links (short-variant CSV and VCF, SV CSV and VCF, the four
+  copy-number CSVs, and a CSV of all rows of the *Mutations* table, which the page writes itself), its second the
+  cohort IGV page, then one row per sample with that sample's IGV pages. A view is named by its caller and viewer
+  (*Manta (IGV)*). The per-sample pages are the ones the *Samples* table's counts already link. The toolbar above
+  the *Mutations* table loses the *All* button, the IGV button and the two short-variant links: it now has the two
+  toggles *Shared by 2+* and *Protein-changing or CNV*, the number of rows listed ("34 of 458 rows"), a *Clear
+  filters* button while anything is filtered, and *CSV of this table* (was *CSV, rows shown*).
+
+- **The mutation report has one table for mutations: the separate *Structural variants* section and the *Changed
+  regions* table are gone (2026-11-25).** Both have been rows of the *Mutations* table since 2026-11-20 and
+  2026-11-23 (Class `SV`, Class `CNV`). The Summary lines *SV events* and *Changed regions* now lead to that table.
+  The *Copy number* section keeps *Whole chromosomes*. No longer on the page: the fold change / log2 switch for
+  regions and the 50 % interval of a segment (both in the Regions CSV), and a caller filter on each sample column
+  (use the *Callers* column). Every file is unchanged and linked in *Files and read-level views*. On the 4-sample
+  pilot the page shrinks from 1,038 KB to 1,014 KB (*ad hoc*).
+
+- **The all-samples IGV page opens on every called site (2026-11-25).** `cohort_report.html` opened with its
+  *VCF_FILTER* column set to *PASS*; it now lists every site of the joint call, and *PASS* can be chosen in that
+  column. The index's *Mutations* table lists PASS sites only, so this page is where the sites that did not pass
+  are seen (459 called, 399 PASS on the 4-sample pilot).
+
+- **The Summary of the mutation report leads to the rows it counts (2026-11-25).** *Short variants* now shows the
+  PASS sites as its number ("399, PASS, of 459 called" on the 4-sample pilot; the
+  number was the differing sites before), *SV found by both callers* and *Changed copy-number regions* follow. A
+  click on one of the three opens the *Mutations* table filtered to exactly those rows, after clearing any other
+  filter there. The *Copy number* section is headed *Chromosome copy number* (jump bar: *Chromosomes*), since the
+  whole-chromosome table is all it holds. The three buttons above the *Mutations* table no longer carry a total:
+  with another filter on it did not match the row count next to them, which is the one live number.
+
+- **The *Mutations* table is a file of the report: `mutation_reports/data/mutations_all.csv` (2026-11-25).** Every
+  row of the table in genomic order, short variants, SVs and changed copy-number regions together, with the columns
+  of the page's *CSV of this table* (class, type, position, size, gene, details, effect, impact, found in, the
+  class-specific columns, and per sample VAF / GT / AD / DP, SV caller and support, copy-number fold change, log2
+  and call). The link under *Mutations table* in *Files and read-level views* now points at this file; the page
+  wrote that CSV itself before, so it could not be read from the output folder. `GENERATE_INDEX` gains the output;
+  one new name in the contract test's snapshot. On the 4-sample pilot (*ad hoc*) the file is identical to the CSV
+  the page wrote: 458 rows, 111 KB.
+
+- **The *Mutations* toggles: new order, two new names; a narrower *Gene* column (2026-11-25).** The buttons read
+  *Gene hit in 2+ samples*, *Shared by 2+ samples* (was *Shared by 2+*), *Changes a protein or gene copy number*
+  (was *Protein-changing or CNV*: a CNV row is kept only when it covers a gene, which the old name did not say) and
+  *Differ between samples*. What each keeps is unchanged. The frozen *Gene* column opens 130 px wide instead of
+  200, so that more of the table scrolls on a laptop screen; it can still be dragged wider, and the full gene
+  list of an SV or CNV row is in its hover text and its opened row. The frozen *Locus* column is narrower as well
+  (136 px minimum instead of 190): a range is written on two lines, start then end, as a breakend already was.
+
+- **A short variant's opened row shows its depth against the sample's coverage (2026-11-25).** New column *Depth
+  vs sample* after DP: the site's DP as a share of the sample's median coverage ("31% of 85×"), amber for a sample
+  that carries the variant when it is under 30 % (few reads behind the call) or over 200 % (a repeat or an
+  amplified region). A line under the table says that DP counts only the reads HaplotypeCaller kept, so values
+  well below 100 % are normal, and that a sample without the variant reads lower still (its DP is the lowest depth
+  of a block). On the 4-sample pilot (*ad hoc*, `mutations_all.csv` against the Samples table) the median share
+  of carrier calls is 48 to 81 % per sample, of non-carrier calls 5 to 16 %.
+
+- **Mutations table: an SV row's breakpoint text gave one end only (2026-11-25).** TIDDIT reports a read-pair
+  window at each breakpoint (`REGIONA`, `REGIONB`); the row detail and the CSV column `sv_breakpoint` printed the
+  first, without a contig, so a breakend between two chromosomes read as if TIDDIT knew one side only, and a
+  deletion showed nothing for its end (36 of the 53 SV rows of the 4-sample pilot carry the two windows, *ad
+  hoc*). The text now reads `TIDDIT read-pair windows V:33,466–33,548 (82 bp) and VI:81,173–81,523 (350 bp)`.
+  For a Manta call estimated from read pairs the uncertainty of the end (`CIEND`) is given when it differs from
+  the start's: `start ±265 bp, end ±471 bp` (4 pilot rows); an imprecise Manta breakend keeps one value, its far
+  end's being in the mate record, which the merge does not keep. Positions, genes and impact are unchanged, as is
+  every VCF. Found by the user on the preview.
+
+- **Text in the *Mutations* table can be selected and copied (2026-11-25).** Any click opened or closed the row,
+  the release of a drag over text and a double-click on a word included, and the redraw dropped the selection. A
+  click that selects text no longer toggles the row; a single click still does, after a fifth of a second. An
+  opened row has a *Copy locus* button that copies the position as tools take it (`I:25519-27092`; both positions
+  of a breakend).
+
+- **A shorter sentence above the *Mutations* table (2026-11-25).** It gives the three counts (short-variant PASS
+  sites, PASS structural variants, changed copy-number regions) and the two remarks on SV rows. The clause on the
+  strain background and the totals of rows found in two or more samples and of rows that differ between samples
+  are gone: the toggles and the row count give them, and the Methods say that the background is listed.
+
+- **The row count and *Clear filters* of the *Mutations* table have their own line (2026-11-25).** They followed
+  the toggles on one line, which four toggles fill on a laptop screen; they now sit under them, above the table.
+
+- **A *Gene hit in 2+ samples* toggle in the *Mutations* table (2026-11-25).** It lists the rows of the genes
+  that samples changed in different ways: short variants of any effect and SVs that hit one gene, not found in
+  every sample, where the gene has two or more such rows carried by different sets of samples. With
+  *Protein-changing or CNV* also on, the protein-changing rows of those genes remain.
+  It is the part of ALEdb's *Converged* view that needs no lineage information: each sample counts as a lineage,
+  so a parent's own mutations or two clones of one lineage can make a gene appear, and CNV rows are not counted.
+  Absent with one sample or without SnpEff annotation.
+
+- **A *Differ between samples* toggle in the *Mutations* table (2026-11-25).** It keeps the rows found in at least
+  one sample and not found in at least one other, for every class, and combines with the other two toggles. A
+  sample with no reads at a short-variant site counts as neither. The separate SV and *Changed regions* tables each
+  had this toggle and the merged table did not. On the 4-sample pilot (*ad hoc*): 251 of 458 rows (201 short
+  variants, 47 SV, 3 CNV, the counts of the old tables).
+
+- **A *Callers* column in the *Mutations* table (2026-11-25).** Every row names what called it. An SV row says
+  which caller(s) found it, over all samples: *Manta*, *TIDDIT* or *Manta + TIDDIT*, with a list filter, so "the SV
+  rows both callers found" is one click. Short-variant rows read *HaplotypeCaller*, CNV rows *CNVKit*. On the 4-sample pilot: 31 TIDDIT, 17 Manta, 5 both (in all 5
+  the two callers agree in the same sample). Choosing *Manta* or *TIDDIT* in the filter also keeps the rows both
+  callers found (22 and 36 rows on the pilot); *Manta + TIDDIT* keeps those 5 only. The value was already in the row detail ("merged from") and in the
+  CSV (`sv_merged_from`).
+
+- **The *Mutations* table keeps Class, Type, Locus and Gene in place when scrolled sideways (2026-11-25).** With
+  one column per sample the table is wider than the page (2,273 px in a 1,101 px view on the 4-sample pilot), and
+  scrolling to the samples lost the columns that say which row it is. *Gene* moves in front of *Change* so that it
+  can be one of the columns that stay (they have to be the leftmost ones). In a window narrower than 900 px nothing
+  is frozen, since the fixed part would leave no room to scroll; the page follows the window as it is resized. The CSV export's columns are unchanged.
+
+- **A filter on each sample column of the *Mutations* table (2026-11-25).** Under a sample's name, a list with
+  *found*, *not found* and *no reads* keeps the rows where that sample is in that state, for the three classes alike:
+  carrier (short variant), found by a caller (SV), called gain or loss (CNV). The filters of several samples combine,
+  so "found in this clone and not found in that sample" is two clicks, and no sample has to be declared the parent.
+  A short variant with no reads in a sample is *no reads*, not *not found*. *CSV, rows shown* follows the filters as
+  before. On the 4-sample pilot, *found* in CBR110-15-R3a keeps 243 of the 458 rows; with *not found* in NODRUG-GM2,
+  34 (30 short variants, 1 SV, 3 CNV); with *no reads* in NODRUG-GM2 instead, 4.
+
+- **A contig filter on the *Mutations* table's Locus column (2026-11-23).** The filter under *Locus* is a list of
+  the contigs that have rows, in reference order, and can still be typed into. Picking or typing a contig name
+  keeps every row with an end on that contig: a breakend between two contigs is kept under both, where the table's
+  genomic order shows it near its first end only. The whole name is compared (`I` does not keep `II`), on the
+  contig stored with the row, so long or unusual contig names need no special handling. Any other text is searched
+  in the locus as before. On the 4-sample pilot `XV` keeps 46 rows, 10 of them breakends that start on another
+  chromosome.
+
+- **The *Mutations* table's CSV export has one typed column per value (2026-11-24).** *CSV, rows shown* wrote the
+  locus as one text field and one mixed column per sample (VAF, SV caller or fold change, depending on the row).
+  It now writes `class`, `type`, `chromosome`, `start`, `end` (1-based, inclusive, as in the VCFs),
+  `chromosome_2` and `position_2` for the far end of a breakend, `size_bp`, the change in plain characters, gene,
+  details, effect, impact, `found_in` and `found_of`; then the fields one class has (`ref`, `alt`, `hgvs_c`,
+  `hgvs_p`; `sv_position_from`, `sv_merged_from`, `sv_breakpoint`, `sv_filter`; `cn_bins`); then nine columns per
+  sample (`_VAF`, `_GT`, `_AD`, `_DP`, `_SV_caller`, `_SV_support`, `_CN_fold_change`, `_CN_log2`, `_CN_call`).
+  A column a class does not have stays empty. New: `sv_position_from` (`manta` or `tiddit`), the caller whose
+  position an SV row shows, also in the SV row detail. It still exports the rows listed after the filters, in the
+  current sort; column names and order changed, so a script written against the old file needs updating. Text
+  fields use plain characters only (`missense; p.Ala877Ser`, `IV: intergenic <-> XV: in ADH1`, `+/-476 bp`), so the
+  file opens in Excel as it is. The VCFs remain the source for anything deeper.
+
+- **A CNV row's Impact reads `n/a` (2026-11-24).** The cell was empty, which looked like missing data and left the
+  CNV rows out of the Impact filter's list. `n/a` says the grade is not given: copy number is not annotated by
+  SnpEff, and a region over several genes does not say which gene matters (hover text). The
+  *Protein-changing or CNV* filter is unchanged. In the table's CSV the column carries `n/a` for these rows.
+
+- **The CNV row detail's footnote is rewritten in short sentences (2026-11-24).** A reader took a single coloured
+  bar in a sample that is not called for a deletion. The footnote now gives the call rule with its numbers (gain
+  above a fold change of 1.23, loss below 0.76, from the page's thresholds), says that a coloured bar is one bin
+  beyond a threshold and not a call, and why: regions come from CNVKit's segmentation, which starts a segment only
+  where the depth changes with p < 0.000001 (the value `cnvkit.py batch` sets for whole-genome data). Methods adds
+  that this is circular binary segmentation and that the p-value is per change point, not adjusted for multiple
+  testing. The plot's hover says that the samples of a row share one scale. Colours are unchanged.
+
+- **A breakend's Locus is shown in full, on two lines (2026-11-23).** A breakend has two positions on two contigs
+  (`IV:727,488 → XV:159,688`), and the *Mutations* table cut that text off at the column's width. It is now
+  written on two lines, the second starting with `→`. A contig name over 14 characters is shortened in the cell to
+  its first and last 6 characters (`scaffo…v_58.2`), so that long names do not widen the column; the full locus is
+  on hover and in the row detail, and the filter and the CSV use the full names.
+
+### Fixed
+
+- **Mutations table: an SV row's breakpoint text described the wrong caller (2026-11-24).** A row found by Manta
+  and TIDDIT carries Manta's position, but its breakpoint line (row detail, CSV column *SV breakpoint*) showed one
+  caller's evidence only, whichever the record happened to carry: TIDDIT's read-pair window next to an exact Manta
+  position (3 of the pilot's 5 both-caller rows), or Manta's interval with no TIDDIT part (the other 2). And
+  Manta's `CIPOS` was printed as an uncertainty in every case, while on a precise call it is the homology at the
+  junction (it equals `HOMLEN` in the pilot's 4 such rows; the wide, symmetric intervals belong to the 15
+  `IMPRECISE` rows, which have no split reads). The line now gives Manta's part first when Manta contributed:
+  `Manta, estimated from read pairs, ±476 bp`, `Manta, exact (split reads)`, or
+  `Manta, exact (split reads); 7 bp of identical sequence at the breakpoint`, followed by TIDDIT's window when
+  TIDDIT found the row too. TIDDIT-only rows are unchanged. Position, genes and impact were never affected, nor
+  any VCF. The contract test now pins this text for every SV row.
+
+- **Mutations table: the far end of a breakend on a contig with lower-case letters (2026-11-23).** SnpEff writes
+  a breakend's ALT in upper case, the mate's contig name included, so in the annotated cohort SV VCF `]Mito:85779]N`
+  reads `]MITO:85779]N`. The index took the far end's contig from that text: the row read `Mito:1 → MITO:85,779`
+  and the gene lookup at the far end ran on a contig name the GFF3 does not have. The renderer now maps the name
+  back to the spelling of the VCF header (exact name first, else the same name in another case). One row of the
+  test set and one of the 4-sample pilot change; a reference with names such as `chrI` would have had every
+  breakend's far end wrong. The annotated VCF itself keeps SnpEff's spelling
+  (`docs/usage/mutation_annotation.md` §3).
+
+- **GenBank route: a gene without a `/gene` symbol was named by its `/gene_synonym` (2026-11-17).** snpEff
+  takes a gene's name from `/gene`, then from `/gene_synonym`, then from the locus tag, so on the `--genbank`
+  route a gene with a synonym and no symbol showed the synonym in the SNV / InDel table, the annotated VCFs
+  and the report pages, while the report's gene track named it by its locus tag. A synonym can be a retired
+  locus tag or another gene's symbol: in NCBI's S288C file `YDR341C` came out as `RRS1`, the name of
+  `YOR294W` (32 genes of that file, 10 of the test GenBank). The reference builder now leaves every
+  `/gene_synonym` out of the copy snpEff builds from, so a gene is named by `/gene`, else by its locus tag,
+  in every output; the user's file is unchanged. The pre-built route is not affected. Found while comparing
+  snpEff with the gene track for the report's cohort rows; mechanism, fix and test in
+  `docs/dev-practices/genbank_reference_input.md` §4b (new fixture `mock_gene_synonym.gb`, one case each in
+  `tests/genbank_reference.nf.test` and `tests/snpeff_build.nf.test`).
 
 ## v1.2.0 (2026-11-16): the reference genome as one GenBank file
 

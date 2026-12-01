@@ -101,7 +101,10 @@ declare -A TESTMAP=(
   ['conf/modules/genbank_reference.config']='genbank_reference snpeff_build'
   ['modules/local/build_sv_matrix/']=build_sv_matrix
   ['bin/sv_cohort_matrix.py']=build_sv_matrix
+  ['modules/local/build_cn_matrix/']=build_cn_matrix
+  ['bin/cn_changed_regions.py']=build_cn_matrix
   ['modules/local/build_contig_cn/']=build_contig_cn
+  ['modules/local/low_alt_support_filter/']=low_alt_support_filter
   ['bin/contig_copy_number.py']=build_contig_cn
 )
 for path in "${!TESTMAP[@]}"; do

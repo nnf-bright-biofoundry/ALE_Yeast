@@ -30,6 +30,8 @@ nextflow_process {
     // contig as M while the codonTable line stays keyed on the LOCUS name. The four mock_* files
     // (2026-11-12) are the shapes users bring: the head of two NCBI nuclear records, the same as a lab
     // draft, a Prokka-style bacterial draft with a plasmid, and two plasmid-editor exports in one file.
+    // mock_gene_synonym.gb (2026-11-17): genes with a /gene_synonym and no /gene, which snpEff would name by
+    // the synonym (one of them the /gene of another gene); snpEff's copy carries no synonym.
 
     def FX       = "\$projectDir/tests/fixtures/genbank"
     def rows     = { mqc -> path(mqc).readLines().findAll { !it.startsWith('#') } }
@@ -452,6 +454,37 @@ nextflow_process {
                     'pMOCK_bench\tgenbank\texon\t201\t500\t.\t-\t.\tID=cds1_mRNA-E1;Parent=cds1_mRNA',
                     'pMOCK_bench\tgenbank\tCDS\t201\t500\t.\t-\t0\tID=cds1_mRNA-CDS;Parent=cds1_mRNA',
                 ] },
+            )
+        }
+    }
+
+    test("genes named only by /gene_synonym: every synonym removed from snpEff's copy, GFF3 names by /gene, else the locus tag") {
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = file("$FX/mock_gene_synonym.gb")
+                input[1] = 'synonym'
+                """
+            }
+        }
+        then {
+            def gff = gffBody(process.out.gff3[0])
+            def dir = process.out.snpeff_input[0][1]
+            def gbk = path("${dir}/genes.gbk").readLines()
+            def src = path("$projectDir/tests/fixtures/genbank/mock_gene_synonym.gb").readLines()
+            assertAll(
+                { assert process.success },
+                { assert verdicts(process.stdout) == [] },
+                // snpEff would name YSYN001W "SYN1" (the /gene of YSYN002W) and YSYN003C by its two synonyms;
+                // without the qualifier it takes the locus tag. A wrapped value goes with its continuation line
+                { assert !gbk.any { it.contains('gene_synonym') || it.contains('YSYN003C-') } },
+                { assert gbk.size() == src.size() - 9 },     // 3 one-line + 3 two-line synonym values, nothing else
+                { assert gbk.count { it.contains('/translation=') } == 3 },
+                { assert gbk.count { it.contains('/locus_tag=') } == 9 },
+                { assert gbk.count { it.trim() == '/gene="SYN1"' } == 3 },
+                { assert gff.findAll { it.split('\t')[2] == 'gene' }.collect { it.split('\t')[8] } == [
+                    'ID=YSYN001W;Name=YSYN001W', 'ID=YSYN002W;Name=SYN1;locus_tag=YSYN002W', 'ID=YSYN003C;Name=YSYN003C' ] },
             )
         }
     }

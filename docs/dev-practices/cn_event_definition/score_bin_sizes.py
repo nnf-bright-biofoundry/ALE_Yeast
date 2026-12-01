@@ -149,7 +149,9 @@ def main():
                         if key(r) in used and r not in chr1))
         print(f"other regions: {len(other)} ({len(shared)} shared by every sample, {len(differ)} differ)")
         for r in other:
-            fc = " ".join(f"{s} {float(r[f'{s}_fold_change']):.2f}/{r[f'{s}_call']}" for s in samples)
+            # a sample has no value where none of its bins lies in the region (CNVKit dropped them: seen at 100 bp)
+            fc = " ".join(f"{s} " + (f"{float(r[f'{s}_fold_change']):.2f}" if r[f'{s}_fold_change'] else "no bins")
+                          + f"/{r[f'{s}_call']}" for s in samples)
             print(f"  {r['chromosome']}:{r['start']}-{r['end']}\t{int(r['end']) - int(r['start'])} bp\t"
                   f"{r['direction']}\t{'differs' if r['differs_between_samples'] == 'yes' else 'shared'}\t{fc}")
         summary.append((size, noise, found, clean, len(chr1), cov, len(shared), len(differ), len(alld)))

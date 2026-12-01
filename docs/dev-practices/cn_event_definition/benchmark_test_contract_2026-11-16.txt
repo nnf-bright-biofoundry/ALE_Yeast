@@ -1,8 +1,9 @@
 outdir: /home/azureuser/Docs/ALE_nextflow/.nf-test/tests/4c5e2458aba5e344c25492a77f1adbf6/output
-builder: bin/cn_changed_regions.py md5 493935cd41c2c12a7818f4eb6b923761; regions CSV md5 be23fee0c7fc8ca59b9238cc18a103cb
+builder: bin/cn_changed_regions.py md5 d79a4708972013b3b8adcc29437a14b1; regions CSV md5 be23fee0c7fc8ca59b9238cc18a103cb
 
 ## 1. Builder (1 rows) against A+ (1 rows)
 matched 1; builder only none; A+ only none
+builder rows inside no A+ row: none
 sample	largest |log2 builder - log2 A+| over matched rows
 CBR110-15-R3a	0.00002
 NODRUG-GM2	0.00001

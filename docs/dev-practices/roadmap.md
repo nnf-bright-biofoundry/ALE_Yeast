@@ -100,8 +100,8 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   fixed index rule (+0.3 / -0.4) catches a one-copy change up to tetraploid; a ploidy-aware cut-off would be a
   further option. Check first why the test clone's chr I gain reads 1.27 to 1.28 rather than 1.5 (§5.7
   there).
-- **[idea] Short deletions from runs of zero read depth** (2026-11-20, `cn_event_definition.md` §5.9; low priority, kept as an idea for a later improvement, user, 2026-11-20). The
-  *Changed regions* table cannot show a change shorter than about 10 to 20 kb (CNVKit's 5 kb bins and its
+- **[idea] Short deletions from runs of zero read depth** (2026-11-20, `cn_event_definition.md` §5.9; low priority, kept as an idea for a later improvement, user, 2026-11-20). **Largely overtaken on 2026-11-26:** CNVKit now runs at 500 bp bins with regions from `.md.cns` only, and the 16 deletions are 16 changed regions on the pilot (§5.12 there); what stays of the idea is a loss shorter than about 1.5 kb. As written on 2026-11-20: the
+  *Changed regions* table could not show a change shorter than about 10 to 20 kb (CNVKit's 5 kb bins and its
   segmentation). Smaller bins were measured and rejected: at 1 kb they find 11 of the strain's 16 gene
   deletions (3 to 5 kb each) but add 13 regions that differ between samples on the pilot, 12 of them gains in
   evolved libraries only, and the `--filter ci` file merges neighbouring deletions into false 108 to 317 kb
@@ -123,6 +123,23 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   ploidy > 1 (a one-copy loss is then a drop to (P-1)/P, not to 0), how to keep repeats and the rDNA, where
   reads map ambiguously, out of it, and whether the strain background (the 16 deletions, in every sample)
   belongs in it, hidden by *Differ between samples* as in the regions table.
+- **[idea, far future] CNVKit's bin test as a source of single-bin events, and one home for the copy-number
+  rules** (2026-11-24, user: on hold). `cnvkit.py batch` writes `<sample>.md.bintest.cns`: the bins whose log2
+  differs from the mean of their own segment by a z-test (spread = sqrt(1 - bin weight), Benjamini-Hochberg over
+  all bins, corrected p < 0.005; read in the 0.9.10 source, `cnvlib/bintest.py`). The file already reaches
+  `BUILD_CN_MATRIX` and is not read. With the flat reference every bin of a sample has one weight, so the test
+  is one cut-off per sample on the distance from the segment mean. Pilot, *ad hoc* (the session's script
+  reproduced CNVKit's 97 bins for Carmaphycin-R9-2; not committed): 52, 71, 97 and 171 bins in CBR110-15-R3a,
+  Doxorubicin16-R2b, Carmaphycin-R9-2 and NODRUG-GM2, the smallest significant distance 0.69, 0.46 and 0.20 log2
+  in the first, third and fourth; in NODRUG-GM2 103 of the bins lie inside the page's -0.4 / +0.3 thresholds. Asked for as a colour rule of the
+  CNV row's bin plot, where a single bin past a threshold is coloured in a sample that is not called (chr I,
+  Carmaphycin-R9-2, fold change 0.75: corrected p 0.0069, not significant) and was read as a deletion. Not built
+  as a colour rule alone: the test compares a bin with its segment, so the bins of a whole-chromosome gain are
+  not significant, and it would be a fifth place with its own rule. To do together, if ever: (a) what the
+  significant bins are (repeats, rDNA, real one-gene amplifications) before they become rows; (b) one place for
+  the thresholds, applied today on segments (`cn_changed_regions.py`), on region means and on single bins (the
+  page), with a second baseline rule in the collapsed cohort table (`cn_cohort_matrix.py`, |log2| < 0.3);
+  (c) which older tables (`cn_cohort_collapsed.csv`, the per-sample segment CSVs) still have a reader.
 - **[low] CNVKit's sex-chromosome heuristic keys on the literal names `X`/`chrX`** (measured 2026-11-02,
   `cnvkit_sex_chromosome_heuristic.md`): under roman names yeast chr X is the "sex chromosome", and a real
   loss of it reads as a male sample in the diagram PDF and the CNVKit VCF export; `.cnr`/`.cns` and the
@@ -159,9 +176,15 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   read-through), so no SV caller can ever report it, while the number that shows it is already
   computed and never displayed. The same table shows the chr I duplication (1.28) at a glance.
   Details: `docs/benchmarking/ottilie_xenobiotic_ale/04_validate/pilot_results_v2/NOTES.md`.
+- **[low] CNVKit's chromosome summary is an average that deleted genes pull down** (2026-11-26, found by the user
+  on the pilot rendered at 500 bp). `cn_chr_summary_*.csv` (`bin/build_cn_matrix.py`) is the length-weighted mean
+  log2 of a contig's segments; at 500 bp bins a deleted gene is a segment at log2 far below zero, and chr XV
+  (four deleted genes) reads 0.67 to 0.74 in every pilot sample. The page no longer shows it when the TIDDIT table
+  exists. Open: make it the median of the contig's bins (then it agrees with TIDDIT's method), for runs without
+  TIDDIT; a task-script change with a snapshot re-record.
 - **[low] CNVKit excludes the mitochondrial contig by design** — `cnvlib/params.py` GC mask
   0.30–0.70, not overridable; yeast mtDNA is 17 % GC, so all 17 Mito bins are dropped at `fix` in
-  every sample (at the pipeline's 5 kb bins; at 1 kb one higher-GC bin passes, `cnvkit_gc_bin_mask.md`). Options: a dedicated per-kb mtDNA depth-ratio track in the report, or a patched
+  every sample (at 5 kb bins; at the pipeline's 500 bp bins, since 2026-11-26, three higher-GC bins pass and the changed regions leave the contig out, `cnvkit_gc_bin_mask.md`). Options: a dedicated per-kb mtDNA depth-ratio track in the report, or a patched
   `params.py` in a custom container (not recommended). Do not expect CNVKit output for `Mito`.
 - **[low] `delly cnv` as a second read-depth CNV opinion** (companion to the Delly SV item under
   SV below). Segments with per-sample `FORMAT/CN`, emitted as `SVTYPE=CNV` BCF — it belongs beside
@@ -173,6 +196,21 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
 
 ## SV — Manta + TIDDIT → SURVIVOR → cohort matrix
 
+- **[waiting for user feedback] Review of the SV quality filters: per-caller PASS rules and caller agreement**
+  (opened 2026-11-20, order decided 2026-11-24). The question: can the SV list be shortened by a stricter PASS
+  rule for Manta or TIDDIT, or by ranking events both callers find. It changes which calls exist (every SV
+  output, count and the contract snapshot move), so it is kept apart from the report's merged table, which only
+  shows the calls. **Do not start the filter work before feedback from people using the *Mutations* table on
+  their own data** (user, 2026-11-24): on the 4-sample pilot 46 of the 47 PASS rows that differ between samples
+  are Mito calls or junctions of the strain's deletion cassette and 1 is an ordinary nuclear event (*ad hoc*
+  count, not from a committed script), so a rule tuned there says little about another project. Known so far,
+  also *ad hoc*: 5 of 53 PASS rows are found by both callers, so "both callers only" is too strict (the real
+  cassette junctions are Manta-only); the per-sample PASS decision loses real calls at the cassette hub
+  (`cn_event_definition/sv_at_known_deletions.py`, measured). What can be done before the feedback, because it
+  removes no call: a caller filter for SV rows on the page, and a committed script that counts the PASS SV rows
+  by caller, contig, type, size and sample count, to replace the ad hoc numbers. Then: per-caller options scored
+  against the truth sets (the test set's chr I duplication, the pilot's 42 known mutations, the 16 known gene
+  deletions in each of 4 samples), a decision, and only then a config or module change.
 - **[medium] Replace the SURVIVOR merge chain, raredisease-style: joint Manta → SVDB — DONE 2026-08-31.**
   Step 1 (joint Manta + split) landed 2026-08-28; step 2 (SVDB replaces SURVIVOR) landed 2026-08-31 in
   two commits: the chain wired additively (`0bc42a9`, with the SVDB-vs-Jasmine bench committed at

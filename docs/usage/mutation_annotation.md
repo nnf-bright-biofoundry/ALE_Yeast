@@ -12,10 +12,13 @@ are annotated by the same database, per sample and per caller, and that is where
 |---|---|
 | `<outdir>/annotation/{manta,tiddit,cnvkit}/<sample>/*_snpEff.ann.vcf.gz` | yes, the `ANN` field (a breakend joining two genes reads `gene_fusion`, a whole-chromosome gain lists every gene on it) |
 | The per-sample pages `mutation_reports/samples/<sample>_{manta,tiddit,cnvkit}_report.html` | yes, columns GENE, EFFECTS, IMPACT |
-| The cohort tables of `index.html` and their CSVs (`sv_cohort_matrix_*.csv`, `cn_*.csv`), the merged cohort SV VCF | **no gene column**: position, type and per-sample support or fold change only |
+| The merged cohort SV VCFs `mutation_reports/data/sv_cohort_merged_{union,union_pass}.vcf.gz` | yes, the `ANN` field, since 2026-11-17, when the run annotates with snpEff (the same database and arguments as the per-sample VCFs) |
+| The *Mutations* table of `index.html`, SV rows (since 2026-11-20) | yes: the genes hit (all `ANN` entries, upstream / downstream / intergenic ones excluded), the strongest effect, the impact; a row that hits no gene says which gene it is up- or downstream of. A breakend's genes come from the gene track at its two ends; `[gene]` marks a gene the event starts or ends inside (`docs/dev-practices/merged_mutation_table.md`) |
+| The *Mutations* table of `index.html`, CNV rows (since 2026-11-23) | gene names only: every gene of the run's GFF3 that the region overlaps (a list up to 15 genes, else the first, the last and the count; the full list in the row detail). No effect, and Impact reads `n/a`: copy number is not annotated by SnpEff. Without a GFF3 the gene cell is empty |
+| The *Chromosome copy number* table of `index.html` and the cohort CSVs (`sv_cohort_matrix_*.csv`, `cn_*.csv`) | **no gene column**: position, type and per-sample support or fold change only |
 
-So to ask which genes a cohort-table SV or copy-number region touches, open the sample's page for that caller,
-or use the gene-model command of §2 on its coordinates.
+So to ask which genes a copy-number region touches, open the sample's CNVKit page, or use the gene-model command of
+§2 on its coordinates.
 
 ## 1. Where the annotation comes from
 
@@ -26,14 +29,16 @@ your GenBank file ──► snpEff database ──► ANN field of every VCF rec
 
 1. **The gene models are the ones in your GenBank file**, nothing else. The run builds the snpEff database
    from the file's `CDS` features (`/gene`, `/locus_tag`, `/product`, `/translation`, `/transl_table`) and
-   publishes the file, the database and the build log under `<outdir>/reference/<db>/`. On the pre-built
+   publishes the file, the database and the build log under `<outdir>/reference/<db>/`. A gene is named by
+   its `/gene` symbol, else by its `/locus_tag`, never by a `/gene_synonym` (since 2026-11-17; before, snpEff
+   printed the synonym, which can be another gene's symbol). On the pre-built
    route (`--fasta` + `--snpeff_cache`) the gene models are whatever that cache was built from.
    What the file must contain: [`prepare_reference.md`](prepare_reference.md).
 2. **snpEff annotates each variant against every gene near it** and writes all of them into the record's
    `ANN` field, most severe first: the gene the variant is in, then every gene within 5 kb as
    `upstream_gene_variant` or `downstream_gene_variant` (snpEff's default distance). The pipeline runs
    `snpEff -nodownload -canon`: one transcript per gene (the canonical one; yeast genes have one anyway).
-3. **The report shows the first annotation only.** The *SNV / InDel events* table of `index.html` and
+3. **The report shows the first annotation only.** The short-variant rows of the *Mutations* table of `index.html` and
    `mutation_reports/data/snv_indel_sites.csv` take the first `ANN` entry for the row's allele: columns `gene`,
    `effect`, `impact`, `hgvs_c`, `hgvs_p`. The other entries are in the VCF, not in the table.
 
@@ -41,7 +46,8 @@ The files:
 
 | What | Where |
 |---|---|
-| The table behind the report, every site, one annotation each | `<outdir>/mutation_reports/data/snv_indel_sites.csv` |
+| The report's *Mutations* table as a file: PASS short variants, SVs and changed copy-number regions, one row each | `<outdir>/mutation_reports/data/mutations_all.csv` |
+| The short-variant table behind the report, every site (any FILTER), one annotation each | `<outdir>/mutation_reports/data/snv_indel_sites.csv` |
 | The annotated cohort VCF, every annotation | `<outdir>/annotation/haplotypecaller/joint_variant_calling/HaplotypeCaller_joint_calling_soft_filtered_snpEff.ann.vcf.gz` |
 | snpEff's own summary and per-gene counts | `<outdir>/reports/snpeff/haplotypecaller/joint_variant_calling/` |
 | The reference the run used: GenBank, FASTA, gene track, contig table, snpEff database, build log | `<outdir>/reference/<db>/` (GenBank route) |
@@ -125,6 +131,7 @@ Each line names where it was measured.
 | The genetic code is per contig, from `/transl_table` | A mitochondrial or plasmid CDS without the qualifier is translated with the standard code: wrong amino-acid changes on that contig, flagged as a WARN row for an organelle | [`prepare_reference.md`](prepare_reference.md); [`genbank_reference_input.md`](../dev-practices/genbank_reference_input.md) §4 |
 | Genetic code 11 (bacteria) is not verified by the protein check | The check does not compare the first residue, and code 11 differs from the standard code in start codons only | [`genbank_reference_input.md`](../dev-practices/genbank_reference_input.md) §7 |
 | A feature without `/gene` or `/locus_tag` has no readable name | Plasmid-editor exports: the gene is named by position (`Gene_200_499`) | [`prepare_reference.md`](prepare_reference.md) |
+| A breakend's ALT is upper-cased in the annotated SV VCFs | `]Mito:85779]N` reads `]MITO:85779]N`: the mate's contig name no longer matches the header when it has lower-case letters. The report maps it back; a script reading the VCF must compare the name without case | measured 2026-11-23 on the 4-sample pilot, the cohort SV VCF before and after snpEff |
 | Up- and downstream calls reach 5 kb | In a compact genome most variants list several neighbouring genes; this is distance, not evidence of an effect | snpEff default |
 
 Not annotation, but often behind the same question:

@@ -1,4 +1,4 @@
-# Soft Filter: HaplotypeCaller Joint VCF (`VARIANTFILTRATION_FALLBACK`)
+# Soft Filter: HaplotypeCaller Joint VCF (`VARIANTFILTRATION_FALLBACK`, then `LOW_ALT_SUPPORT_FILTER`)
 
 ## Overview
 
@@ -96,6 +96,54 @@ These use `vc.isIndel()` to restrict to INDEL records only. Per GATK, INDELs do 
 |-------------|-----------|------------------|
 | **FS_INDEL_filter** | `vc.isIndel() && FS > 200.0` | INDELs cause alignment artifacts that inflate FS. Threshold is 3.3x higher than SNP (200 vs 60). |
 | **ReadPosRankSum_INDEL_filter** | `vc.isIndel() && ReadPosRankSum < -20.0` | INDELs near read ends cause soft-clipping. Threshold is 2.5x more lenient than SNP (-20 vs -8). |
+
+### The carriers' own read support: `LowAltSupport` (since 2026-11-26)
+
+Every filter above reads a cohort INFO field, so none of them asks how many reads show the change. QD is QUAL over
+depth and does not penalise a shallow site, and `QUAL < 30` cannot fire. A site with one ALT read in one sample could
+be PASS (pilot of 2026-09-09: III:200861 T>A, a stop gained in `MATALPHA1`, QUAL 35, one ALT read).
+
+| Filter Name | Rule | Where |
+|-------------|------|-------|
+| **LowAltSupport** | no carrier of the site has `hc_min_alt_reads` (default **5**) ALT reads or more | `LOW_ALT_SUPPORT_FILTER` (`modules/local/low_alt_support_filter`), after VariantFiltration |
+
+- **Carrier**: a sample whose genotype holds a non-reference allele. **ALT reads**: the ALT part of its AD, summed
+  over the record's ALT alleles. One carrier at or above the value keeps the site as it is for the whole cohort.
+- **Samples that do not carry the site are not looked at.** Their DP and AD in a joint VCF made from gVCFs can be
+  the minimum of a reference block, not the depth at the site (pilot, CBR110-15-R3a at III:191351: block DP 76,
+  MIN_DP 5, the joint VCF shows 5; *inferred* from the files, not read in the GATK source).
+- **It is a tag**: added to whatever FILTER the site has (`MQ_filter;LowAltSupport`), nothing is removed.
+  `--hc_min_alt_reads 0` switches the rule off.
+- **Why a separate step**: a rule over genotypes cannot be written as a VariantFiltration site expression (JEXL has
+  no loop over samples). It is one bcftools expression,
+  `N_PASS(GT="alt" & sSUM(FMT/AD[:1-]) >= 5) == 0`, pinned by `tests/low_alt_support_filter.nf.test`.
+
+**Evidence** (`docs/benchmarking/ottilie_xenobiotic_ale/04_validate/hc_site_rules.py`, outputs in `hc_site_rules/`; *measured*):
+
+| Site tagged when | Pilot: of 391 PASS records | Pilot: truth tagged of 40 | Tier 2: of 1,286 PASS records | Tier 2: truth tagged of 338 |
+|---|---|---|---|---|
+| best carrier has < 3 ALT reads | 12 | 0 | 92 | 0 |
+| **best carrier has < 5 ALT reads** | **38** | **0** | **255** | **0** |
+| best carrier has < 8 ALT reads | 62 | 0 | 444 | 0 |
+| best carrier has < 10 ALT reads | 74 | 1 (XV:1085) | 502 | 0 |
+| best carrier has DP < 10 | 50 | 1 (XV:1085) | 394 | 0 |
+| QUAL < 100 | 50 | 0 | 239 | 0 |
+
+The truth sample's own ALT reads at its record: pilot minimum 9, median 79; Tier 2 1st percentile 14, median 51.
+The Tier 2 VCF was made on untrimmed reads under the plain SOR rule; PASS is recomputed under the FS-gated rule.
+Records, not the report's rows (the report splits multi-allelic records: 399 rows on the pilot).
+
+A read-level count on the pilot's 38 (`hc_tagged_rows_reads.py`, the labels are rules of thumb for clonal haploid
+samples, nobody looked at the alignments): 32 artefact-like (27 of the 29 indels, 23 of them next to a run of 15 or
+more of one base with a minority of the reads showing the change; two rDNA SNPs at mapping quality 0), 3 plausible
+(shallow positions where nearly every read shows the change: 2 of 2, 4 of 5, 2 of 2), 3 unclear.
+
+**Limits.** The truth set is the paper's own GATK calls and leans to well-supported sites, so "no truth tagged" is
+partly by construction. One strain. An absolute read count bites harder on a shallower run. Population samples are
+not in these data: a mutation in a small part of the cells can have fewer than 5 reads, and for such a run the value
+is the user's to lower. A pilot run with the rule (2026-11-26, CHANGELOG entry recorded 2026-12-01) gave the same 353 PASS records and 38
+tagged ones as the expression applied to the existing VCF. Not done: a pipeline run of Tier 2 with the rule (its
+count is the expression applied to the existing VCF); the depth shown for samples that do not carry a site.
 
 ### Filter Application Logic
 

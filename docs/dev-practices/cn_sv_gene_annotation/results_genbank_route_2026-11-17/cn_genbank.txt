@@ -1,0 +1,22 @@
+database S288C_R64_ensembl_chrnames; GFF3 S288C_R64_ensembl_chrnames.gff3: 6477 gene rows
+221 windows, 4 samples; 168 records written (168 with ANN); snpEff 7 s
+same gene names as the GFF3 overlap: 160 of 168; same gene ids: 168 of 168
+records whose ids differ: 0; GFF3 types of the ids snpEff misses: {}; ids in snpEff only: 0
+non-flanking effects, counted per ANN entry:
+  duplication	744
+  transcript_ablation	107
+  splice_region_variant	94
+  frameshift_variant	89
+  intragenic_variant	71
+  stop_gained	50
+  feature_ablation	43
+  start_lost	41
+  gene_fusion	38
+  bidirectional_gene_fusion	27
+  stop_lost	23
+  conservative_inframe_deletion	21
+  exon_loss_variant	8
+  chromosome_number_variation	2
+  non_coding_transcript_variant	1
+
+records whose gene ids differ (contig, start, end, ALT, ids in snpEff only, ids in GFF3 only):

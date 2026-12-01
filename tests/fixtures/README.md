@@ -242,7 +242,7 @@ printf 'S288C_mito.Mito.codonTable : Yeast_Mitochondrial\n' >> $F/with_codon_tab
   `codon_start=2`) and `chrB` (1,500 bp, `/chromosome="B"`, one CDS without a table); the same plasmid twice;
   the plasmid with one CDS on table 4; two records `chr1` and `1`, which snpEff stores under one name.
 
-- Four mock files in the shapes users bring (2026-11-12), written by `make_fixtures.py`. The first two are cut
+- Four mock files in the shapes users bring (2026-11-12), and a fifth for gene names (2026-11-17), written by `make_fixtures.py`. The first two are cut
   from real NCBI records; the last two are laid out by hand **after** the tools' formats and were not produced by
   Prokka, SnapGene or Benchling: they pin how the extract task reads those layouts, and the first real file of
   each kind remains the test of the layout itself.
@@ -252,6 +252,7 @@ printf 'S288C_mito.Mito.codonTable : Yeast_Mitochondrial\n' >> $F/with_codon_tab
   | `mock_ncbi_nuclear.gbff` (25 KB) | The first 3,000 bp of `NC_001133` (chromosome I: two single-exon CDS) and the first 5,100 bp of `NC_001134` (chromosome II: three CDS, one joined over an intron on the - strand, two overlapping) from NCBI's S288C file. Header, ACCESSION, VERSION, DBLINK and every feature that ends inside the cut are kept as NCBI wrote them; the length is corrected in LOCUS, REFERENCE, source and CONTIG | A multi-record file: VERSION rewritten in every record, `/chromosome` staying out of the contig name, CDS with `/translation` and no `/transl_table` (the INSDC default), `gene` and `mRNA` locations with partial-end markers (`<1807..>2169`) |
   | `mock_lab_draft.gb` (25 KB) | The same two records as a lab would hold them: LOCUS `yMOCK_chr1` with ACCESSION and VERSION equal to the LOCUS name, LOCUS `yMOCK_chr2` with no ACCESSION, VERSION or DBLINK line | The identifiers row is OK with a note; the manifest has no accession and the same sequence md5s as the NCBI file |
   | `mock_prokka_style.gbk` (8.5 KB) | A bacterial draft: `MOCKDRAFT_1` (3,000 bp, circular; three CDS, one on the - strand starting on GTG, one without a gene symbol; a tRNA) and `MOCKDRAFT_2` (1,200 bp, `/plasmid="pMOCK"`, one CDS). Every CDS has `/locus_tag`, `/transl_table=11` and `/translation`; there is no `gene` feature; ACCESSION and VERSION are empty lines, with trailing blanks in record 1 and bare in record 2 | Genetic code 11 on a chromosome and a plasmid, the plasmid typed in the manifest, gene rows made from CDS alone, the empty VERSION line filled in place |
+  | `mock_gene_synonym.gb` (2026-11-17) | One hand-laid-out record, `yMOCK_syn` (3,000 bp, three genes in NCBI's gene / mRNA / CDS layout): `YSYN001W` with `/gene_synonym="SYN1"` and no `/gene`, `YSYN002W` with `/gene="SYN1"`, `YSYN003C` (- strand) with two synonyms in a value wrapped onto a continuation line | snpEff names a gene without `/gene` by its synonym, which can be another gene's symbol (NCBI's `YDR341C`, synonym `RRS1`); the extract task removes every synonym from snpEff's copy, so the genes are stored under their locus tags |
   | `mock_snapgene_benchling.gb` (4.9 KB) | Two plasmid-editor exports in one file. `pMOCK_snap` in SnapGene's layout: `ds-DNA`, `ACCESSION .`, `VERSION .`, an unquoted `/label`, a CDS with `/gene` and `/translation` and no locus tag. `pMOCK_bench` in Benchling's: no ACCESSION, VERSION or source feature, a narrower LOCUS line, a CDS that carries a `/label` and nothing else | A file with no identifiers at all: contig type `other`, the gene named by `/gene` or by a running number, a CDS without `/translation` next to one with |
 
 Regenerate everything but `mito_ncbi.gbff` (deterministic, byte-identical on a second run; the two NCBI-derived
@@ -277,3 +278,30 @@ nor the old list could reproduce it:
 | `S1.tiddit.ploidies.tab`, `S2.tiddit.ploidies.tab` | TIDDIT's per-contig table (`Chromosome Ploidy Ploidy_rounded Mean_coverage`); S2 carries an extra contig `chrZ` that the `.fai` lacks, which must come last with empty S1 cells |
 
 Expected rows (union view): chrII:100, chrII:2000, chrI:1000, pA:10; contig table: chrII, chrI, pA, chrZ.
+
+## BUILD_CN_MATRIX (`tests/build_cn_matrix.nf.test`)
+
+`cn_regions/`: hand-made CNVKit files of two samples on three contigs of 5 kb bins (`c1` 100 kb, `c2` 60 kb, `c3` 40 kb), in
+the columns CNVKit 0.9.10 writes. **Synthetic**: no read data behind them, the values are chosen so that every
+cell of the changed-regions table can be worked out by hand.
+
+| Sample | `c1` | `c2` |
+|--------|------|------|
+| `A` | gain (log2 1.0) over 20 to 60 kb, in both segment files | bins 0.5 / 0.2 / 0.5 over thirds; `.md.cns` has the three pieces (the middle one below the cut-off), `.md.germline.call.cns` one segment at 0.4 |
+| `B` | loss (log2 -1.0) over 30 to 50 kb, inside A's gain | unchanged, one segment |
+
+`c3` stands for a contig CNVKit masks nearly all of (a mitochondrial genome): one bin and one segment at log2 3.0
+over 10 to 15 kb in both samples, which must give no region.
+
+`.md.cns` carries a 50 % interval of the segment's log2 -0.1 to +0.1. `ref.fa.fai` lists `c2` before `c1`, then `c3`.
+`genes.gff3` has one gene on `c1` (`g1`, 25,001 to 35,000) for the `GENES` of the per-sample region VCFs, and one on `c3` that no record can carry.
+What the test pins with them is in its header comment.
+
+## LOW_ALT_SUPPORT_FILTER (`tests/low_alt_support_filter.nf.test`)
+
+`low_alt_support/joint_soft_filtered.vcf`: nine hand-made records on one contig for three samples (`A`, `B`, `C`),
+in the shape of the joint HaplotypeCaller VCF after VariantFiltration (FILTER `PASS` or `MQ_filter`, FORMAT
+`GT:AD:DP`). **Synthetic**: each record is one case of the rule, so the expected FILTER can be read off the AD
+values. A carrier with 5, 4, 2 and 30 ALT reads; two carriers with 4 and 3 next to a non-carrier with 9; two
+multi-allelic records (`1/2` with 2 + 3 reads, `2` with 4); a diploid heterozygous carrier next to a missing
+genotype; a record nobody carries. Haploid and diploid genotypes are mixed on purpose.

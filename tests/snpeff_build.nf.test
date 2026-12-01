@@ -275,4 +275,40 @@ nextflow_process {
             )
         }
     }
+
+    test("genes named only by /gene_synonym: stored under their locus tags, the GFF3's names, not the synonym") {
+        setup {
+            run("GENBANK_REFERENCE") {
+                script "../modules/local/genbank_reference/main.nf"
+                process {
+                    """
+                    input[0] = file("$FX/mock_gene_synonym.gb")
+                    input[1] = 'synonym'
+                    """
+                }
+            }
+        }
+        when {
+            params { outdir = "$outputDir" }
+            process {
+                """
+                input[0] = GENBANK_REFERENCE.out.snpeff_input
+                input[1] = GENBANK_REFERENCE.out.expected_contigs
+                """
+            }
+        }
+        then {
+            def table = rows(process.out.mqc[0])
+            def cache = process.out.cache[0][1]
+            // GENE lines of the predictor: id in column 6, name in column 9
+            def genes = new java.util.zip.GZIPInputStream(new File("${cache}/synonym/snpEffectPredictor.bin").newInputStream())
+                .getText().readLines().findAll { it.startsWith('GENE\t') }.collect { it.split('\t') }.collect { "${it[5]}=${it[8]}".toString() }
+            assertAll(
+                { assert process.success },
+                { assert table[1] == 'snpEff build: protein check\tOK\t3 CDS translate to the file\'s /translation, 0 without one (Errors: 0): gene models and genetic code verified for synonym' },
+                // with the synonyms in the build, YSYN001W was stored as SYN1, a second gene of that name
+                { assert genes.sort() == [ 'YSYN001W=YSYN001W', 'YSYN002W=SYN1', 'YSYN003C=YSYN003C' ] },
+            )
+        }
+    }
 }

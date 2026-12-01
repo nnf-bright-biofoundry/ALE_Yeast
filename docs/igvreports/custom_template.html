@@ -384,9 +384,8 @@
             selectableRows: 1,
         });
 
-        // Default: show only PASS variants (user can clear to see all)
+        // Opens on every called site, whatever its FILTER; choose PASS under VCF_FILTER to narrow
         table.on("tableBuilt", function() {
-            table.setHeaderFilterValue("VCF_FILTER", "PASS");
             buildColumnChooser();
         });
 

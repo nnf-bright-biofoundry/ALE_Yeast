@@ -210,6 +210,9 @@ workflow {
         file(params.report_gff3),
         // The contig manifest a --genbank run published under reference/<db>/; a pre-built-route outdir
         // has none, and then every contig (Mito included) is graded against 1, as in the run itself.
-        Channel.value(contig_manifest)
+        Channel.value(contig_manifest),
+        // No snpEff here: the cohort SV VCFs are rebuilt and published without gene annotation
+        '',
+        Channel.empty()
     )
 }

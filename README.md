@@ -324,12 +324,14 @@ names the **run that produced the bundle** (run name, start time, pipeline versi
 the session id that `-resume` takes and, on a Seqera Platform run, the Seqera run id) and prints the
 **complete-output folder** (the run's resolved `outdir`, an `az://` URL on a cloud run) with a Copy button, so a
 viewer in Seqera or of a downloaded copy knows where everything else lives. The Summary table below it counts
-samples (with their QC verdicts: the thresholds are the hidden `report_qc_*` parameters), differing SNV / InDel
-sites, SV events, aneuploid chromosomes and changed copy-number regions, each a link to its section. The SNV / InDel
-table lists every PASS site, each with its mutation type (SNP, INS, DEL, SUB), sequence change, gene and effect, and
-opens on all of them: the sites that differ between samples first, then the strain background every sample shares
-and the sites carried by one sample where every other sample has no reads at the position. *Differ between samples*
-and *Protein-changing* narrow it. A sample with no reads counts as neither carrier nor reference, so such a site is not "differing"; on
+samples (with their QC verdicts: the thresholds are the hidden `report_qc_*` parameters), PASS short variants,
+SVs found by both callers, changed copy-number regions and aneuploid chromosomes. A mutation line opens the Mutations table on exactly the rows it counts. The Mutations
+table lists every PASS short variant (SNV / InDel, Class `Short variant`), every PASS structural variant (Class
+`SV`) and every changed copy-number region (Class `CNV`) in genomic order, each with its type (SNP, INS, DEL, SUB;
+DEL, DUP, INV, BND, INS; gain, loss, mixed), change or size, genes,
+effect and in how many samples it was found, the strain background every sample shares and the sites carried by one
+sample where every other sample has no reads at the position included. *Strong copy-number changes only* (on when the page opens: CNV rows at fold change 0.5 or less, or 2.0 or more, both values editable; every changed region stays in the CSVs), *Shared by 2+ samples*, *Changes a protein or gene copy number*, *Gene hit in 2+ samples* (genes with two or more rows of any class carried by different sets of samples) and its *short variants only* form narrow
+it; clicking a row opens every sample's evidence (for a copy-number row, a plot of each sample's CNVKit bins over the region). A sample with no reads counts as neither carrier nor reference, so such a site is not "differing"; on
 an engineered strain these are mostly cassette junctions, as the page's Methods explain. The Seqera run id is a link to the run when
 `--seqera_workspace_url` holds your workspace's browser URL
 (`https://cloud.seqera.io/orgs/<organisation>/workspaces/<workspace>`). A run cannot find that address
@@ -341,10 +343,12 @@ mutation_reports/
 ├── index.html               # entry point, links everything below
 ├── cohort_report.html       # cross-sample igv-report
 ├── samples/                 # <sample>_{hc,cnvkit,manta,tiddit}_report.html
-├── data/                    # snv_indel_sites.csv (every joint-call site: FILTER, SnpEff, per-sample GT/AD/DP/VAF),
+├── data/                    # mutations_all.csv (the index's Mutations table: short variants, SV and CNV rows together),
+│                            # snv_indel_sites.csv (every joint-call site: FILTER, SnpEff, per-sample GT/AD/DP/VAF),
 │                            # cn_changed_regions.csv, cn_cohort_full.csv (every CNVKit bin), sv_cohort_matrix_union{,_pass}.csv,
 │                            # sv_cohort_merged_union{,_pass}.vcf.gz (joint SV VCF, one GT column per sample),
 │                            # contig_copy_number.csv (TIDDIT per-contig coverage ratio, the only Mito quantification),
+│                            # cn_regions_vcf/ (per sample, the changed regions it is called on: the rows of its CNVKit page),
 │                            # cn_matrices/, sv_merged/ (per-sample SURVIVOR VCFs), *.{manta,tiddit}.pass_stats.tsv
 └── vcf/                     # curated per-caller VCFs (see vcf/README.md in the bundle)
 ```
