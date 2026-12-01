@@ -11,6 +11,17 @@
 
 ### Changed
 
+- **A pilot run with the changes of 2026-11-26 reproduces their hand-built numbers (run 2026-11-26, recorded
+  2026-12-01).** The 4-sample full-depth pilot was run on the code of commit `54d0fb5` (282 tasks, 67 min, exit 0,
+  local outdir `output_ottilie_pilot_2026-11-26_branch`; the command of `run_ottilie_pilot.sh`). A pilot run is
+  evidence, not validation: it has no snapshot. Read from its outputs (*ad hoc*, no committed script):
+  `cn_changed_regions.csv` is byte-identical to the file built by hand for the entries below (110 regions, 57
+  differing between samples, 35 strong); the per-sample CNVKit pages and the Samples table's CNVKit counts are 102,
+  88, 73 and 51; the joint VCF has 353 PASS records and 38 tagged `LowAltSupport`; 40 of the paper's 42 short
+  variants are at a PASS record, as before the 5-ALT filter (looked up by position, not by the committed scorer of
+  `pilot_results_v3/`). One difference: *Gene hit in 2+ samples* with the strong filter on lists 82 rows (59 short
+  variants, 22 SVs, 1 CNV) where the preview had 80 (20 SVs); the preview used another gene annotation file, which
+  is the likely cause and was not checked row by row. Short variants only: 31 rows in both.
 - **Gene hit in 2+ samples counts every kind of row; a short-variants-only button; Differ between samples leaves
   the toolbar (2026-11-26).** *Gene hit in 2+ samples* now counts an SV or a CNV row for every gene it covers,
   next to the short variants (it counted short variants and SVs over one gene). With *Strong copy-number changes
@@ -36,8 +47,8 @@
   median 79); Tier 2 (86 samples, old untrimmed-read VCF) 255 of 1,286 PASS records, none of 338. A read-level
   count on the pilot's 38 (`hc_tagged_rows_reads.py`) labels 32 artefact-like (27 indels, 23 of them next to a
   run of 15 or more of one base), 3 plausible, 3 unclear; those labels are rules of thumb, not a verdict.
-  Published sensitivity is unchanged by this count (pilot PASS-only 40 of 42); no pipeline run of the pilot or of
-  Tier 2 was made with the rule. Limits: set on clonal haploid samples; an absolute read count bites harder on a
+  Published sensitivity is unchanged by this count (pilot PASS-only 40 of 42); no pipeline run of Tier 2 was made with the rule
+  (the pilot was run with it the same day, entry above). Limits: set on clonal haploid samples; an absolute read count bites harder on a
   shallow run, and a mutation in a small part of a population sample can have fewer reads.
 - **A sample's CNVKit page lists its changed regions, not CNVKit's VCF (2026-11-26).** The row list of
   `samples/<sample>_cnvkit_report.html` came from CNVKit's own VCF export: the calls of its confidence-interval merge

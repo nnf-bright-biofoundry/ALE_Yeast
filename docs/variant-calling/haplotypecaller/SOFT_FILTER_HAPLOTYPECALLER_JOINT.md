@@ -141,8 +141,9 @@ more of one base with a minority of the reads showing the change; two rDNA SNPs 
 **Limits.** The truth set is the paper's own GATK calls and leans to well-supported sites, so "no truth tagged" is
 partly by construction. One strain. An absolute read count bites harder on a shallower run. Population samples are
 not in these data: a mutation in a small part of the cells can have fewer than 5 reads, and for such a run the value
-is the user's to lower. Not done: a pipeline run of the pilot or of Tier 2 with the rule (the counts are the
-expression applied to the existing VCFs); the depth shown for samples that do not carry a site.
+is the user's to lower. A pilot run with the rule (2026-11-26, CHANGELOG entry recorded 2026-12-01) gave the same 353 PASS records and 38
+tagged ones as the expression applied to the existing VCF. Not done: a pipeline run of Tier 2 with the rule (its
+count is the expression applied to the existing VCF); the depth shown for samples that do not carry a site.
 
 ### Filter Application Logic
 
