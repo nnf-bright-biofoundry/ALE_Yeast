@@ -1318,6 +1318,9 @@ revoke the token** — see the open item below.
       head node and a worker node, both created that day, are on `24.04.2026110201` with Ubuntu's
       `ca-certificates` fix of 2026-10-20. Batch resolves `latest` when a node is created, so the
       compute environment needs no regeneration, for this fix or for a later one.
+- [ ] ⚠️ **Re-read the node image once it can carry `ca-certificates 20261130ubuntu0.24.04.1`**
+      (opened 2026-12-01, entry of that date). At a later run, with the container task of the entry
+      "2026-11-30 (later)". Nothing to regenerate: the pools take the new image by themselves.
 
 ### 2026-09-11 — ✅ Idle-state cost audit: nothing always on
 
@@ -2140,5 +2143,22 @@ nodes (same pool, same minute).
 16:23 UTC both pools were at 0 nodes with target 0, and the account had no active job.
 
 **Still not checked:** the production Seqera account (no access, entry above).
+
+### 2026-12-01: ⚠️ Ubuntu released a second `ca-certificates` fix on 2026-11-30; the pool image does not have it yet
+
+Correction to "at Ubuntu's current fix level" in the two entries above: true for the fix of
+2026-10-20 only. Ubuntu released `ca-certificates 20261130ubuntu0.24.04.1` on 2026-11-30, which
+completes that fix (read from the package changelog on the dev VM, Ubuntu 24.04). The nodes read on
+2026-11-30 carry `20260816ubuntu0.24.04.1`, and the newest marketplace image (`24.04.2026112501`)
+predates the release.
+
+- **Decision unchanged: nothing to regenerate.** The pools take the image that `latest` names when a
+  node is created, so the fix arrives once Microsoft publishes an image built after 2026-11-30. The
+  fix of 2026-10-20 was in the image dated 2026-11-02.
+- **Open:** re-read the node image at a later run (*Open items*).
+- Updating the package on the nodes before that needs a pool start task, so a `manual` compute
+  environment. Not planned.
+
+What each release changes: the private record named in the first entry of 2026-11-30.
 
 
