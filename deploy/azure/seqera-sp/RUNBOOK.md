@@ -1311,6 +1311,13 @@ revoke the token** — see the open item below.
       still needs a freshly forged CE — not this one. ✅ Done exactly that way later the same day:
       `yAMP-ce-coldprobe-256`, forged for run `18wEWW90THA2Ek` and deleted after harvest (see the
       cold-pool baseline entry above), leaving the account again with only the keeper's two pools.
+- [x] **Read the image version on a node of the two existing pools**: opened and **closed 2026-11-30**
+      (the two entries of that date). The pools `tower-pool-…-{head,worker}` were created on
+      2026-08-13 with image version `latest`; the question was whether a node added to them now gets
+      the current marketplace image or the one of August. Measured during run `288U4aD6IYZOAz`: a
+      head node and a worker node, both created that day, are on `24.04.2026110201` with Ubuntu's
+      `ca-certificates` fix of 2026-10-20. Batch resolves `latest` when a node is created, so the
+      compute environment needs no regeneration, for this fix or for a later one.
 
 ### 2026-09-11 — ✅ Idle-state cost audit: nothing always on
 
@@ -2039,4 +2046,99 @@ Two changes to the script, found by the dry run: the tag is looked up over HTTPS
 no GitHub SSH key; Platform clones over HTTPS too), and the readback compares the version's box with the
 box at the tag in place of requiring the pre-built route. **Not launched:** no run was started from
 `yAMP-v1.2.0`; its form was not opened in the browser.
+
+### 2026-11-30: ✅ decision: the compute environments are not regenerated for the eMudhra CA key compromise; the one open point is settled in the next entry
+
+**Read this before regenerating a compute environment for this reason: it does not change the image
+the pools get.**
+
+In October 2026 the certificate authority eMudhra had signing keys compromised
+([Microsoft's notice](https://www.microsoft.com/en-us/msrc/blog/2026/10/microsoft-response-to-compromised-emudhra-certificate-authority-keys)).
+The Batch VM image of the ALEdb pipeline is our own build and was rebuilt because of it. The Seqera
+compute environments use a Microsoft marketplace image instead, so the question was whether they need
+to be regenerated.
+
+Checked by the user on 2026-11-30, from another session, **all on Batch account `ale`, not on
+`aledev4test`**. Nothing was run from this repo and no Azure resource of the Seqera setup was changed.
+
+| Check | Result |
+|---|---|
+| One node started from `microsoft-dsvm / ubuntu-hpc / 2404 / latest`, the image reference of the two `tower-pool-…` pools on `aledev4test` | Batch resolved `latest` to image version `24.04.2026110201`. The marketplace lists newer versions, up to `24.04.2026112501`. |
+| Ubuntu's fix of 2026-10-20 (`ca-certificates 20260816ubuntu0.24.04.1`) | In that image: the pool image is at Ubuntu's current fix level. |
+| A pool pinned to the newest marketplace version, `24.04.2026112501` | Did not allocate (`AllocationFailed`; the detailed error was not captured). Only `latest` worked. |
+| `az batch pool supported-images list`, verified Linux images with `DockerCompatible` | Only `ubuntu-hpc 2404` and `2404-arm64`, which agrees with the comment in [`conf/azure_batch.config`](../../../conf/azure_batch.config). |
+| [`ce_import_template.json`](ce_import_template.json) | No field for the image, so a Forge-built compute environment always takes whatever Batch resolves. |
+
+**Conclusions.**
+
+- Regenerating a compute environment does not change which image its pools get.
+- **Decision: the compute environments stay as they are.**
+
+**Open after this check, settled the same day (next entry).** The two existing pools were created on
+2026-08-13 with image version `latest`. Whether a node added to them now gets the current image or
+the one of August could not be confirmed from account `ale`, and Microsoft's documentation does not
+say. The way to settle it is to read the image version on a node of those pools:
+
+```bash
+curl -s -H Metadata:true "http://169.254.169.254/metadata/instance/compute/storageProfile/imageReference?api-version=2021-02-01"
+```
+
+Had a node been on an image older than 2026-10-20, the compute environment would have had to be
+regenerated with [`13_create_compute_env.sh`](13_create_compute_env.sh).
+
+**Not checked:** the production Seqera account, in resource group
+`rg-rse-provenance-seqera-integration-resources-production` (no access).
+
+Full record, including the certificate detail that does not belong in a public repo: the private
+repo `Aletechdev/aledb-azure-ops`, file `batch-accounts.md` in its `docs` folder.
+
+### 2026-11-30 (later): ✅ measured on `aledev4test`: nodes of the two pools created in August are on the current image (run `288U4aD6IYZOAz`)
+
+Settles the open point of the entry above, on the account the Seqera deployment uses. Operator:
+zhlia@dtu.dk (user credential).
+
+**Run.** `./15_launch_run.sh --name yAMP-ce-image-check-20261130` from the entry `yAMP` (the box's
+`qc_only: true`), commit `68d51e5`, compute environment `yAMP-ce-nofusion-256`, outdir
+`az://aletest/seqera-runs/yAMP-ce-image-check-20261130`. Submitted 15:55 UTC, RUNNING 16:05,
+SUCCEEDED, **20 tasks**, 12.65 min, est. $0.04. Its outputs were not compared with anything: the run
+was there to start nodes.
+
+**Image read on the nodes** (one task per pool, 16:13 UTC):
+
+| Pool (created 2026-08-13 09:50 UTC, image version `latest`) | Node created | Image version | `ca-certificates` of the node |
+|---|---|---|---|
+| `tower-pool-…-head` | 2026-11-30 16:00 UTC | `24.04.2026110201` | `20260816ubuntu0.24.04.1` |
+| `tower-pool-…-worker` (one node of four, all created 16:11 UTC) | 2026-11-30 16:11 UTC | `24.04.2026110201` | `20260816ubuntu0.24.04.1` |
+
+**Batch resolves `latest` when a node is created, not when the pool is created.** Both pools scale to
+0 between runs, so every run starts on the image that `latest` names that day: the same version the
+check on account `ale` found, with Ubuntu's fix of 2026-10-20. The decision of the entry above
+stands, now on a measurement: the compute environment needs no regeneration, and a later fix of the
+marketplace image reaches the pools the same way. Inferred, not measured: the three other worker
+nodes (same pool, same minute).
+
+**How the image was read**, for the next time:
+
+- ⚠️ The Batch API does not tell. `az batch node list` shows
+  `virtualMachineInfo.imageReference.exactVersion`, and it read `latest` on every poll while the nodes
+  were up (30 s apart, nodes `starting` and `running`).
+- ⚠️ The `curl` cannot run as a plain Batch task on these pools: the task fails at once with
+  `Container-enabled compute node requires task container settings`.
+- What worked: a job on each pool with one container task, `curlimages/curl:8.11.1`, run options
+  `--network host --user 0 -v /var/lib/dpkg:/hostdpkg:ro`, command line
+
+  ```bash
+  /bin/sh -c 'curl -s -H Metadata:true "http://169.254.169.254/metadata/instance/compute/storageProfile/imageReference?api-version=2021-02-01"; echo; grep -A12 "^Package: ca-certificates$" /hostdpkg/status | grep ^Version'
+  ```
+
+  The first line of its `stdout.txt` is the image reference of the node, the second the package
+  version from the node's own package list (the container's is another one). An `--entrypoint ''` in
+  the run options is passed with its quotes and fails; the image needs no entrypoint override.
+- Submit the task while a run holds nodes up: it then needs no node of its own.
+
+**Clean-up.** The two jobs `ce-image-check-20261130-{head,worker}` were deleted at 16:13 UTC. At
+16:23 UTC both pools were at 0 nodes with target 0, and the account had no active job.
+
+**Still not checked:** the production Seqera account (no access, entry above).
+
 
