@@ -9,6 +9,22 @@
   `deploy/azure/seqera-sp/18_add_tag_version.sh` now looks the tag up over HTTPS and its readback accepts a
   tag on either reference route (`RUNBOOK.md`, entry of that date).
 
+### Added
+
+- **Mutation report: coverage along the genome, under the Mutations table (2026-12-02).** `index.html` draws every
+  CNVKit bin of every sample (500 bp, fold change against the sample's usual depth), one track per sample with its
+  median depth, all contigs on one axis; a click opens a contig, a drag zooms. The marks are the rows the Mutations
+  table lists, so every button and filter of the table applies to the plot: CNV rows shade their region in the
+  samples called, SV rows and short variants are marked in the samples that carry them, a breakend is joined to its
+  other end by an arc, and short variants are named with gene and change once few enough are on screen. *List only
+  the rows in view* keeps the table to the part of the contig shown, and a row's detail has *Show in coverage plot*.
+  A 1 kb view joins pairs of bins in the page; CNVKit still runs once. No new file and no new process input: the
+  data is `cn_cohort_full.csv`, which the report already received. The page grows by about 65 KB per sample (pilot,
+  4 samples: 1,232 KB to 1,545 KB). The mitochondrial contig is not drawn (CNVKit keeps 3 of its 172 bins). Why
+  CNVKit bins and not mosdepth windows, why 500 bp, and what the pilot can and cannot say about small changes:
+  [`docs/dev-practices/coverage_view_design.md`](docs/dev-practices/coverage_view_design.md). Not tried on a large
+  cohort.
+
 ### Changed
 
 - **A pilot run with the changes of 2026-11-26 reproduces their hand-built numbers (run 2026-11-26, recorded

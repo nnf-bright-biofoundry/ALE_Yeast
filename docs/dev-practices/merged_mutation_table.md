@@ -168,8 +168,9 @@ Decided with it (user, 2026-11-23):
   as "what could matter". Without a GFF3 the genes are unknown and the row passes too. The button reads
   *Changes a protein or gene copy number* (decided 2026-11-23; *Protein-changing* before). Short variants keep the HIGH or MODERATE
   rule: adding LOW would bring in the synonymous changes, and MODIFIER nearly every row.
-- **Wanted, not built:** a link from the row detail to a whole-chromosome coverage plot (the coverage profile is an
-  idea of its own; it needs every bin of the genome in the page).
+- **Built 2026-12-02:** every row's detail has *Show in coverage plot*, which opens the row's place in the coverage
+  plot under the table (every row class; the plot holds every bin of the genome and takes the table's listed rows as
+  its marks: [`coverage_view_design.md`](coverage_view_design.md)). Was "wanted, not built" until then.
 
 **The bin plot's colours and the footnote** (2026-11-24). A bar is coloured on its own value, the Call column on the
 region's average, so a sample that is not called can show a coloured bar; a reader took one (chr I,

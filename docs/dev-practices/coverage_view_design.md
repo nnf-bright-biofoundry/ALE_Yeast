@@ -1,7 +1,8 @@
 # Design: coverage along the genome in the mutation report
 
-**Status: decided with the user on 2026-12-02, not built.** Nothing in the pipeline has changed. This page holds
-the decision, the measurements behind it and the mock they were judged on. The mock and the scripts are in
+**Status: decided with the user on 2026-12-02 and built the same day as a block of the index's Mutations section**
+(what is built: [`docs/igvreports/templates/README.md`](../igvreports/templates/README.md) note 10). This page holds
+the decision, the measurements behind it and the first mock they were judged on, a separate page. The mock and the scripts are in
 [`coverage_view_design/`](coverage_view_design/).
 
 ## 1. The request
@@ -27,9 +28,10 @@ run. A CNVKit run at 1,000 bp would give slightly different numbers, since it co
 joins bins it must average log2 and derive the fold change from that, as the pipeline does when it joins bins
 (the mock averages fold change directly: a known difference).
 
-Still open (2026-12-02): whether the plot is a section of the index that follows the Mutations table's filters
-(the user's direction; then it also marks short variants and whatever rows the table shows) or a separate page;
-the top of the scale when the page opens; what happens above some number of samples (§5).
+Decided later the same day (user): the plot is part of the index, below the Mutations table, and follows the
+table's filters, so it also marks short variants and the regions no sample is called on; each track names the
+sample's median depth; the scale opens at 3, with a mark for a value above it. Still open: what happens above
+some number of samples (§5), and the two proposals of §6.
 
 ## 3. Why CNVKit and not mosdepth
 

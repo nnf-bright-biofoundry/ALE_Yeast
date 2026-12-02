@@ -1401,12 +1401,28 @@
                     "gain XV:1083793-1084792 | 1.0 kb | YOR394C-A | 2 bins \u00b7 0 % of XV | n/a | 1/2 | CBR110-15-R3a 2.28 gain, NODRUG-GM2 1.08 none | plot bins 10+2+10",
                     "gain XV:1084793-1091291 | 6.5 kb | YRF1-8 | 13 bins \u00b7 1 % of XV \u00b7 contig end | n/a | 2/2 | CBR110-15-R3a 2.06 gain, NODRUG-GM2 1.76 gain | plot bins 10+13+0"
                 ]
+            ],
+            [
+                500,
+                [
+                    "I 230218 461",
+                    "IV 1531933 3064",
+                    "VII 1090940 2182",
+                    "XV 1091291 2183"
+                ],
+                [
+                    "Mito"
+                ],
+                [
+                    15780,
+                    15780
+                ]
             ]
         ],
         "meta": {
             "nf-test": "0.9.3",
             "nextflow": "25.10.4"
         },
-        "timestamp": "2026-11-26T13:54:44.152793251"
+        "timestamp": "2026-12-02T14:16:26.005388359"
     }
 }

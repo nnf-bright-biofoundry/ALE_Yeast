@@ -28,6 +28,8 @@ Usage (from Nextflow GENERATE_INDEX process):
 """
 
 import argparse
+import base64
+import struct
 import csv
 import gzip
 import json
@@ -885,6 +887,49 @@ def cn_bin_size(bins_csv: Path) -> int | None:
     return round(m / unit) * unit
 
 
+def load_coverage_bins(bins_csv: Path | None, samples: list[str], contig_order: list[str] | None,
+                       bin_bp: int | None, known_len: dict[str, int] | None = None) -> dict | None:
+    """Every CNVKit bin of every sample for the coverage plot of the Mutations section, from cn_cohort_full.csv.
+
+    One value per bin slot of a regular grid of the run's bin size along each contig: the fold change times 1,000
+    as an unsigned 16-bit integer (65535 = no bin there: CNVKit's GC mask), all contigs in a row, base64. A contig
+    whose bins cover less than half of its span is left out and named in `skipped` (the mitochondrial contig, as in
+    the changed regions). The contig length is the largest value known: the end of the contig's last bin, and in
+    `known_len` the length in the reference's contig manifest (--genbank route) and the one a changed region carries.
+    The script is given no .fai, so on the pre-built route a contig whose last bins CNVKit masked is drawn that short.
+    """
+    if not bins_csv or not bins_csv.exists() or not bin_bp or not samples:
+        return None
+    per: dict[str, list[tuple[int, int, dict]]] = {}
+    with open(bins_csv) as f:
+        for r in csv.DictReader(f):
+            per.setdefault(r["chromosome"], []).append((int(r["start"]), int(r["end"]), r))
+    if not per or any(f"{s}_fold_change" not in next(iter(per.values()))[0][2] for s in samples):
+        return None
+    order = [c for c in (contig_order or []) if c in per] + [c for c in per if c not in (contig_order or [])]
+    contigs, skipped, grids = [], [], {s: [] for s in samples}
+    for c in order:
+        length = max(max(e for _, e, _ in per[c]), (known_len or {}).get(c) or 0)
+        if len(per[c]) * bin_bp < 0.5 * length:
+            skipped.append(c)
+            continue
+        n = -(-length // bin_bp)
+        slot = {s: [65535] * n for s in samples}
+        for start, end, r in per[c]:
+            i = min(n - 1, (start + end) // 2 // bin_bp)
+            for s in samples:
+                v = r[f"{s}_fold_change"]
+                if v not in ("", "NA", "nan"):
+                    slot[s][i] = min(65534, int(round(float(v) * 1000)))
+        contigs.append({"name": c, "len": length, "n": n})
+        for s in samples:
+            grids[s].extend(slot[s])
+    if not contigs:
+        return None
+    return {"bin": bin_bp, "contigs": contigs, "skipped": skipped,
+            "series": [base64.b64encode(struct.pack(f"<{len(grids[s])}H", *grids[s])).decode() for s in samples]}
+
+
 def load_cn_region_events(cn_reg: dict | None, bins_csv: Path, genes: dict) -> list[dict]:
     """The changed regions as rows of the merged table (class CNV), one per row of cn_changed_regions.csv.
 
@@ -1279,6 +1324,7 @@ def build_context(
         "cn_reg": cnv_sv.get("cn_reg"),
         "contig_cn": cnv_sv.get("contig_cn"),
         "cn_bin_bp": cn_bin_bp,
+        "cn_bins_csv": (cnv_sv_data_dir / "cn_cohort_full.csv") if cnv_sv_data_dir else None,
         "sv_pass": cnv_sv.get("sv_pass"),
         "sv_all": cnv_sv.get("sv_all"),
         "sv_downloads": cnv_sv.get("sv_downloads", {}),
@@ -1435,6 +1481,10 @@ def template_context(ctx: dict, run: dict | None, outdir: str | None, report_dir
         "cn_thresholds": CN_THRESHOLDS,
         "cn_strong": CN_STRONG,
         "cn_bin_bp": ctx.get("cn_bin_bp"),
+        "coverage": load_coverage_bins(
+            ctx.get("cn_bins_csv"), samples, chromosomes, ctx.get("cn_bin_bp"),
+            {**{r["chromosome"]: r["chr_length"] for r in (cn_reg or {}).get("rows", []) if r.get("chr_length")},
+             **{r["contig"]: int(r["length"]) for r in (manifest or []) if r.get("length")}}) if snv else None,
         "counts": {
             "snv_called": snv["total"] if snv else None, "snv_pass": snv["pass"] if snv else None,
             "snv_listed": snv["listed"] if snv else None, "snv_coding": snv["candidate"] if snv else None,

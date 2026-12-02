@@ -86,6 +86,16 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .dl-row{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;align-items:baseline}
 .dl-hint{flex-basis:100%;font-size:12px;color:var(--warn)}
 .hint{color:var(--muted);font-size:12px}
+.cov{margin:22px 0 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0 10px}
+.cov>summary{cursor:pointer;font-weight:600;font-size:14px} .cov>summary .h2-sub{font-weight:400;margin-left:10px}
+.cov-bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0 6px;font-size:13px;color:var(--ink-2)} .cov-bar label{display:flex;gap:6px;align-items:center}
+.cov-bar select{font:13px var(--sans);border:1px solid var(--ctl);background:transparent;color:var(--ink);padding:2px 4px} #cov-where{margin-left:auto;font-size:12px}
+.cov-track{display:grid;grid-template-columns:150px minmax(0,1fr);border-bottom:1px solid var(--rule-soft)} .cov-name{position:relative;font-size:12.5px;font-weight:600;padding:8px 8px 0 0;overflow-wrap:anywhere} .cov-name small{display:block;font:11px var(--mono);font-weight:400;color:var(--muted)}
+.cov-strip{position:absolute;right:8px;font:9.5px var(--sans);font-weight:400;color:var(--muted);line-height:10px;white-space:nowrap}
+.cov-track canvas{display:block;width:100%;cursor:crosshair} #cov-axis{cursor:default} #cov-tracks{max-height:76vh;overflow-y:auto}
+.cov-k{display:inline-block;width:14px;height:10px;flex:none}
+#cov-tip{position:fixed;display:none;pointer-events:none;z-index:20;background:#fff;border:1px solid var(--ctl);padding:6px 9px;font:12px var(--mono);white-space:pre-wrap;max-width:470px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.cov-show{margin-left:6px}
 .legend{margin:8px 0 0;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
 .legend .k{display:flex;gap:6px;align-items:center}
 .sw{width:14px;height:10px;display:inline-block}
@@ -320,6 +330,37 @@ html.present .cn{font-size:13.5px}
     <span>A row found in every sample is usually the strain background against the reference, not a mutation.</span>
     <span>Hover a cell for detail; click a row for every sample. Up- and downstream: within 5 kb of a gene (SnpEff's window); intergenic: no gene that close</span>
   </p>
+  {%- if coverage %}
+  <details class="cov" id="cov" open>
+    <summary>Coverage along the genome<span class="h2-sub">CNVKit bins of {{ bp(cn_bin) }}, fold change against the sample's usual depth · the marks are the rows listed in the table</span></summary>
+    <div class="cov-bar">
+      <label>Bins <span class="seg" id="cov-bin"><button class="btn" data-k="1" aria-pressed="true">{{ bp(cn_bin) }}</button><button class="btn" data-k="2" aria-pressed="false" title="Each pair of neighbouring bins joined in the page (the mean of their log2). A calmer view; calls and files stay on the {{ bp(cn_bin) }} bins">{{ bp(2 * cn_bin) }}</button></span></label>
+      <label>Top of scale <select id="cov-ymax"><option>2</option><option selected>3</option><option>4</option><option>8</option><option>16</option><option>64</option></select></label>
+      <label>Contig <select id="cov-contig"></select></label>
+      <span class="seg"><button class="btn" id="cov-prev" title="Previous contig">‹</button><button class="btn" id="cov-next" title="Next contig">›</button><button class="btn" id="cov-all">Whole genome</button></span>
+      <label title="With a contig open, the table lists only the rows that overlap the part shown; a breakend counts with either end"><input type="checkbox" id="cov-inview"> List only the rows in view</label>
+      <span class="mono" id="cov-where"></span>
+    </div>
+    <div class="cov-track"><div class="cov-name"></div><canvas id="cov-axis"></canvas></div>
+    <div id="cov-tracks"></div>
+    <p class="legend">
+      <span class="k"><i class="cov-k" style="background:#d3e6f7"></i>CNV row, gain called in this sample</span>
+      <span class="k"><i class="cov-k" style="background:#fbe3c8"></i>CNV row, loss called in this sample</span>
+      <span class="k"><i class="cov-k" style="border:1px dashed var(--faint)"></i>CNV row with no sample called</span>
+      <span class="k"><i class="cov-k" style="background:#D55E00"></i>SV deletion</span>
+      <span class="k"><i class="cov-k" style="background:#0072B2"></i>SV duplication</span>
+      <span class="k"><i class="cov-k" style="background:#CC79A7"></i>SV inversion</span>
+      <span class="k"><i class="cov-k" style="background:#009E73"></i>SV breakend, joined to its other end</span>
+      <span class="k"><i class="cov-k" style="background:#E69F00;clip-path:polygon(50% 0,100% 100%,0 100%)"></i>SV insertion</span>
+      <span class="k"><i class="cov-k" style="background:var(--ink);width:2px"></i><i class="cov-k" style="background:var(--faint);width:2px"></i>short variant (dark: changes a protein); named with its gene and change once a contig is zoomed to 14 or fewer per sample</span>
+      <span class="k"><i class="cov-k" style="background:repeating-linear-gradient(45deg,#fff,#fff 2px,var(--rule) 2px,var(--rule) 4px)"></i>no bin (CNVKit leaves out bins outside 0.30 to 0.70 GC)</span>
+      <span>A dark mark above the top line: a value above the top of the scale.</span>
+      <span id="cov-note"></span>
+      <span>Click a contig to open it; inside a contig drag to zoom, double-click to zoom out, click a breakend for its other end. Every filter of the table applies to the marks.{% if coverage.skipped %} Not drawn: {{ coverage.skipped | join(', ') }} (CNVKit bins over less than half of it, see <em>Chromosome copy number</em>).{% endif %}</span>
+    </p>
+    <div id="cov-tip"></div>
+  </details>
+  {%- endif %}
 </section>
 {%- endif %}
 
@@ -713,6 +754,21 @@ html.present .cn{font-size:13.5px}
         part of the cells carry a change, look in the All bins CSV and the Segments CSV for now. Strains up to
         tetraploid are fairly common; a pentaploid is rare and usually unstable. <em>Only samples with a change</em> narrows the
         Chromosome copy number table to the samples it flags.</p>
+      {%- if coverage %}
+      <h4>Coverage along the genome</h4>
+      <p>The plot under the Mutations table draws every CNVKit bin of every sample ({{ bp(cn_bin) }}, the bins behind the
+        CNV rows), as fold change against the sample's usual depth: 1 is unchanged. CNVKit has corrected the values for GC
+        content, and leaves out bins outside 0.30 to 0.70 GC, which show as gaps. In the whole-genome view one pixel covers
+        many bins, so it shows their lowest to highest value and their mean; inside a contig every bin is its own step. The
+        {{ bp(2 * cn_bin) }} choice joins each pair of neighbouring bins in the page (the mean of their log2): a calmer view of
+        the same data, with calls and files unchanged.</p>
+      <p>The marks are the rows the Mutations table lists, so every button and filter of the table applies to the plot: a CNV
+        row shades its region in the samples called on it, an SV row and a short variant are marked in the samples that carry
+        them, and a breakend is joined to its other end. <em>List only the rows in view</em> does the reverse and keeps the
+        table to the part of the contig shown. A deletion or duplication much shorter than a bin does not move the plot:
+        an event shows reliably once it is about two bins long.{% if coverage.skipped %} {{ coverage.skipped | join(', ') }}
+        is not drawn, because CNVKit keeps bins over less than half of it; read it from <em>Chromosome copy number</em>.{% endif %}</p>
+      {%- endif %}
       <h4>Missing chromosomes</h4>
       <p>A contig absent from the CNVKit tables was <strong>not evaluated</strong>; absence is not a "no change" call. Two
         known causes:</p>
@@ -852,6 +908,7 @@ html.present .cn{font-size:13.5px}
   const SNV       = {{ (snv_rows or []) | tojson }};
   const CN_CHR    = {{ (cn_chr_rows or []) | tojson }};
   const CN_CONTIG = {{ (contig_cn_rows or []) | tojson }};
+  const COV       = {{ (coverage or none) | tojson }};   // every CNVKit bin, for the coverage plot of the Mutations section
 
   // ---------- helpers ----------
   const $  = s => document.querySelector(s);
@@ -958,6 +1015,7 @@ html.present .cn{font-size:13.5px}
     const hasRange = d => isSV(d) || isCNV(d);   // rows with an end and a gene list
     const isShared = d => (d.found_n || 0) >= 2;
     const isCoding = d => d.impact === "HIGH" || d.impact === "MODERATE" || (isCNV(d) && (!d.genes_known || (d.genes || []).length > 0));   // a copy-number change over a gene changes its dosage; without a GFF3 the genes are unknown and the row is kept
+    let covFilter = null, covReset = () => {}, covShow = null, covHas = () => false;   // set by the coverage plot, when the page has one
     let sharedOnly = false, codingOnly = false, geneHit = null;   // geneHit: null, "all" (every class) or "short"
     // Strong copy-number changes: a sample called on the row at or beyond one of two fold changes. The page opens
     // with the filter on and the default cut-offs; the counts in the sentence and the Summary use those defaults.
@@ -1155,7 +1213,7 @@ html.present .cn{font-size:13.5px}
     const locusPlain = d => d.chrom + ":" + d.pos + (!hasRange(d) ? "" : isSV(d) && d.mut_type === "BND" ? " " + d.chrom2 + ":" + d.end : "-" + d.end);
     const locusCopy = d => '<button class="copy-btn loc-copy" type="button" data-copy="' + esc(locusPlain(d)) + '" title="Copy ' + esc(locusPlain(d)) + '">Copy locus</button>';
     // the button goes at the end of the detail's first line (its .meta, which holds spans only)
-    const detailHtml = d => (isCNV(d) ? cnvDetail(d) : isSV(d) ? svDetail(d) : shortDetail(d)).replace("</div>", locusCopy(d) + "</div>");
+    const detailHtml = d => (isCNV(d) ? cnvDetail(d) : isSV(d) ? svDetail(d) : shortDetail(d)).replace("</div>", locusCopy(d) + (covHas(d) ? '<button class="copy-btn cov-show" type="button" data-key="' + esc(key(d)) + '" title="Open this place in the coverage plot below the table">Show in coverage plot</button>' : "") + "</div>");
 
     // class-only fields (alleles, HGVS, per-sample GT / AD / DP; SV breakpoint, merge, support) are in the row
     // detail on the page and are columns of the CSV export (mutationsCsv below), not of this table
@@ -1246,6 +1304,7 @@ html.present .cn{font-size:13.5px}
       }, 220);
     });
     $("#snv-table").addEventListener("click", e => {
+      const cs = e.target.closest(".cov-show"); if (cs && covShow) { const d = SNV.find(r => key(r) === cs.dataset.key); if (d) covShow(d); return; }
       const b = e.target.closest(".loc-copy"); if (!b) return;
       const t = b.dataset.copy;
       (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy locus"; }, 1500); },
@@ -1257,6 +1316,7 @@ html.present .cn{font-size:13.5px}
       if (codingOnly) f.push(isCoding);
       if (geneHit) f.push(isGeneHit);
       if (strongOnly) f.push(isStrong);
+      if (covFilter) f.push(covFilter);
       f.length ? snvTable.setFilter(d => f.every(fn => fn(d))) : snvTable.clearFilter();
     };
     const sb = $("#mut-shared"), cb = $("#mut-coding"), gb = $("#mut-genehit"), gsb = $("#mut-genehit-short");
@@ -1276,7 +1336,7 @@ html.present .cn{font-size:13.5px}
     }
     // the rows listed, and one way back to all of them
     const showCount = n => {
-      const some = sharedOnly || codingOnly || geneHit || strongOnly || snvTable.getHeaderFilters().length > 0;
+      const some = sharedOnly || codingOnly || geneHit || strongOnly || covFilter || snvTable.getHeaderFilters().length > 0;
       $("#mut-count").textContent = n === SNV.length ? fmt(n) + " " + pl(n, "row", "rows") : fmt(n) + " of " + fmt(SNV.length) + " rows";
       $("#mut-clear").hidden = !some;
     };
@@ -1293,9 +1353,202 @@ html.present .cn{font-size:13.5px}
     });
     $("#mut-clear").addEventListener("click", () => {
       sharedOnly = codingOnly = false; [sb, cb].forEach(b => b && b.setAttribute("aria-pressed", "false")); setGeneHit(null);
-      setStrong(false);
+      setStrong(false); covReset();
       snvTable.clearHeaderFilter(); applyFilter();
     });
+    // ---------- Coverage along the genome: every CNVKit bin, with the rows the table lists as marks ----------
+    if (COV && $("#cov-tracks")) (function () {
+      const BIN = COV.bin, TH = 76, PADT = 7, SVH = 12, SHH = 9, H = PADT + TH + SVH + SHH;
+      const SVC = { DEL: "#D55E00", DUP: "#0072B2", INV: "#CC79A7", BND: "#009E73", INS: "#E69F00" };   // Okabe-Ito: told apart with the common colour-vision deficiencies
+      const GAIN = "#d3e6f7", LOSS = "#fbe3c8", HI = "#0072B2";
+      const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      const INK = cssv("--ink"), MUTED = cssv("--muted"), FAINT = cssv("--faint"), RULE = cssv("--rule"), SOFT = cssv("--rule-soft"), MONO = cssv("--mono"), SANS = cssv("--sans");
+      const raw = COV.series.map(b => { const s = atob(b), u = new Uint16Array(s.length / 2); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(2 * i) | (s.charCodeAt(2 * i + 1) << 8); return u; });
+      let slot = 0, goff = 0;
+      const cIdx = {};
+      COV.contigs.forEach((c, i) => { c.slot = slot; slot += c.n; c.off = goff; goff += c.len; cIdx[c.name] = i; });
+      const GLEN = goff;
+      // the bins of one sample and contig, as fold change (NaN = no bin); k bins joined by the mean of their log2,
+      // as the pipeline joins bins
+      const cache = {};
+      const bins = (si, ci, k) => {
+        const id = si + "|" + ci + "|" + k; if (cache[id]) return cache[id];
+        const c = COV.contigs[ci], u = raw[si], n = Math.ceil(c.n / k), f = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          let sum = 0, m = 0;
+          for (let j = i * k; j < Math.min(c.n, (i + 1) * k); j++) { const v = u[c.slot + j]; if (v !== 65535) { sum += Math.log2(Math.max(v, 1) / 1000); m++; } }
+          f[i] = m ? (k === 1 ? Math.pow(2, sum) : Math.pow(2, sum / m)) : NaN;
+          if (k === 1 && m && u[c.slot + i] === 0) f[i] = 0;
+        }
+        return cache[id] = f;
+      };
+      const st = { k: 1, ymax: 3, contig: -1, x0: 0, x1: GLEN, hi: null };
+      const LABEL_MAX = 14, LABH = 13; let HH = H, named = false;   // short variants are named when no sample carries more than LABEL_MAX of them in the part shown
+      let rows = SNV, byContig = {};
+      const endOf = d => hasRange(d) && !(isSV(d) && d.mut_type === "BND") ? Math.max(d.end || d.pos, d.pos) : d.pos;
+      const index = () => { byContig = {}; rows.forEach(d => { (byContig[d.chrom] = byContig[d.chrom] || []).push(d); if (isSV(d) && d.mut_type === "BND" && d.chrom2 && d.chrom2 !== d.chrom) (byContig[d.chrom2] = byContig[d.chrom2] || []).push(d); }); };
+      index();
+      const win = () => BIN * st.k;
+      const yOf = v => PADT + TH - Math.max(0, Math.min(1, v / st.ymax)) * TH;
+      const segs = w => st.contig >= 0 ? [[st.contig, st.x0, st.x1, 0, w]] : COV.contigs.map((c, i) => [i, 0, c.len, c.off / GLEN * w, (c.off + c.len) / GLEN * w]);
+      const size = (c, h) => { const dpr = window.devicePixelRatio || 1, w = c.clientWidth; c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); c.style.height = h + "px"; const x = c.getContext("2d"); x.setTransform(dpr, 0, 0, dpr, 0, 0); return [x, w]; };
+      const tracks = $("#cov-tracks"), cv = [];
+      SAMPLES.forEach(s => { const d = document.createElement("div"); d.className = "cov-track"; const q = QC.find(r => r.sample === s) || {}; d.innerHTML = '<div class="cov-name">' + esc(s) + (q.median_coverage != null ? "<small>median depth " + fmt(q.median_coverage) + "×</small>" : "") + '<span class="cov-strip" style="top:' + (PADT + TH + 1) + 'px">SV</span><span class="cov-strip" style="top:' + (PADT + TH + SVH + 1) + 'px">short variants</span></div>'; const c = document.createElement("canvas"); d.appendChild(c); tracks.appendChild(d); cv.push(c); });
+      const bpTxt = bp => bp >= 1e6 ? (bp / 1e6).toFixed(2) + " Mb" : bp >= 1e3 ? (bp / 1e3).toFixed(bp % 1e3 ? 1 : 0) + " kb" : Math.round(bp) + " bp";
+
+      function drawTrack(si) {
+        const s = SAMPLES[si], [x, w] = size(cv[si], HH), names = [];
+        if (!w) return;
+        const S = segs(w), yb = PADT + TH;
+        const xOf = (name, bp) => { for (const [ci, b0, b1, p0, p1] of S) if (COV.contigs[ci].name === name && bp >= b0 && bp <= b1) return p0 + (bp - b0) / (b1 - b0) * (p1 - p0); return null; };
+        for (const [ci, b0, b1, p0, p1] of S) {
+          const c0 = COV.contigs[ci], bpp = (b1 - b0) / (p1 - p0), px = bp => p0 + (bp - b0) / bpp, here = byContig[c0.name] || [];
+          // changed regions: shaded where this sample is called; a region no sample is called on is outlined in every track
+          for (const d of here) {
+            if (!isCNV(d) || d.end < b0 || d.pos > b1) continue;
+            const call = d[s + "_cn_call"], a = Math.max(p0, px(d.pos)), b = Math.min(p1, px(d.end));
+            if (call === "gain" || call === "loss") { x.fillStyle = call === "gain" ? GAIN : LOSS; x.fillRect(a, PADT, Math.max(1, b - a), TH); }
+            else if (!SAMPLES.some(t => d[t + "_cn_call"] && d[t + "_cn_call"] !== "none")) { x.strokeStyle = FAINT; x.setLineDash([3, 3]); x.lineWidth = 1; x.strokeRect(Math.round(a) + 0.5, PADT + 0.5, Math.max(2, Math.round(b - a)), TH - 1); x.setLineDash([]); }
+          }
+          const a = bins(si, ci, st.k), wn = win();
+          if (bpp / wn > 1) {   // several bins under one pixel: their lowest to highest value, and their mean
+            for (let p = Math.floor(p0); p < p1; p++) {
+              const i0 = Math.max(0, Math.floor((b0 + (p - p0) * bpp) / wn)), i1 = Math.min(a.length, Math.ceil((b0 + (p + 1 - p0) * bpp) / wn));
+              let mn = Infinity, mx = -Infinity, sm = 0, m = 0;
+              for (let i = i0; i < i1; i++) { const v = a[i]; if (v === v) { if (v < mn) mn = v; if (v > mx) mx = v; sm += v; m++; } }
+              if (!m) { x.fillStyle = SOFT; x.fillRect(p, PADT, 1, TH); continue; }
+              x.fillStyle = "#c9c4b9"; const y1 = yOf(mx), y2 = yOf(mn); x.fillRect(p, y1, 1, Math.max(1, y2 - y1));
+              x.fillStyle = INK; x.fillRect(p, yOf(sm / m) - 0.75, 1, 1.5);
+              if (mx > st.ymax) x.fillRect(p, PADT - 5, 1, 5);
+            }
+          } else {   // one step per bin
+            for (let i = Math.max(0, Math.floor(b0 / wn)); i < Math.min(a.length, Math.ceil(b1 / wn)); i++) {
+              const xa = Math.max(p0, px(i * wn)), xb = Math.min(p1, px(Math.min(c0.len, (i + 1) * wn))), v = a[i];
+              if (v !== v) { x.fillStyle = SOFT; x.fillRect(xa, PADT, xb - xa, TH); continue; }
+              x.fillStyle = INK; x.fillRect(xa, yOf(v) - (v > st.ymax ? 5 : 1), Math.max(1, xb - xa - (xb - xa > 4 ? 1 : 0)), v > st.ymax ? 5 : 2);
+            }
+          }
+          // SV rows this sample carries (first strip), short variants it carries (second strip)
+          for (const d of here) {
+            if (isSV(d)) {
+              if (!d[s + "_sv"] || d[s + "_sv"] === "-") continue;
+              const y = yb + 3; x.fillStyle = SVC[d.mut_type] || MUTED;
+              if (d.mut_type === "BND") continue;   // drawn below, with its other end
+              if (d.chrom !== c0.name || endOf(d) < b0 || d.pos > b1) continue;
+              if (d.mut_type === "INS" || endOf(d) === d.pos) { const xx = px(d.pos); x.beginPath(); x.moveTo(xx - 5, y + 8); x.lineTo(xx + 5, y + 8); x.lineTo(xx, y - 2); x.closePath(); x.fill(); }
+              else { const xa = Math.max(p0, px(d.pos)), xb = Math.min(p1, px(d.end)); x.fillRect(xa, y, Math.max(2, xb - xa), 6); }
+            } else if (isShort(d)) {
+              if (d.pos < b0 || d.pos > b1 || sampleState(d, s) !== "found") continue;
+              const dark = d.impact === "HIGH" || d.impact === "MODERATE"; x.fillStyle = dark ? INK : FAINT; x.fillRect(Math.round(px(d.pos)), yb + SVH + 1, named ? 2 : 1, SHH - 2);
+              if (named) names.push([px(d.pos), (d.gene ? d.gene + " " : "") + (d.hgvs_p || d.seq_change || d.mut_type), dark]);
+            }
+          }
+          if (st.contig < 0 && ci > 0) { x.fillStyle = RULE; x.fillRect(Math.round(p0), 0, 1, HH); }
+        }
+        // the names of the short variants, left to right; one that would run into the name before it is left out (hover for it)
+        if (names.length) { x.font = "10.5px " + MONO; x.textBaseline = "alphabetic"; let free = 0;
+          names.sort((m, n) => m[0] - n[0]).forEach(([xx, text, dark]) => { const tw = x.measureText(text).width, x0 = Math.min(Math.max(0, xx - 2), w - tw); if (x0 < free) return; x.fillStyle = dark ? INK : MUTED; x.fillText(text, x0, yb + SVH + SHH + 10); free = x0 + tw + 8; }); }
+        // breakends: an arc between the two ends when both are on screen, a label when the other end is elsewhere
+        const far = []; x.lineWidth = 1.3; x.font = "10.5px " + MONO; x.textBaseline = "alphabetic"; x.strokeStyle = x.fillStyle = SVC.BND;
+        for (const d of rows) {
+          if (!isSV(d) || d.mut_type !== "BND" || !d[s + "_sv"] || d[s + "_sv"] === "-") continue;
+          const xa = xOf(d.chrom, d.pos), xb = d.chrom2 ? xOf(d.chrom2, d.end) : null; if (xa == null && xb == null) continue;
+          [xa, xb].forEach(xx => { if (xx != null) x.fillRect(xx - 1, yb + 1, 2, 10); });
+          if (xa != null && xb != null) { const h = Math.min(TH * 0.85, 14 + Math.abs(xb - xa) * 0.12); x.globalAlpha = 0.75; x.beginPath(); x.moveTo(xa, yb); x.bezierCurveTo(xa, yb - h * 1.33, xb, yb - h * 1.33, xb, yb); x.stroke(); x.globalAlpha = 1; }
+          else { const xx = xa != null ? xa : xb, g = far.find(f => Math.abs(f.x - xx) < 8) || far[far.push({ x: xx, to: [] }) - 1]; g.to.push(xa != null ? [d.chrom2, d.end] : [d.chrom, d.pos]); }
+        }
+        for (const g of far) {
+          const names = [...new Set(g.to.map(o => o[0]))], lab = g.to.length === 1 ? g.to[0][0] + ":" + bpTxt(g.to[0][1]) : g.to.length + " places on " + names.slice(0, 6).join(", ") + (names.length > 6 ? ", ..." : ""), right = g.x < w - 260;
+          x.beginPath(); x.moveTo(g.x, yb); x.lineTo(g.x, yb - 22); x.lineTo(g.x + (right ? 8 : -8), yb - 22); x.stroke(); x.textAlign = right ? "left" : "right"; x.fillText("to " + lab, g.x + (right ? 11 : -11), yb - 18);
+        }
+        x.textAlign = "left";
+        // the row picked with Show in coverage plot
+        if (st.hi) { const d = st.hi, a = xOf(d.chrom, Math.max(d.pos, st.contig >= 0 ? st.x0 : 0)), b = xOf(d.chrom, Math.min(endOf(d), st.contig >= 0 ? st.x1 : Infinity));
+          if (a != null || b != null) { const xa = a == null ? 0 : a, xb = b == null ? w : b; x.strokeStyle = HI; x.lineWidth = 1.5; x.strokeRect(Math.min(xa, xb) - 2.5, 1, Math.max(5, Math.abs(xb - xa) + 5), HH - 2); } }
+        // scale
+        x.font = "10.5px " + MONO; x.textBaseline = "middle"; x.lineWidth = 1;
+        for (const t of [0, 1, 2, 3, 4, 8, 16, 32, 64].filter(t => t <= st.ymax && (st.ymax <= 4 || t === 0 || t === 1 || t >= st.ymax / 4))) {
+          const y = Math.round(yOf(t)) + 0.5; x.strokeStyle = t === 1 ? "rgba(28,27,25,.55)" : "rgba(28,27,25,.13)"; x.setLineDash(t === 1 ? [4, 3] : []); x.beginPath(); x.moveTo(0, y); x.lineTo(w, y); x.stroke(); x.setLineDash([]);
+          x.fillStyle = MUTED; x.fillText(String(t), 3, Math.min(PADT + TH - 5, Math.max(6, y - 6)));
+        }
+      }
+      function drawAxis() {
+        const [x, w] = size($("#cov-axis"), 24); if (!w) return;
+        x.font = "11.5px " + SANS; x.fillStyle = cssv("--ink-2"); x.textBaseline = "middle";
+        if (st.contig < 0) { x.textAlign = "center"; for (const [ci, , , p0, p1] of segs(w)) { const n = COV.contigs[ci].name; if (p1 - p0 > x.measureText(n).width + 4) x.fillText(n, (p0 + p1) / 2, 12); if (ci > 0) { x.fillStyle = RULE; x.fillRect(Math.round(p0), 0, 1, 24); x.fillStyle = cssv("--ink-2"); } } }
+        else { const span = st.x1 - st.x0, p10 = Math.pow(10, Math.floor(Math.log10(span / 6))), step = [1, 2, 5, 10].map(m => m * p10).find(v => span / v <= 8) || p10 * 10;
+          for (let t = Math.ceil(st.x0 / step) * step; t <= st.x1; t += step) { const p = (t - st.x0) / span * w; x.fillStyle = RULE; x.fillRect(Math.round(p), 15, 1, 9); x.fillStyle = cssv("--ink-2"); x.fillText(bpTxt(t), p + 3, 9); } }
+        $("#cov-where").textContent = st.contig < 0 ? "whole genome, " + bpTxt(GLEN) : COV.contigs[st.contig].name + ":" + fmt(Math.round(st.x0 + 1)) + "–" + fmt(Math.round(st.x1)) + " (" + bpTxt(st.x1 - st.x0) + ")";
+        const bpp = (st.contig < 0 ? GLEN : st.x1 - st.x0) / w;
+        $("#cov-note").textContent = bpp > win() ? "One pixel covers " + bpTxt(bpp) + ": the grey bar is the lowest to highest bin under it, the dark mark their mean." : "Every bin of " + bpTxt(win()) + " is drawn as its own step.";
+      }
+      const carried = si => { const n = COV.contigs[st.contig].name, s = SAMPLES[si]; return (byContig[n] || []).filter(d => isShort(d) && d.pos >= st.x0 && d.pos <= st.x1 && sampleState(d, s) === "found").length; };
+      const draw = () => { named = st.contig >= 0 && Math.max(...SAMPLES.map((s, i) => carried(i))) <= LABEL_MAX && SAMPLES.some((s, i) => carried(i) > 0); HH = H + (named ? LABH : 0); drawAxis(); for (let i = 0; i < cv.length; i++) drawTrack(i); $("#cov-contig").value = st.contig; };
+      const inView = d => { if (st.contig < 0) return true; const n = COV.contigs[st.contig].name; return (d.chrom === n && d.pos <= st.x1 && endOf(d) >= st.x0) || (isSV(d) && d.mut_type === "BND" && d.chrom2 === n && d.end >= st.x0 && d.end <= st.x1); };
+      const viewBox = $("#cov-inview");
+      const go = (ci, x0, x1, keepHi) => {
+        st.contig = ci; if (!keepHi) st.hi = null;
+        if (ci < 0) { st.x0 = 0; st.x1 = GLEN; }
+        else { const L = COV.contigs[ci].len; st.x0 = Math.max(0, x0 == null ? 0 : x0); st.x1 = Math.min(L, x1 == null ? L : x1); if (st.x1 - st.x0 < BIN * 4) { const m = (st.x0 + st.x1) / 2; st.x0 = Math.max(0, m - BIN * 2); st.x1 = Math.min(L, st.x0 + BIN * 4); } }
+        if (viewBox.checked) applyFilter(); else draw();   // with the box ticked the table follows the view, and its new rows redraw the plot
+      };
+      // the table's rows are the plot's marks
+      snvTable.on("dataFiltered", (filters, list) => { rows = list.map(r => r.getData()); index(); draw(); });
+      viewBox.addEventListener("change", () => { covFilter = viewBox.checked ? inView : null; applyFilter(); });
+      covReset = () => { viewBox.checked = false; covFilter = null; };
+      // pointer
+      const at = (c, e) => { const r = c.getBoundingClientRect(), p = e.clientX - r.left; for (const [ci, b0, b1, p0, p1] of segs(r.width)) if (p >= p0 && p <= p1) return { ci, bp: b0 + (p - p0) / (p1 - p0) * (b1 - b0), p, w: r.width }; return null; };
+      const tip = $("#cov-tip"); let drag = null;
+      cv.forEach((c, si) => {
+        c.addEventListener("mousemove", e => {
+          const a = at(c, e); if (!a) { tip.style.display = "none"; return; }
+          const c0 = COV.contigs[a.ci], i = Math.floor(a.bp / win()), s = SAMPLES[si], tol = (st.contig < 0 ? GLEN : st.x1 - st.x0) / a.w * 3;
+          let t = c0.name + ":" + fmt(i * win() + 1) + "–" + fmt(Math.min(c0.len, (i + 1) * win())) + "\n";
+          SAMPLES.forEach((n, k) => { const v = bins(k, a.ci, st.k)[i]; t += (k === si ? "> " : "  ") + n.padEnd(Math.max(...SAMPLES.map(z => z.length)) + 2) + (v === v ? v.toFixed(2) : "no bin") + "\n"; });
+          const hits = (byContig[c0.name] || []).filter(d => isCNV(d) ? (a.bp >= d.pos && a.bp <= d.end && (d[s + "_cn_call"] !== "none" || !SAMPLES.some(z => d[z + "_cn_call"] !== "none"))) : isSV(d) ? (d[s + "_sv"] && d[s + "_sv"] !== "-" && ((d.chrom === c0.name && a.bp >= d.pos - tol && a.bp <= endOf(d) + tol) || (d.mut_type === "BND" && d.chrom2 === c0.name && Math.abs(a.bp - d.end) <= tol))) : (sampleState(d, s) === "found" && Math.abs(a.bp - d.pos) <= tol));
+          hits.slice(0, 8).forEach(d => { t += d.cls + " " + d.mut_type + "  " + locusText(d) + (isCNV(d) ? "  fold change " + d[s + "_cn_fc"] : "") + (d.gene ? "  " + d.gene : (d.genes || []).length ? "  " + d.genes.slice(0, 3).join(", ") + (d.genes.length > 3 ? ", ..." : "") : "") + "\n"; });
+          if (hits.length > 8) t += "and " + (hits.length - 8) + " more rows\n";
+          tip.textContent = t.trimEnd(); tip.style.display = "block"; tip.style.left = Math.max(4, Math.min(window.innerWidth - 480, e.clientX + 14)) + "px"; tip.style.top = (e.clientY + 16) + "px";
+          if (drag) { drawTrack(si); const x = c.getContext("2d"); x.fillStyle = "rgba(0,114,178,.15)"; x.fillRect(Math.min(drag.p, a.p), 0, Math.abs(a.p - drag.p), HH); }
+        });
+        c.addEventListener("mouseleave", () => { tip.style.display = "none"; if (drag) { drag = null; drawTrack(si); } });
+        c.addEventListener("mousedown", e => { const a = at(c, e); if (a && st.contig >= 0) { drag = a; e.preventDefault(); } });
+        c.addEventListener("mouseup", e => {
+          const a = at(c, e); if (!a) return;
+          if (st.contig < 0) { go(a.ci); return; }
+          if (drag && Math.abs(a.p - drag.p) > 4) { const lo = Math.min(a.bp, drag.bp), hi = Math.max(a.bp, drag.bp); drag = null; go(st.contig, lo, hi, true); return; }
+          drag = null;
+          // a click on a breakend opens its other end
+          const s = SAMPLES[si], tol = (st.x1 - st.x0) / a.w * 5, name = COV.contigs[a.ci].name, sp = Math.max(20000, Math.min(40000, st.x1 - st.x0));
+          for (const d of rows) {
+            if (!isSV(d) || d.mut_type !== "BND" || !d.chrom2 || !d[s + "_sv"] || d[s + "_sv"] === "-") continue;
+            const to = d.chrom === name && Math.abs(a.bp - d.pos) <= tol ? [d.chrom2, d.end] : d.chrom2 === name && Math.abs(a.bp - d.end) <= tol ? [d.chrom, d.pos] : null;
+            if (to && cIdx[to[0]] != null) { go(cIdx[to[0]], to[1] - sp / 2, to[1] + sp / 2); return; }
+          }
+          drawTrack(si);
+        });
+        c.addEventListener("dblclick", () => { if (st.contig < 0) return; const L = COV.contigs[st.contig].len, m = (st.x0 + st.x1) / 2, sp = (st.x1 - st.x0) * 4; if (sp >= L) go(st.contig, null, null, true); else { const a = Math.max(0, Math.min(L - sp, m - sp / 2)); go(st.contig, a, a + sp, true); } });
+      });
+      // controls
+      const sel = $("#cov-contig"); sel.add(new Option("all", -1)); COV.contigs.forEach((c, i) => sel.add(new Option(c.name, i)));
+      sel.addEventListener("change", () => go(+sel.value));
+      $("#cov-all").addEventListener("click", () => go(-1));
+      $("#cov-prev").addEventListener("click", () => go((Math.max(0, st.contig) + COV.contigs.length - 1) % COV.contigs.length));
+      $("#cov-next").addEventListener("click", () => go((st.contig + 1) % COV.contigs.length));
+      $("#cov-ymax").addEventListener("change", e => { st.ymax = +e.target.value; draw(); });
+      $$("#cov-bin button").forEach(b => b.addEventListener("click", () => { st.k = +b.dataset.k; press($$("#cov-bin button"), b); draw(); }));
+      new ResizeObserver(draw).observe(tracks);
+      $("#cov").addEventListener("toggle", draw);
+      // a row's detail: Show in coverage plot
+      covShow = d => {
+        const ci = cIdx[d.chrom]; if (ci == null) return;
+        const a = d.pos, b = endOf(d), pad = Math.max(5000, (b - a) * 0.75);
+        $("#cov").open = true; st.hi = d; go(ci, a - pad, b + pad, true);
+        $("#cov").scrollIntoView({ behavior: "smooth", block: "start" });
+      };
+      covHas = d => cIdx[d.chrom] != null;
+      draw();
+    })();
     // --- CSV export: the rows listed right now, one typed column per value (a column a class does not have stays empty).
     // Positions are 1-based and inclusive, as in the VCFs; an SV's are the priority caller's (sv_position_from).
     function mutationsCsv(rows) {

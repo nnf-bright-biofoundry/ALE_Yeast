@@ -35,6 +35,7 @@ nextflow_pipeline {
     //   hc_cohort_vcf — the joint/cohort HaplotypeCaller VCF records (## headers stripped: they carry a
     //                  wall-clock GATK timestamp), hashed. The complete SNV/INDEL superset.
     //   sv_cohort_ann — per cohort SV view, [records, records with snpEff ANN] (2026-11-17).
+    //   index_coverage — the bins behind the index's coverage plot: bin size, contigs drawn and left out, series sizes
     //   index_mutations — the index's merged table: rows per class, and every SV row as type, locus, gene
     //                  cell (brackets = cut genes), Details, impact, Found in (2026-11-20), breakpoint text and the caller its position is from (2026-11-24); every CNV
     //                  row as type, locus, size, gene cell, Details, Found in, each sample's fold change
@@ -113,6 +114,18 @@ nextflow_pipeline {
                     def p = r.cn_plot
                     "${r.mut_type} ${r.chrom}:${r.pos}-${r.end} | ${r.seq_change} | ${r.genes.size() > 15 ? r.genes.first() + '-' + r.genes.last() + ' (' + r.genes.size() + ')' : r.genes.join(',')} | ${r.details} | ${r.impact} | ${r.found_n}/${r.found_of} | ${cells.join(', ')} | plot bins ${p.lo}+${p.hi - p.lo}+${p.start.size() - p.hi}".toString()
                 }
+            ]
+
+            // The index's coverage plot (2026-12-02): the CNVKit bins the page embeds. Pinned: the bin size, the
+            // contigs drawn with their length and number of bin slots, the contigs left out, one series per sample
+            // and its decoded length (two bytes per slot). The values themselves are cn_cohort_full.csv's.
+            def index_cov = new groovy.json.JsonSlurper().parseText(
+                (path("$reports/index.html").text =~ /(?m)^\s*const COV\s*=\s*(\{.*\});/)[0][1])
+            def index_coverage = [
+                index_cov.bin,
+                index_cov.contigs.collect { "${it.name} ${it.len} ${it.n}" },
+                index_cov.skipped,
+                index_cov.series.collect { it.decodeBase64().length }
             ]
 
             // Post-trim FastQC (2026-09-23): MultiQC must render FastQC twice — raw reads, then the fastp
@@ -197,7 +210,8 @@ nextflow_pipeline {
                     report_tablejson,
                     hc_cohort_vcf,
                     sv_cohort_ann,
-                    index_mutations
+                    index_mutations,
+                    index_coverage
                 ).match() }
             )
         }
