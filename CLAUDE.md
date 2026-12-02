@@ -524,7 +524,7 @@ promoted to `FILTER` (`MinGQ`). All per-caller split rules are keyed on `meta.va
 
 ### CNVKit (Tier-1 CNV deliverable)
 
-CNVKit is the **Tier-1 CNV deliverable**. **Bins are 500 bp since 2026-11-26** (hidden `cnvkit_bin_size`, one fixed size for every experiment, user decision; CNVKit's default of 5,000 before): a change of a few kb, such as one deleted gene, is a changed region, at the price of more weak rows, which the report's *Strong copy-number changes only* filter hides when the page opens ([`cn_event_definition.md` §5.12](docs/dev-practices/cn_event_definition.md)). No explicit `--ploidy` is passed (that was reverted
+CNVKit is the **Tier-1 CNV deliverable**. **Bins are 500 bp since 2026-11-26** (hidden `cnvkit_bin_size`, one fixed size for every experiment, user decision; CNVKit's default of 5,000 before; since 2026-12-02 another value prints a `[yAMP preflight]` recipe-drift line, a warning and not an error, and the report's coverage plot follows the value): a change of a few kb, such as one deleted gene, is a changed region, at the price of more weak rows, which the report's *Strong copy-number changes only* filter hides when the page opens ([`cn_event_definition.md` §5.12](docs/dev-practices/cn_event_definition.md)). No explicit `--ploidy` is passed (that was reverted
 May 2026 — CNVKit defaults to 2); CN matrices use `fold_change = 2^log2` (ploidy-agnostic depth
 ratio). **Caveat**: CNVKit's integer `cn` always uses `cn=2` as baseline regardless of ploidy,
 so use `fold_change`/`log2` for the true signal. **Second caveat**: `cnvkit.py fix` drops every bin

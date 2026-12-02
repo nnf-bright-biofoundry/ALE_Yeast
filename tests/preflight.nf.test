@@ -53,6 +53,7 @@ nextflow_pipeline {
                 trim_adapter        = false
                 trim_quality_3prime = null
                 joint_manta         = false
+                cnvkit_bin_size     = 5000
             }
         }
         then {
@@ -64,7 +65,8 @@ nextflow_pipeline {
                 { assert lines.any { it.contains('trim_adapter = false') } },
                 { assert lines.any { it.contains('trim_quality_3prime = null (Tier-1: tail)') } },
                 { assert lines.any { it.contains('joint_manta = false (Tier-1: true)') } },
-                { assert lines.any { it.contains('5 deviation(s)') } }
+                { assert lines.any { it.contains('cnvkit_bin_size = 5000 (Tier-1: 500)') } },
+                { assert lines.any { it.contains('6 deviation(s)') } }
             )
         }
     }

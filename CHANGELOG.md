@@ -31,6 +31,13 @@
 
 ### Changed
 
+- **Start-up check: a CNVKit bin size other than 500 is recipe drift (2026-12-02).** `cnvkit_bin_size` joins the
+  parameters the `[yAMP preflight]` recipe check compares, so a run with another value prints
+  `recipe drift: cnvkit_bin_size = 5000 (Tier-1: 500)` and the input-checks table of MultiQC lists it. A warning,
+  not an error: the run proceeds, and the report follows the value (its coverage plot offers that size and twice
+  that size; rendered once from a 5 kb outdir). The reason for the warning is that the changed regions, the
+  report's strong filter and the size of `index.html` were only looked at at 500 bp. The OK row of the table now
+  reads "all 17 recipe settings match (callers, joint calling, read preprocessing, CNVKit bin size)" (16 before).
 - **Mutation report: the bin plot of a CNV row shows where CNVKit has no bin (2026-12-02).** The small plot in a
   CNV row's detail drew one bar per bin in their order, so a bin CNVKit left out (GC content outside 0.30 to 0.70)
   left no trace: the gain VIII:212,555-215,554 of the pilot spans six bin lengths and showed five bars side by

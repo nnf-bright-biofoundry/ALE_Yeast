@@ -31,7 +31,7 @@ joins bins it must average log2 and derive the fold change from that, as the pip
 Decided later the same day (user): the plot is part of the index, below the Mutations table, and follows the
 table's filters, so it also marks short variants and the regions no sample is called on; each track names the
 sample's median depth; the scale opens at 3, with a mark for a value above it. Still open: what happens above
-some number of samples (§5), and the two proposals of §6.
+some number of samples (§5; a roadmap row).
 
 ## 3. Why CNVKit and not mosdepth
 
@@ -106,9 +106,11 @@ every experiment ([`cn_event_definition.md` §5.12](cn_event_definition.md)); th
 - What moves with the bin size, and so has to be looked at again if it changes: the changed regions and the
   *Strong copy-number changes only* filter (`cn_event_definition.md` §5.12), the per-sample CNVKit IGV pages, the
   page size (§5), and every number on this page.
-- A run with another bin size is a run outside the validated recipe. PROPOSED, not built: `cnvkit_bin_size` joins
-  the recipe list of the start-up preflight, so that such a run prints a recipe-drift warning
-  (`docs/usage/preflight_checks.md`); and the parameter's help text names the report as a dependant.
+- A run with another bin size is a run outside the validated recipe: a warning, not an error (user, 2026-12-02;
+  a low-coverage library is a reason to raise it). Since 2026-12-02 `cnvkit_bin_size` is in the recipe list of the
+  start-up preflight, so such a run prints a recipe-drift line (`docs/usage/preflight_checks.md`), and the
+  parameter's help text names the report as a dependant. The page was rendered once from a 5 kb outdir (the pilot of
+  2026-09-09): the plot offered 5 kb and 10 kb and its mouse tests passed. Nothing below 500 bp was tried.
 
 ## 7. Set aside
 
