@@ -33,8 +33,8 @@
   --paper:#faf9f6; --hover:#f2f0eb; --open:#f6f4ef;
   --link:oklch(0.42 0.11 255);
   --warn:oklch(0.52 0.13 70); --fail:oklch(0.5 0.17 25);
-  --loss-bg:oklch(0.94 0.035 25); --loss-fg:oklch(0.45 0.16 25); --deep-bg:oklch(0.58 0.16 25);
-  --gain-bg:oklch(0.93 0.035 255); --gain-fg:oklch(0.38 0.11 255); --amp-bg:oklch(0.42 0.11 255);
+  --loss-bg:#fbe3c8; --loss-fg:oklch(0.45 0.13 50); --deep-bg:oklch(0.58 0.16 47);
+  --gain-bg:#d3e6f7; --gain-fg:oklch(0.38 0.11 255); --amp-bg:oklch(0.42 0.11 255);
   --vaf-hi-bg:oklch(0.42 0.11 255); --vaf-mid-bg:oklch(0.92 0.035 255); --vaf-mid-fg:oklch(0.38 0.11 255);
   --sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
   --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -344,8 +344,8 @@ html.present .cn{font-size:13.5px}
     <div class="cov-track"><div class="cov-name"></div><canvas id="cov-axis"></canvas></div>
     <div id="cov-tracks"></div>
     <p class="legend">
-      <span class="k"><i class="cov-k" style="background:#d3e6f7"></i>CNV row, gain called in this sample</span>
-      <span class="k"><i class="cov-k" style="background:#fbe3c8"></i>CNV row, loss called in this sample</span>
+      <span class="k"><i class="cov-k" style="background:var(--gain-bg)"></i>CNV row, gain called in this sample</span>
+      <span class="k"><i class="cov-k" style="background:var(--loss-bg)"></i>CNV row, loss called in this sample</span>
       <span class="k"><i class="cov-k" style="border:1px dashed var(--faint)"></i>CNV row with no sample called</span>
       <span class="k"><i class="cov-k" style="background:#D55E00"></i>SV deletion</span>
       <span class="k"><i class="cov-k" style="background:#0072B2"></i>SV duplication</span>
@@ -711,8 +711,8 @@ html.present .cn{font-size:13.5px}
       <h4>Display values</h4>
       <p>Default: <strong>fold change</strong> = 2<sup>log2</sup> (depth ratio against the reference; 1.0 = baseline). The Chromosome copy number table can be switched
         to the <strong>log2 ratio</strong> (segmented depth against the flat reference); a CNV row of the Mutations table shows
-        fold change, and its log2 is in the Regions CSV. Colours always track log2: light red
-        below {{ cn_thresholds.loss }} (loss), dark red below {{ cn_thresholds.deep_loss }} (deep loss), light blue above
+        fold change, and its log2 is in the Regions CSV. Colours always track log2: light orange
+        below {{ cn_thresholds.loss }} (loss), dark orange below {{ cn_thresholds.deep_loss }} (deep loss), light blue above
         {{ cn_thresholds.gain }} (gain), dark blue at or above {{ cn_thresholds.amp }} (amplification).</p>
       <h4>CN source</h4>
       <p>Segments from <code>*.germline.call.cns</code>: the stringent tier (germline mode, CI-filtered, stricter
@@ -1204,7 +1204,7 @@ html.present .cn{font-size:13.5px}
         '<div class="foot" style="max-width:1000px;line-height:1.5"><div><b>Fold change</b> is the average over the whole region. <b>Call:</b> gain when it is above ' + Math.pow(2, CN_T.gain).toFixed(2) + ", loss when it is below " + Math.pow(2, CN_T.loss).toFixed(2) + ".</div>" +
         "<div><b>Plot:</b> each bar is one bin of about " + CN_BIN + ". Up means more copies, down means fewer.</div>" +
         "<div>The shaded area is the region. Bars outside it are the neighbouring bins.</div>" +
-        "<div>The dotted lines are the same two thresholds. A blue or red bar is a single bin beyond one of them.</div>" +
+        "<div>The dotted lines are the same two thresholds. A blue or orange bar is a single bin beyond one of them.</div>" +
         "<div>A coloured bar alone is not a call. Regions come from CNVKit's segmentation, which starts a new segment only where the change in depth is statistically clear (p &lt; 0.000001, CNVKit's default for whole-genome data); one bin on its own usually is not.</div>" +
         "<div>A thick vertical line is the end of the chromosome.</div>" +
         "<div><b>Resolution:</b> at bins of " + CN_BIN + " a region needs a change of about " + CN_BIN3 + " or more, and its ends are good to about " + CN_BIN + ". Shorter changes are in the All bins CSV only. The mitochondrial contig is never a CNV row (see Chromosome copy number).</div></div></div>";
@@ -1360,8 +1360,9 @@ html.present .cn{font-size:13.5px}
     if (COV && $("#cov-tracks")) (function () {
       const BIN = COV.bin, TH = 76, PADT = 7, SVH = 12, SHH = 9, H = PADT + TH + SVH + SHH;
       const SVC = { DEL: "#D55E00", DUP: "#0072B2", INV: "#CC79A7", BND: "#009E73", INS: "#E69F00" };   // Okabe-Ito: told apart with the common colour-vision deficiencies
-      const GAIN = "#d3e6f7", LOSS = "#fbe3c8", HI = "#0072B2";
+      const HI = "#0072B2";
       const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+      const GAIN = cssv("--gain-bg"), LOSS = cssv("--loss-bg");   // the colours of the table's CNV cells
       const INK = cssv("--ink"), MUTED = cssv("--muted"), FAINT = cssv("--faint"), RULE = cssv("--rule"), SOFT = cssv("--rule-soft"), MONO = cssv("--mono"), SANS = cssv("--sans");
       const raw = COV.series.map(b => { const s = atob(b), u = new Uint16Array(s.length / 2); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(2 * i) | (s.charCodeAt(2 * i + 1) << 8); return u; });
       let slot = 0, goff = 0;

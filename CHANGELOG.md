@@ -27,6 +27,11 @@
 
 ### Changed
 
+- **Mutation report: a loss is orange, not red (2026-12-02).** The copy-number colours of `index.html` are the pair
+  of the coverage plot: gains blue, losses orange (light for a loss, dark for a deep loss), in the CNV cells of the
+  Mutations table, the bin plot of a CNV row and the *Chromosome copy number* table. Blue against orange stays
+  apart with the common colour-vision deficiencies, and the plot's shading now reads the same colours as the table.
+  The marks of the plot use the Okabe-Ito palette. Not changed: the red of a QC failure and of a HIGH impact.
 - **A pilot run with the changes of 2026-11-26 reproduces their hand-built numbers (run 2026-11-26, recorded
   2026-12-01).** The 4-sample full-depth pilot was run on the code of commit `54d0fb5` (282 tasks, 67 min, exit 0,
   local outdir `output_ottilie_pilot_2026-11-26_branch`; the command of `run_ottilie_pilot.sh`). A pilot run is
