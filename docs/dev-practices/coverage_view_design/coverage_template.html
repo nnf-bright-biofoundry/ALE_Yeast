@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{--ink:#1c1b19;--ink-2:#3b3934;--muted:#6b675f;--faint:#9a958b;--rule:#dedad2;--rule-soft:#ebe8e1;--ctl:#c9c4b9;
+--paper:#faf9f6;--hover:#f2f0eb;--link:#0072B2;
+--loss-bg:#fbe3c8;--loss-fg:oklch(0.45 0.16 25);--gain-bg:#d3e6f7;--gain-fg:oklch(0.38 0.11 255);
+--sans:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 var(--sans)}
+main{max-width:1500px;margin:0 auto;padding:22px 26px 60px}
+h1{font-size:22px;font-weight:600;margin:0 0 4px}
+.lede{color:var(--muted);max-width:980px;margin:0 0 14px}
+.mock{font:12px var(--mono);color:var(--loss-fg);margin:0 0 10px}
+.bar{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:1px solid var(--rule);padding:8px 0;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+.bar label{color:var(--muted);font-size:12.5px;display:flex;gap:6px;align-items:center}
+select,button{font:13px var(--sans);color:var(--ink);background:#fff;border:1px solid var(--ctl);border-radius:4px;padding:3px 8px}
+button{cursor:pointer}button:hover{background:var(--hover)}
+.seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:4px 0 0 4px;margin-left:0}.seg button:last-child{border-radius:0 4px 4px 0}
+.seg button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+#where{font:13px var(--mono);margin-left:auto}
+.track{display:grid;grid-template-columns:170px minmax(0,1fr);border-bottom:1px solid var(--rule-soft)}
+.track .name{padding:8px 10px 0 0;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.track .name small{display:block;font-weight:400;color:var(--muted);font:11.5px var(--mono)}
+canvas{display:block;width:100%;cursor:crosshair}
+#axis{cursor:default}
+#tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--ctl);border-radius:4px;padding:6px 9px;font:12px var(--mono);box-shadow:0 2px 8px rgba(0,0,0,.12);display:none;z-index:9;max-width:440px;white-space:pre-wrap}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;color:var(--muted);font-size:12.5px;margin:10px 0 0}
+.legend i{display:inline-block;width:14px;height:10px;vertical-align:-1px;margin-right:5px;border:1px solid var(--rule)}
+.note{color:var(--muted);font-size:12.5px;max-width:980px;margin-top:14px}
+</style></head><body><main>
+<h1>__TITLE__</h1>
+<p class="mock">MOCK, built by hand from one outdir (<span id="run"></span>). Not a pipeline output.</p>
+<p class="lede">Read depth in windows along every contig, one track per sample, on a scale where 1 is the sample's usual depth.
+Click a contig to open it. Inside a contig, drag to zoom, double-click to zoom out, click a breakend to open its other end.</p>
+<div class="bar">
+  <label>Data <span class="seg" id="src"><button data-v="cnvkit">CNVKit fold change</button><button data-v="mosdepth">mosdepth depth / median</button></span></label>
+  <label>Window <select id="win"></select></label>
+  <label>Scale <select id="scale"><option value="lin">linear</option><option value="log">log2</option></select></label>
+  <label>Top of scale <select id="ymax"><option>2</option><option selected>3</option><option>4</option><option>8</option><option>16</option><option>64</option></select></label>
+  <label><input type="checkbox" id="marks" checked> Calls</label>
+  <label>Contig <select id="contig"></select></label>
+  <button id="prev">&lsaquo;</button><button id="next">&rsaquo;</button><button id="all">Whole genome</button>
+  <span id="where"></span>
+</div>
+<div class="track"><div class="name"></div><canvas id="axis" height="26"></canvas></div>
+<div id="tracks"></div>
+<div class="legend">
+  <span><i style="background:var(--gain-bg)"></i>changed region, gain called in this sample</span>
+  <span><i style="background:var(--loss-bg)"></i>changed region, loss called in this sample</span>
+  <span><i style="background:#c9c4b9"></i>range of the windows under one pixel</span>
+  <span><i style="background:#1c1b19"></i>mean</span>
+  <span><i style="background:#1c1b19"></i>mark above the top line: value above the top of the scale (hover for the number)</span>
+  <span><i style="background:#D55E00"></i>SV: deletion</span>
+  <span><i style="background:#0072B2"></i>SV: duplication</span>
+  <span><i style="background:#CC79A7"></i>SV: inversion</span>
+  <span><i style="background:#009E73"></i>SV: breakend (arc or label to its other end)</span>
+  <span><i style="background:#E69F00;clip-path:polygon(50% 0,100% 100%,0 100%);border:0"></i>SV: insertion (triangle)</span>
+  <span><i style="background:repeating-linear-gradient(45deg,#fff,#fff 2px,#dedad2 2px,#dedad2 4px)"></i>no value (CNVKit drops bins outside 0.30 to 0.70 GC)</span>
+</div>
+<p class="note" id="note"></p>
+<div id="tip"></div>
+</main>
+<script>
+const D=__DATA__;
+const W=D.window, NS=D.samples.length, TH=96, SVH=12, PADT=6;
+const COL={DEL:'#D55E00',DUP:'#0072B2',INV:'#CC79A7',BND:'#009E73',INS:'#E69F00'};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+// decode: one Float32Array per source, sample and contig, NaN where there is no value
+function dec(b64){const s=atob(b64),u=new Uint16Array(s.length/2);for(let i=0;i<u.length;i++)u[i]=s.charCodeAt(2*i)|(s.charCodeAt(2*i+1)<<8);return u}
+const base={};
+for(const k in D.series){base[k]=D.series[k].map(b=>{const u=dec(b);let o=0;return D.contigs.map(c=>{const f=new Float32Array(c.n);for(let i=0;i<c.n;i++){const v=u[o+i];f[i]=v===65535?NaN:v/1000}o+=c.n;return f})})}
+const CLIP='#1c1b19';const aggCache={};
+function agg(src,s,c,win){const key=[src,s,c,win].join('|');if(aggCache[key])return aggCache[key];const a=base[src][s][c],k=win/W;if(k===1)return aggCache[key]=a;
+  const n=Math.ceil(a.length/k),f=new Float32Array(n);for(let i=0;i<n;i++){let sum=0,m=0;for(let j=i*k;j<Math.min(a.length,(i+1)*k);j++)if(a[j]===a[j]){sum+=a[j];m++}f[i]=m?sum/m:NaN}return aggCache[key]=f}
+let off=0;D.contigs.forEach(c=>{c.off=off;off+=c.len});const GLEN=off;
+const st={src:'cnvkit',win:W,scale:'lin',ymax:3,marks:true,contig:-1,x0:0,x1:GLEN};
+const $=id=>document.getElementById(id);
+[500,1000,2000,5000,10000].forEach(w=>$('win').add(new Option(w.toLocaleString('en')+' bp',w)));
+$('contig').add(new Option('all',-1));D.contigs.forEach((c,i)=>$('contig').add(new Option(c.name,i)));
+$('run').textContent=D.run;
+const tracks=$('tracks'),cv=[];
+D.samples.forEach((s,i)=>{const d=document.createElement('div');d.className='track';d.innerHTML='<div class="name">'+s+'<small>median depth '+D.median[i]+'x</small></div>';const c=document.createElement('canvas');c.height=TH+SVH+PADT;d.appendChild(c);tracks.appendChild(d);cv.push(c)});
+function yOf(v){const h=TH;let f;if(st.scale==='lin')f=v/st.ymax;else{const L=Math.log2(st.ymax);f=(Math.log2(Math.max(v,1/st.ymax/1.0001))+L)/(2*L)}return PADT+h-Math.max(0,Math.min(1,f))*h}
+// the segments of the genome on screen: [contig index, bp start, bp end, px start, px end]
+function segs(w){if(st.contig>=0)return [[st.contig,st.x0,st.x1,0,w]];return D.contigs.map((c,i)=>[i,0,c.len,c.off/GLEN*w,(c.off+c.len)/GLEN*w])}
+function size(c,h){const dpr=window.devicePixelRatio||1,w=c.clientWidth;c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);c.style.height=h+'px';const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return [x,w,h]}
+function drawTrack(si){const c=cv[si];const [x,w]=size(c,TH+SVH+PADT);const H=TH+SVH+PADT;x.clearRect(0,0,w,H);
+  const ink=css('--ink'),rule=css('--rule'),soft=css('--rule-soft');
+  for(const [ci,b0,b1,p0,p1] of segs(w)){const c0=D.contigs[ci],bpp=(b1-b0)/(p1-p0),px=bp=>p0+(bp-b0)/bpp;
+    if(st.marks)for(const r of D.regions){if(r.c!==c0.name||r.e<b0||r.s>b1)continue;const call=r.call[si];if(call!=='gain'&&call!=='loss')continue;
+      x.fillStyle=css(call==='gain'?'--gain-bg':'--loss-bg');const a=Math.max(p0,px(r.s)),b=Math.min(p1,px(r.e));x.fillRect(a,PADT,Math.max(1,b-a),TH)}
+    const a=agg(st.src,si,ci,st.win),win=st.win;
+    // gaps
+    x.fillStyle=soft;
+    const binsPerPx=bpp/win;
+    if(binsPerPx>1){ // envelope per pixel
+      const lo=[],hi=[],mean=[];
+      for(let p=Math.floor(p0);p<p1;p++){const i0=Math.max(0,Math.floor((b0+(p-p0)*bpp)/win)),i1=Math.min(a.length,Math.ceil((b0+(p+1-p0)*bpp)/win));let mn=Infinity,mx=-Infinity,sm=0,m=0;for(let i=i0;i<i1;i++){const v=a[i];if(v===v){if(v<mn)mn=v;if(v>mx)mx=v;sm+=v;m++}}
+        if(m){lo.push(mn);hi.push(mx);mean.push(sm/m)}else{lo.push(NaN);hi.push(NaN);mean.push(NaN);x.fillRect(p,PADT,1,TH)}}
+      x.fillStyle='#c9c4b9';for(let k=0;k<lo.length;k++)if(lo[k]===lo[k]){const y1=yOf(hi[k]),y2=yOf(lo[k]);x.fillRect(Math.floor(p0)+k,y1,1,Math.max(1,y2-y1))}
+      x.fillStyle=CLIP;for(let k=0;k<hi.length;k++)if(hi[k]>st.ymax)x.fillRect(Math.floor(p0)+k,PADT-4,1,5);
+      x.fillStyle=ink;for(let k=0;k<mean.length;k++)if(mean[k]===mean[k])x.fillRect(Math.floor(p0)+k,yOf(mean[k])-0.75,1,1.5)
+    }else{ // one step per window
+      const i0=Math.max(0,Math.floor(b0/win)),i1=Math.min(a.length,Math.ceil(b1/win));
+      for(let i=i0;i<i1;i++){const xa=Math.max(p0,px(i*win)),xb=Math.min(p1,px(Math.min(c0.len,(i+1)*win)));const v=a[i];
+        if(v!==v){x.fillStyle=soft;x.fillRect(xa,PADT,xb-xa,TH);continue}
+        x.fillStyle=v>st.ymax?CLIP:ink;x.fillRect(xa,yOf(v)-(v>st.ymax?3:1),Math.max(1,xb-xa-(xb-xa>4?1:0)),2)}
+    }
+    if(st.marks){const y=PADT+TH+3;for(const v of D.svs){if(!v.in[si])continue;x.fillStyle=COL[v.t]||'#888';
+      if(v.c===c0.name&&v.e>=b0&&v.s<=b1){if(v.e>v.s&&v.t!=='BND'&&v.t!=='INS'){const xa=Math.max(p0,px(v.s)),xb=Math.min(p1,px(v.e));x.fillRect(xa,y,Math.max(2,xb-xa),6)}else if(v.t==='INS'){const xx=px(v.s);x.beginPath();x.moveTo(xx-5,y+8);x.lineTo(xx+5,y+8);x.lineTo(xx,y-2);x.closePath();x.fill();x.strokeStyle='#1c1b19';x.lineWidth=0.75;x.stroke()}else x.fillRect(px(v.s)-1,y-2,2,10)}
+      if(v.c2===c0.name&&v.p2!=null&&v.p2>=b0&&v.p2<=b1&&v.c2!==v.c)x.fillRect(px(v.p2)-1,y-2,2,10)}}
+    if(st.contig<0&&ci>0){x.fillStyle=rule;x.fillRect(Math.round(p0),0,1,H)}
+  }
+  // breakends: an arc between the two ends when both are on screen, a label when the other end is elsewhere
+  if(st.marks){const S=segs(w),xOf=(name,bp)=>{for(const [ci,b0,b1,p0,p1] of S)if(D.contigs[ci].name===name&&bp>=b0&&bp<=b1)return p0+(bp-b0)/(b1-b0)*(p1-p0);return null};
+    const yb=PADT+TH;x.lineWidth=1.3;x.font='10.5px '+css('--mono');x.textBaseline='alphabetic';const far=[];
+    for(const v of D.svs){if(!v.in[si]||v.t!=='BND'||v.p2==null)continue;const xa=xOf(v.c,v.s),xb=xOf(v.c2,v.p2);if(xa==null&&xb==null)continue;
+      x.strokeStyle=x.fillStyle=COL.BND;
+      if(xa!=null&&xb!=null){const h=Math.min(TH*0.85,14+Math.abs(xb-xa)*0.12);x.globalAlpha=0.75;x.beginPath();x.moveTo(xa,yb);x.bezierCurveTo(xa,yb-h*1.33,xb,yb-h*1.33,xb,yb);x.stroke();x.globalAlpha=1}
+      else{const xx=xa!=null?xa:xb,g=far.find(f=>Math.abs(f.x-xx)<8)||far[far.push({x:xx,to:[]})-1];g.to.push(xa!=null?[v.c2,v.p2]:[v.c,v.s])}}
+    // ends that share a place get one label
+    x.strokeStyle=x.fillStyle=COL.BND;
+    for(const g of far){const names=[...new Set(g.to.map(o=>o[0]))],lab=g.to.length===1?g.to[0][0]+':'+fmt(g.to[0][1]):g.to.length+' places on '+names.slice(0,6).join(', ')+(names.length>6?', ...':''),right=g.x<w-260;
+      x.beginPath();x.moveTo(g.x,yb);x.lineTo(g.x,yb-22);x.lineTo(g.x+(right?8:-8),yb-22);x.stroke();x.textAlign=right?'left':'right';x.fillText('to '+lab,g.x+(right?11:-11),yb-18)}
+    x.textAlign='left'}
+  // y grid on top
+  x.font='10.5px '+css('--mono');x.textBaseline='middle';
+  const ticks=st.scale==='lin'?[0,1,2,3,4,6,8,16,32].filter(t=>t<=st.ymax&&(st.ymax<=4||t!==3)):[1/st.ymax,0.5,1,2,st.ymax];
+  for(const t of ticks){const y=Math.round(yOf(t))+0.5;x.strokeStyle=t===1?'rgba(28,27,25,.55)':'rgba(28,27,25,.13)';x.setLineDash(t===1?[4,3]:[]);x.beginPath();x.moveTo(0,y);x.lineTo(w,y);x.stroke();x.setLineDash([]);
+    x.fillStyle=css('--muted');x.fillText(t===0?'0':t<1?String(+t.toFixed(2)):String(t),3,Math.min(TH+PADT-5,Math.max(6,y-6)))}
+}
+function nice(span){const p=Math.pow(10,Math.floor(Math.log10(span/6)));for(const m of [1,2,5,10])if(span/(p*m)<=8)return p*m;return p*10}
+function fmt(bp){return bp>=1e6?(bp/1e6).toFixed(bp%1e5?2:1)+' Mb':bp>=1e3?(bp/1e3).toFixed(bp%1e3?1:0)+' kb':bp+' bp'}
+function drawAxis(){const [x,w,h]=size($('axis'),26);x.clearRect(0,0,w,h);x.font='11.5px '+css('--sans');x.fillStyle=css('--ink-2');x.textBaseline='middle';
+  if(st.contig<0){x.textAlign='center';for(const [ci,,,p0,p1] of segs(w)){const n=D.contigs[ci].name;if(p1-p0>x.measureText(n).width+4)x.fillText(n,(p0+p1)/2,13);if(ci>0){x.fillStyle=css('--rule');x.fillRect(Math.round(p0),0,1,h);x.fillStyle=css('--ink-2')}}}
+  else{x.textAlign='left';const step=nice(st.x1-st.x0);for(let t=Math.ceil(st.x0/step)*step;t<=st.x1;t+=step){const p=(t-st.x0)/(st.x1-st.x0)*w;x.fillStyle=css('--rule');x.fillRect(Math.round(p),16,1,10);x.fillStyle=css('--ink-2');x.fillText(fmt(t),p+3,10)}}
+  $('where').textContent=st.contig<0?'whole genome, '+fmt(GLEN):D.contigs[st.contig].name+':'+Math.round(st.x0+1).toLocaleString('en')+'-'+Math.round(st.x1).toLocaleString('en')+' ('+fmt(Math.round(st.x1-st.x0))+')';
+  const bpp=(st.contig<0?GLEN:st.x1-st.x0)/w;
+  $('note').textContent='One pixel covers '+fmt(Math.round(bpp))+' here, the window is '+fmt(st.win)+'. '+(bpp>st.win?'Several windows share a pixel: the grey bar is their lowest to highest value, the dark mark their mean. A change narrower than a pixel still shows as a longer grey bar.':'Every window is drawn as its own step.')+(st.src==='mosdepth'?' mosdepth: mean depth of the window divided by the median of all windows of the sample, no GC correction, Mito included (it sits far above the scale: raise the top of the scale).':' CNVKit: the bin values behind the copy-number rows of the Mutations table, GC-corrected against a flat reference. Mito has 3 bins.')}
+function draw(){drawAxis();for(let i=0;i<NS;i++)drawTrack(i);document.querySelectorAll('#src button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.src));$('contig').value=st.contig}
+function go(ci,x0,x1){st.contig=ci;if(ci<0){st.x0=0;st.x1=GLEN}else{const L=D.contigs[ci].len;st.x0=Math.max(0,x0??0);st.x1=Math.min(L,x1??L);if(st.x1-st.x0<W*4){const m=(st.x0+st.x1)/2;st.x0=Math.max(0,m-W*2);st.x1=Math.min(L,st.x0+W*4)}}draw()}
+// pointer: position under the cursor
+function at(c,e){const r=c.getBoundingClientRect(),p=e.clientX-r.left,w=r.width;for(const [ci,b0,b1,p0,p1] of segs(w))if(p>=p0&&p<=p1)return {ci,bp:b0+(p-p0)/(p1-p0)*(b1-b0),p,w};return null}
+const tip=$('tip');let drag=null;
+cv.forEach((c,si)=>{
+  c.addEventListener('mousemove',e=>{const a=at(c,e);if(!a){tip.style.display='none';return}const c0=D.contigs[a.ci],i=Math.floor(a.bp/st.win);
+    let t=c0.name+':'+(i*st.win+1).toLocaleString('en')+'-'+Math.min(c0.len,(i+1)*st.win).toLocaleString('en')+'\n';
+    D.samples.forEach((s,k)=>{const v=agg(st.src,k,a.ci,st.win)[i];t+=(k===si?'> ':'  ')+s.padEnd(20)+(v===v?v.toFixed(2)+(st.src==='mosdepth'?'  ('+(v*D.median[k]).toFixed(0)+'x)':''):'no value')+'\n'});
+    if(st.marks){for(const r of D.regions)if(r.c===c0.name&&a.bp>=r.s&&a.bp<=r.e&&r.call[si]!=='none')t+='CNV '+r.call[si]+' '+r.c+':'+(r.s+1).toLocaleString('en')+'-'+r.e.toLocaleString('en')+', fold change '+r.fc[si]+'\n';
+      const tol=(st.contig<0?GLEN:st.x1-st.x0)/a.w*3;for(const v of D.svs)if(v.in[si]&&((v.c===c0.name&&a.bp>=v.s-tol&&a.bp<=v.e+tol)||(v.c2===c0.name&&v.p2!=null&&Math.abs(a.bp-v.p2)<=tol)))t+='SV '+v.t+' '+v.c+':'+v.s.toLocaleString('en')+(v.c2&&v.c2!==v.c?' <-> '+v.c2+':'+v.p2.toLocaleString('en'):v.e>v.s?'-'+v.e.toLocaleString('en'):'')+(v.gene?'  '+v.gene:'')+'\n'}
+    tip.textContent=t.trimEnd();tip.style.display='block';tip.style.left=Math.min(window.innerWidth-460,e.clientX+14)+'px';tip.style.top=(e.clientY+16)+'px';
+    if(drag){const r=c.getBoundingClientRect();drawTrack(si);const x=c.getContext('2d');x.fillStyle='rgba(60,90,180,.15)';x.fillRect(Math.min(drag.p,a.p),0,Math.abs(a.p-drag.p),r.height)}});
+  c.addEventListener('mouseleave',()=>{tip.style.display='none';if(drag){drag=null;drawTrack(si)}});
+  c.addEventListener('mousedown',e=>{const a=at(c,e);if(a&&st.contig>=0)drag=a});
+  c.addEventListener('mouseup',e=>{const a=at(c,e);if(!a)return;if(st.contig<0){go(a.ci);return}if(drag&&Math.abs(a.p-drag.p)>4){go(st.contig,Math.min(a.bp,drag.bp),Math.max(a.bp,drag.bp));drag=null;return}drag=null;
+    // a click on a breakend opens its other end
+    const tol=(st.x1-st.x0)/a.w*5,name=D.contigs[a.ci].name,sp=Math.max(20000,st.x1-st.x0>2e5?40000:st.x1-st.x0);
+    for(const v of D.svs){if(!v.in[si]||v.t!=='BND'||v.p2==null)continue;let to=null;if(v.c===name&&Math.abs(a.bp-v.s)<=tol)to=[v.c2,v.p2];else if(v.c2===name&&Math.abs(a.bp-v.p2)<=tol)to=[v.c,v.s];
+      if(to){const ci=D.contigs.findIndex(c=>c.name===to[0]);if(ci>=0){go(ci,to[1]-sp/2,to[1]+sp/2);return}}}
+    drawTrack(si)});
+  c.addEventListener('dblclick',()=>{if(st.contig<0)return;const L=D.contigs[st.contig].len,m=(st.x0+st.x1)/2,sp=(st.x1-st.x0)*4;if(sp>=L)go(st.contig);else go(st.contig,Math.max(0,Math.min(L-sp,m-sp/2)),Math.max(0,Math.min(L-sp,m-sp/2))+sp)});
+});
+$('src').addEventListener('click',e=>{if(e.target.dataset.v){st.src=e.target.dataset.v;draw()}});
+$('win').onchange=e=>{st.win=+e.target.value;draw()};$('scale').onchange=e=>{st.scale=e.target.value;draw()};
+$('ymax').onchange=e=>{st.ymax=+e.target.value;draw()};$('marks').onchange=e=>{st.marks=e.target.checked;draw()};
+$('contig').onchange=e=>go(+e.target.value);$('all').onclick=()=>go(-1);
+$('prev').onclick=()=>go((Math.max(0,st.contig)+D.contigs.length-1)%D.contigs.length);$('next').onclick=()=>go((st.contig+1)%D.contigs.length);
+window.addEventListener('resize',draw);
+// state from the address: #contig=IV&from=1&to=20000&src=mosdepth&win=500
+(function(){const q=new URLSearchParams(location.hash.slice(1));if(q.get('src')in base)st.src=q.get('src');if(q.get('win'))st.win=+q.get('win');$('win').value=st.win;if(q.get('ymax')){st.ymax=+q.get('ymax');$('ymax').value=st.ymax}
+  const ci=D.contigs.findIndex(c=>c.name===q.get('contig'));if(ci>=0)go(ci,q.get('from')?+q.get('from')-1:undefined,q.get('to')?+q.get('to'):undefined);else draw()})();
+</script></body></html>
