@@ -1364,25 +1364,39 @@ html.present .cn{font-size:13.5px}
       const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
       const GAIN = cssv("--gain-bg"), LOSS = cssv("--loss-bg");   // the colours of the table's CNV cells
       const INK = cssv("--ink"), MUTED = cssv("--muted"), FAINT = cssv("--faint"), RULE = cssv("--rule"), SOFT = cssv("--rule-soft"), MONO = cssv("--mono"), SANS = cssv("--sans");
-      const raw = COV.series.map(b => { const s = atob(b), u = new Uint16Array(s.length / 2); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(2 * i) | (s.charCodeAt(2 * i + 1) << 8); return u; });
+      const u16 = b => { const s = atob(b), u = new Uint16Array(s.length / 2); for (let i = 0; i < u.length; i++) u[i] = s.charCodeAt(2 * i) | (s.charCodeAt(2 * i + 1) << 8); return u; };
+      const raw = COV.series.map(u16), widths = u16(COV.widths);
       let slot = 0, goff = 0;
       const cIdx = {};
       COV.contigs.forEach((c, i) => { c.slot = slot; slot += c.n; c.off = goff; goff += c.len; cIdx[c.name] = i; });
       const GLEN = goff;
-      // the bins of one sample and contig, as fold change (NaN = no bin); k bins joined by the mean of their log2,
-      // as the pipeline joins bins
-      const cache = {};
-      const bins = (si, ci, k) => {
-        const id = si + "|" + ci + "|" + k; if (cache[id]) return cache[id];
-        const c = COV.contigs[ci], u = raw[si], n = Math.ceil(c.n / k), f = new Float32Array(n);
-        for (let i = 0; i < n; i++) {
-          let sum = 0, m = 0;
-          for (let j = i * k; j < Math.min(c.n, (i + 1) * k); j++) { const v = u[c.slot + j]; if (v !== 65535) { sum += Math.log2(Math.max(v, 1) / 1000); m++; } }
-          f[i] = m ? (k === 1 ? Math.pow(2, sum) : Math.pow(2, sum / m)) : NaN;
-          if (k === 1 && m && u[c.slot + i] === 0) f[i] = 0;
-        }
-        return cache[id] = f;
+      // The bins of a contig at their own coordinates: CNVKit's bins are not on a regular grid, and a bin its GC mask
+      // left out is a gap. With k = 2 each pair of bins that touch is one bin (a bin with a gap after it stays alone);
+      // `a` holds the first and last original bin of each.
+      const geoCache = {}, valCache = {};
+      const geo = (ci, k) => {
+        const id = ci + "|" + k; if (geoCache[id]) return geoCache[id];
+        const c = COV.contigs[ci], S = new Float64Array(c.n), E = new Float64Array(c.n), gap = new Map(c.gaps || []);
+        let pos = c.first;
+        for (let i = 0; i < c.n; i++) { pos += gap.get(i) || 0; S[i] = pos; pos += widths[c.slot + i]; E[i] = pos; }
+        if (k === 1) return geoCache[id] = { S, E, a: null };
+        const s2 = [], e2 = [], a = [];
+        for (let i = 0; i < c.n;) { const two = i + 1 < c.n && S[i + 1] === E[i]; s2.push(S[i]); e2.push(E[two ? i + 1 : i]); a.push(i, two ? i + 1 : i); i += two ? 2 : 1; }
+        return geoCache[id] = { S: Float64Array.from(s2), E: Float64Array.from(e2), a };
       };
+      // fold change per bin (NaN = no value); joined bins take the mean of their log2, as the pipeline joins bins
+      const bins = (si, ci, k) => {
+        const id = si + "|" + ci + "|" + k; if (valCache[id]) return valCache[id];
+        const c = COV.contigs[ci], u = raw[si], g = geo(ci, k), n = g.S.length, f = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          if (k === 1) { const v = u[c.slot + i]; f[i] = v === 65535 ? NaN : v / 1000; continue; }
+          let sum = 0, m = 0;
+          for (let j = g.a[2 * i]; j <= g.a[2 * i + 1]; j++) { const v = u[c.slot + j]; if (v !== 65535) { sum += Math.log2(Math.max(v, 1) / 1000); m++; } }
+          f[i] = m ? Math.pow(2, sum / m) : NaN;
+        }
+        return valCache[id] = f;
+      };
+      const firstBin = (E, bp) => { let lo = 0, hi = E.length; while (lo < hi) { const m = (lo + hi) >> 1; if (E[m] > bp) hi = m; else lo = m + 1; } return lo; };   // the first bin that ends after bp
       const st = { k: 1, ymax: 3, contig: -1, x0: 0, x1: GLEN, hi: null };
       const LABEL_MAX = 14, LABH = 13; let HH = H, named = false;   // short variants are named when no sample carries more than LABEL_MAX of them in the part shown
       let rows = SNV, byContig = {};
@@ -1411,23 +1425,29 @@ html.present .cn{font-size:13.5px}
             if (call === "gain" || call === "loss") { x.fillStyle = call === "gain" ? GAIN : LOSS; x.fillRect(a, PADT, Math.max(1, b - a), TH); }
             else if (!SAMPLES.some(t => d[t + "_cn_call"] && d[t + "_cn_call"] !== "none")) { x.strokeStyle = FAINT; x.setLineDash([3, 3]); x.lineWidth = 1; x.strokeRect(Math.round(a) + 0.5, PADT + 0.5, Math.max(2, Math.round(b - a)), TH - 1); x.setLineDash([]); }
           }
-          const a = bins(si, ci, st.k), wn = win();
+          const g = geo(ci, st.k), a = bins(si, ci, st.k), wn = win(), n = g.S.length;
+          let i = firstBin(g.E, b0);
           if (bpp / wn > 1) {   // several bins under one pixel: their lowest to highest value, and their mean
             for (let p = Math.floor(p0); p < p1; p++) {
-              const i0 = Math.max(0, Math.floor((b0 + (p - p0) * bpp) / wn)), i1 = Math.min(a.length, Math.ceil((b0 + (p + 1 - p0) * bpp) / wn));
+              const lo = b0 + (p - p0) * bpp, hi = lo + bpp;
+              while (i < n && g.E[i] <= lo) i++;
               let mn = Infinity, mx = -Infinity, sm = 0, m = 0;
-              for (let i = i0; i < i1; i++) { const v = a[i]; if (v === v) { if (v < mn) mn = v; if (v > mx) mx = v; sm += v; m++; } }
+              for (let j = i; j < n && g.S[j] < hi; j++) { const v = a[j]; if (v === v) { if (v < mn) mn = v; if (v > mx) mx = v; sm += v; m++; } }
               if (!m) { x.fillStyle = SOFT; x.fillRect(p, PADT, 1, TH); continue; }
               x.fillStyle = "#c9c4b9"; const y1 = yOf(mx), y2 = yOf(mn); x.fillRect(p, y1, 1, Math.max(1, y2 - y1));
               x.fillStyle = INK; x.fillRect(p, yOf(sm / m) - 0.75, 1, 1.5);
               if (mx > st.ymax) x.fillRect(p, PADT - 5, 1, 5);
             }
-          } else {   // one step per bin
-            for (let i = Math.max(0, Math.floor(b0 / wn)); i < Math.min(a.length, Math.ceil(b1 / wn)); i++) {
-              const xa = Math.max(p0, px(i * wn)), xb = Math.min(p1, px(Math.min(c0.len, (i + 1) * wn))), v = a[i];
+          } else {   // one step per bin, where the bin is; the stretch between two bins that do not touch has no bin
+            const none = (from, to) => { if (to > from) { x.fillStyle = SOFT; x.fillRect(px(from), PADT, px(to) - px(from), TH); } };
+            let prev = Math.max(b0, i ? g.E[i - 1] : 0);
+            for (; i < n && g.S[i] < b1; i++) {
+              none(prev, Math.min(b1, g.S[i])); prev = g.E[i];
+              const xa = Math.max(p0, px(g.S[i])), xb = Math.min(p1, px(g.E[i])), v = a[i];
               if (v !== v) { x.fillStyle = SOFT; x.fillRect(xa, PADT, xb - xa, TH); continue; }
               x.fillStyle = INK; x.fillRect(xa, yOf(v) - (v > st.ymax ? 5 : 1), Math.max(1, xb - xa - (xb - xa > 4 ? 1 : 0)), v > st.ymax ? 5 : 2);
             }
+            none(Math.max(prev, b0), Math.min(b1, c0.len));
           }
           // SV rows this sample carries (first strip), short variants it carries (second strip)
           for (const d of here) {
@@ -1503,9 +1523,9 @@ html.present .cn{font-size:13.5px}
       cv.forEach((c, si) => {
         c.addEventListener("mousemove", e => {
           const a = at(c, e); if (!a) { tip.style.display = "none"; return; }
-          const c0 = COV.contigs[a.ci], i = Math.floor(a.bp / win()), s = SAMPLES[si], tol = (st.contig < 0 ? GLEN : st.x1 - st.x0) / a.w * 3;
-          let t = c0.name + ":" + fmt(i * win() + 1) + "–" + fmt(Math.min(c0.len, (i + 1) * win())) + "\n";
-          SAMPLES.forEach((n, k) => { const v = bins(k, a.ci, st.k)[i]; t += (k === si ? "> " : "  ") + n.padEnd(Math.max(...SAMPLES.map(z => z.length)) + 2) + (v === v ? v.toFixed(2) : "no bin") + "\n"; });
+          const c0 = COV.contigs[a.ci], g = geo(a.ci, st.k), i = firstBin(g.E, a.bp), inBin = i < g.S.length && g.S[i] <= a.bp, s = SAMPLES[si], tol = (st.contig < 0 ? GLEN : st.x1 - st.x0) / a.w * 3;
+          let t = inBin ? c0.name + ":" + fmt(g.S[i] + 1) + "–" + fmt(g.E[i]) + "\n" : c0.name + ":" + fmt(Math.round(a.bp)) + ", no CNVKit bin here\n";
+          SAMPLES.forEach((n, k) => { const v = inBin ? bins(k, a.ci, st.k)[i] : NaN; t += (k === si ? "> " : "  ") + n.padEnd(Math.max(...SAMPLES.map(z => z.length)) + 2) + (v === v ? v.toFixed(2) : "no bin") + "\n"; });
           const hits = (byContig[c0.name] || []).filter(d => isCNV(d) ? (a.bp >= d.pos && a.bp <= d.end && (d[s + "_cn_call"] !== "none" || !SAMPLES.some(z => d[z + "_cn_call"] !== "none"))) : isSV(d) ? (d[s + "_sv"] && d[s + "_sv"] !== "-" && ((d.chrom === c0.name && a.bp >= d.pos - tol && a.bp <= endOf(d) + tol) || (d.mut_type === "BND" && d.chrom2 === c0.name && Math.abs(a.bp - d.end) <= tol))) : (sampleState(d, s) === "found" && Math.abs(a.bp - d.pos) <= tol));
           hits.slice(0, 8).forEach(d => { t += d.cls + " " + d.mut_type + "  " + locusText(d) + (isCNV(d) ? "  fold change " + d[s + "_cn_fc"] : "") + (d.gene ? "  " + d.gene : (d.genes || []).length ? "  " + d.genes.slice(0, 3).join(", ") + (d.genes.length > 3 ? ", ..." : "") : "") + "\n"; });
           if (hits.length > 8) t += "and " + (hits.length - 8) + " more rows\n";

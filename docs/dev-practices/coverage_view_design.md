@@ -85,7 +85,9 @@ every one.
 
 MEASURED on the mock (4 samples, both sources): 544 KB; one sample with both sources 156 KB; so about 65 KB per
 sample per source (16-bit values in base64). The index of the same run is 1,232 KB and holds no whole-genome bins,
-so a plot inside the index adds about 260 KB at 4 samples.
+so a plot inside the index adds about 260 KB at 4 samples for the values, and about 65 KB once for the bins' own
+coordinates (the built page: 1,612 KB). The mock put the bins on a regular grid of 500 bp; CNVKit's bins are not
+on one, so the built plot carries each bin's start and length (`docs/igvreports/templates/README.md` note 10).
 
 ESTIMATED, not rendered: 86 samples are about 5.6 MB of bins, next to an index that has to stay below 10 MB.
 The way out is coarser bins above a sample count, and drawing only the tracks on screen. To decide when a large

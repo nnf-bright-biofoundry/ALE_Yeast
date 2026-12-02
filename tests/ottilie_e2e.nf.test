@@ -117,14 +117,15 @@ nextflow_pipeline {
             ]
 
             // The index's coverage plot (2026-12-02): the CNVKit bins the page embeds. Pinned: the bin size, the
-            // contigs drawn with their length and number of bin slots, the contigs left out, one series per sample
-            // and its decoded length (two bytes per slot). The values themselves are cn_cohort_full.csv's.
+            // contigs drawn with their length, number of bins, first bin start and number of gaps, the contigs left
+            // out, and the decoded length of the bin widths and of each sample's series (two bytes per bin). The values themselves are cn_cohort_full.csv's.
             def index_cov = new groovy.json.JsonSlurper().parseText(
                 (path("$reports/index.html").text =~ /(?m)^\s*const COV\s*=\s*(\{.*\});/)[0][1])
             def index_coverage = [
                 index_cov.bin,
-                index_cov.contigs.collect { "${it.name} ${it.len} ${it.n}" },
+                index_cov.contigs.collect { "${it.name} ${it.len} ${it.n} bins from ${it.first}, ${it.gaps.size()} gaps" },
                 index_cov.skipped,
+                index_cov.widths.decodeBase64().length,
                 index_cov.series.collect { it.decodeBase64().length }
             ]
 

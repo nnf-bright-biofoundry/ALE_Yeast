@@ -20,7 +20,11 @@
   the rows in view* keeps the table to the part of the contig shown, and a row's detail has *Show in coverage plot*.
   A 1 kb view joins pairs of bins in the page; CNVKit still runs once. No new file and no new process input: the
   data is `cn_cohort_full.csv`, which the report already received. The page grows by about 65 KB per sample (pilot,
-  4 samples: 1,232 KB to 1,545 KB). The mitochondrial contig is not drawn (CNVKit keeps 3 of its 172 bins). Why
+  4 samples: 1,232 KB to 1,612 KB, the bins' own coordinates included). Every bin is drawn where it is, and a
+  stretch CNVKit has no bin for is an empty band: on the pilot all 330 such gaps have a GC content below 0.30 and
+  every kept bin one of 0.30 or more (CNVKit's mask, counted on the reference; *ad hoc*). The first version of the
+  day put the bins on a regular grid, which drew a bin up to half a bin from its place and an empty slot at a
+  contig's end. The mitochondrial contig is not drawn (CNVKit keeps 3 of its 172 bins). Why
   CNVKit bins and not mosdepth windows, why 500 bp, and what the pilot can and cannot say about small changes:
   [`docs/dev-practices/coverage_view_design.md`](docs/dev-practices/coverage_view_design.md). Not tried on a large
   cohort.

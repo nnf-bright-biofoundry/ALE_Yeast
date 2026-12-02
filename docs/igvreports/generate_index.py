@@ -891,12 +891,16 @@ def load_coverage_bins(bins_csv: Path | None, samples: list[str], contig_order: 
                        bin_bp: int | None, known_len: dict[str, int] | None = None) -> dict | None:
     """Every CNVKit bin of every sample for the coverage plot of the Mutations section, from cn_cohort_full.csv.
 
-    One value per bin slot of a regular grid of the run's bin size along each contig: the fold change times 1,000
-    as an unsigned 16-bit integer (65535 = no bin there: CNVKit's GC mask), all contigs in a row, base64. A contig
-    whose bins cover less than half of its span is left out and named in `skipped` (the mitochondrial contig, as in
-    the changed regions). The contig length is the largest value known: the end of the contig's last bin, and in
-    `known_len` the length in the reference's contig manifest (--genbank route) and the one a changed region carries.
-    The script is given no .fai, so on the pre-built route a contig whose last bins CNVKit masked is drawn that short.
+    The bins keep their own coordinates: CNVKit's bins are not on a regular grid (it evens them out along a contig,
+    so a bin starts up to half a bin away from a multiple of the bin size), and a bin its GC mask left out is a gap.
+    Per contig: the start of the first bin and the gaps as [bin index, bp before that bin]; `widths` holds every
+    bin's length (unsigned 16-bit, base64, all contigs in a row). Per sample, in `series`: the fold change of every
+    bin times 1,000 in the same layout (65535 = no value for that sample). A contig whose bins cover less than half
+    of its length is left out and named in `skipped` (the mitochondrial contig, as in the changed regions). The
+    contig length is the largest value known: the end of the contig's last bin, and in `known_len` the length in
+    the reference's contig manifest (--genbank route) and the one a changed region carries. The script is given no
+    .fai, so on the pre-built route a contig whose last bins CNVKit masked is drawn that short. None when a bin is
+    longer than 65,534 bp (not a size the plot is made for).
     """
     if not bins_csv or not bins_csv.exists() or not bin_bp or not samples:
         return None
@@ -907,27 +911,26 @@ def load_coverage_bins(bins_csv: Path | None, samples: list[str], contig_order: 
     if not per or any(f"{s}_fold_change" not in next(iter(per.values()))[0][2] for s in samples):
         return None
     order = [c for c in (contig_order or []) if c in per] + [c for c in per if c not in (contig_order or [])]
-    contigs, skipped, grids = [], [], {s: [] for s in samples}
+    contigs, skipped, widths, values = [], [], [], {s: [] for s in samples}
     for c in order:
-        length = max(max(e for _, e, _ in per[c]), (known_len or {}).get(c) or 0)
-        if len(per[c]) * bin_bp < 0.5 * length:
+        bins = sorted(per[c], key=lambda b: b[0])
+        length = max(bins[-1][1], (known_len or {}).get(c) or 0)
+        if sum(e - s for s, e, _ in bins) < 0.5 * length:
             skipped.append(c)
             continue
-        n = -(-length // bin_bp)
-        slot = {s: [65535] * n for s in samples}
-        for start, end, r in per[c]:
-            i = min(n - 1, (start + end) // 2 // bin_bp)
+        contigs.append({"name": c, "len": length, "n": len(bins), "first": bins[0][0],
+                        "gaps": [[i, bins[i][0] - bins[i - 1][1]] for i in range(1, len(bins))
+                                 if bins[i][0] != bins[i - 1][1]]})
+        for start, end, r in bins:
+            widths.append(end - start)
             for s in samples:
                 v = r[f"{s}_fold_change"]
-                if v not in ("", "NA", "nan"):
-                    slot[s][i] = min(65534, int(round(float(v) * 1000)))
-        contigs.append({"name": c, "len": length, "n": n})
-        for s in samples:
-            grids[s].extend(slot[s])
-    if not contigs:
+                values[s].append(65535 if v in ("", "NA", "nan") else min(65534, int(round(float(v) * 1000))))
+    if not contigs or max(widths) > 65534 or min(widths) < 0:
         return None
-    return {"bin": bin_bp, "contigs": contigs, "skipped": skipped,
-            "series": [base64.b64encode(struct.pack(f"<{len(grids[s])}H", *grids[s])).decode() for s in samples]}
+    pack = lambda a: base64.b64encode(struct.pack(f"<{len(a)}H", *a)).decode()  # noqa: E731
+    return {"bin": bin_bp, "contigs": contigs, "skipped": skipped, "widths": pack(widths),
+            "series": [pack(values[s]) for s in samples]}
 
 
 def load_cn_region_events(cn_reg: dict | None, bins_csv: Path, genes: dict) -> list[dict]:
