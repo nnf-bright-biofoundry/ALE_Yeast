@@ -129,7 +129,7 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .loc2{white-space:nowrap;line-height:1.25}
 .cn-fc{display:inline-block;min-width:48px;padding:1px 6px;font-family:var(--mono);font-size:12px;text-align:center} .cn-fc-none{color:var(--faint)}
 .cn-plot{display:block;background:var(--paper)} .cn-plot .span{fill:var(--rule-soft)} .cn-plot .zero{stroke:var(--muted);stroke-width:.6} .cn-plot .edge{stroke:var(--ink);stroke-width:2} .cn-plot .thr{stroke:var(--faint);stroke-width:.6;stroke-dasharray:2 2}
-.cn-plot rect.out{fill:var(--faint)} .cn-plot rect.in{fill:var(--muted)} .cn-plot rect.cn-gain{fill:var(--gain-fg)} .cn-plot rect.cn-amp{fill:var(--amp-bg)} .cn-plot rect.cn-loss{fill:var(--loss-fg)} .cn-plot rect.cn-deep{fill:var(--deep-bg)}
+.cn-plot rect.gap{fill:var(--paper);stroke:var(--muted);stroke-width:.7;stroke-dasharray:2 2} .cn-plot rect.out{fill:var(--faint)} .cn-plot rect.in{fill:var(--muted)} .cn-plot rect.cn-gain{fill:var(--gain-fg)} .cn-plot rect.cn-amp{fill:var(--amp-bg)} .cn-plot rect.cn-loss{fill:var(--loss-fg)} .cn-plot rect.cn-deep{fill:var(--deep-bg)}
 .sv-call{font-size:12px;font-family:var(--sans)}
 .snv-detail .genes{font-size:12.5px;color:var(--ink-2);max-width:900px;line-height:1.5} .snv-detail .muted{color:var(--muted)}
 .cn{display:block;text-align:center;padding:2px 0;font-family:var(--mono);font-size:11.5px;color:var(--muted)}
@@ -1171,16 +1171,22 @@ html.present .cn{font-size:13.5px}
     function cnPlot(d, s, range) {
       const P = d.cn_plot, v = P && P.log2[s];
       if (!v) return "";
-      const W = 360, H = 56, n = v.length, bw = W / n, [lo, hi] = range, y = l => H - (Math.min(hi, Math.max(lo, l)) - lo) / (hi - lo) * H;
+      const W = 360, H = 56, n = v.length, [lo, hi] = range, y = l => H - (Math.min(hi, Math.max(lo, l)) - lo) / (hi - lo) * H;
+      // bars by position: a bin is drawn from its start to its end, so a stretch CNVKit has no bin for stays an
+      // empty box, and the shaded area is the region itself, not the bins in it
+      const b0 = P.start[0], b1 = P.end[n - 1], X = bp => (Math.min(b1, Math.max(b0, bp)) - b0) / (b1 - b0 || 1) * W;
       const line = (l, cls) => '<line class="' + cls + '" x1="0" x2="' + W + '" y1="' + y(l).toFixed(1) + '" y2="' + y(l).toFixed(1) + '"/>';
+      const box = (from, to) => '<rect class="gap" x="' + (X(from) + 0.5).toFixed(1) + '" y="0.5" width="' + Math.max(1, X(to) - X(from) - 1).toFixed(1) + '" height="' + (H - 1) +
+        '"><title>' + esc(d.chrom + ":" + fmt(from + 1) + "–" + fmt(to) + " · no CNVKit bin (GC content outside 0.30 to 0.70)") + "</title></rect>";
+      const gaps = P.start.map((st, i) => i && st > P.end[i - 1] ? box(P.end[i - 1], st) : "").join("");
       const bars = v.map((l, i) => { if (l == null) return "";
         const inside = i >= P.lo && i < P.hi, c = cnClass(l), top = Math.min(y(l), y(0)), h = Math.max(1.5, Math.abs(y(l) - y(0)));
-        return '<rect class="' + (inside ? (c || "in") : "out") + '" x="' + (i * bw + 0.5).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + Math.max(1, bw - 1).toFixed(1) + '" height="' + h.toFixed(1) +
+        return '<rect class="' + (inside ? (c || "in") : "out") + '" x="' + (X(P.start[i]) + 0.5).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + Math.max(1, X(P.end[i]) - X(P.start[i]) - 1).toFixed(1) + '" height="' + h.toFixed(1) +
           '"><title>' + esc(d.chrom + ":" + fmt(P.start[i] + 1) + "–" + fmt(P.end[i]) + " · fold change " + Math.pow(2, l).toFixed(2)) + "</title></rect>"; }).join("");
       return '<svg class="cn-plot" viewBox="0 0 ' + W + " " + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="CNVKit bins of the region in ' + esc(s) + '">' +
         "<title>One scale for the samples of this row, set by the bins of the region; a higher bar beside the region is cut off at the edge</title>" +
-        '<rect class="span" x="' + (P.lo * bw).toFixed(1) + '" y="0" width="' + ((P.hi - P.lo) * bw).toFixed(1) + '" height="' + H + '"/>' +
-        line(CN_T.gain, "thr") + line(CN_T.loss, "thr") + line(0, "zero") + bars +
+        '<rect class="span" x="' + X(d.pos - 1).toFixed(1) + '" y="0" width="' + Math.max(1, X(d.end) - X(d.pos - 1)).toFixed(1) + '" height="' + H + '"/>' +
+        gaps + line(CN_T.gain, "thr") + line(CN_T.loss, "thr") + line(0, "zero") + bars +
         (P.first ? '<line class="edge" x1="1" x2="1" y1="0" y2="' + H + '"><title>start of ' + esc(d.chrom) + "</title></line>" : "") +
         (P.last ? '<line class="edge" x1="' + (W - 1) + '" x2="' + (W - 1) + '" y1="0" y2="' + H + '"><title>end of ' + esc(d.chrom) + "</title></line>" : "") + "</svg>";
     }
@@ -1203,7 +1209,8 @@ html.present .cn{font-size:13.5px}
         " in the region" + (P && (P.lo > 0 || P.hi < P.start.length) ? " and " + (P.lo + P.start.length - P.hi) + " beside it" : "") + '</th><th>IGV</th></tr></thead><tbody>' + rows + "</tbody></table></div>" +
         '<div class="foot" style="max-width:1000px;line-height:1.5"><div><b>Fold change</b> is the average over the whole region. <b>Call:</b> gain when it is above ' + Math.pow(2, CN_T.gain).toFixed(2) + ", loss when it is below " + Math.pow(2, CN_T.loss).toFixed(2) + ".</div>" +
         "<div><b>Plot:</b> each bar is one bin of about " + CN_BIN + ". Up means more copies, down means fewer.</div>" +
-        "<div>The shaded area is the region. Bars outside it are the neighbouring bins.</div>" +
+        "<div>The shaded area is the region. Bars outside it are the neighbouring bins. Every bar stands at its place on the chromosome.</div>" +
+        "<div>An empty dashed box is a stretch with no bin, so nothing was measured there: CNVKit leaves out bins with a GC content outside 0.30 to 0.70. The fold change of the region is the average of the bins it has.</div>" +
         "<div>The dotted lines are the same two thresholds. A blue or orange bar is a single bin beyond one of them.</div>" +
         "<div>A coloured bar alone is not a call. Regions come from CNVKit's segmentation, which starts a new segment only where the change in depth is statistically clear (p &lt; 0.000001, CNVKit's default for whole-genome data); one bin on its own usually is not.</div>" +
         "<div>A thick vertical line is the end of the chromosome.</div>" +

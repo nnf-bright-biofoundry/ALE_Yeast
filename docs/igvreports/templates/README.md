@@ -89,7 +89,7 @@ ctx = dict(
     "details",      # "10 bins · 11 % of IX", "· contig start" / "· contig end" when it reaches one, "whole contig · 46 bins"
     "<sample>_cn_fc", "<sample>_cn_l2", "<sample>_cn_call" (gain | loss | none),
     "cn_plot",      # {start[], end[], lo, hi, first, last, log2: {sample: []}}: the bins of the region (lo..hi) and up to 10
-                    # on either side, for the row detail's plot; first / last = the plot reaches the contig's first / last bin
+                    # on either side, for the row detail's plot; first / last = the plot reaches the contig's first / last bin. The template places each bar by start[] / end[] (since 2026-12-02; by its order before), so a stretch with no bin is an empty dashed box and the shaded area is the region's own start and end
   } ],
   sv_rows=[ { "chrom", "pos", "chrom2", "end", "svtype", "svlen", "<sample>": "Manta"|"TIDDIT"|"Manta+TIDDIT"|"-" } ],
   contig_cn_rows=[ { "chromosome", "<sample>_fold_change", "<sample>_log2",

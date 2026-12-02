@@ -31,6 +31,12 @@
 
 ### Changed
 
+- **Mutation report: the bin plot of a CNV row shows where CNVKit has no bin (2026-12-02).** The small plot in a
+  CNV row's detail drew one bar per bin in their order, so a bin CNVKit left out (GC content outside 0.30 to 0.70)
+  left no trace: the gain VIII:212,555-215,554 of the pilot spans six bin lengths and showed five bars side by
+  side. Each bar now stands at its place on the chromosome, a stretch with no bin is an empty dashed box (hover:
+  its coordinates and the reason), and the shaded area is the region's own start and end. Values and calls are
+  unchanged. On the pilot 28 of the 110 changed regions contain or touch such a stretch (*ad hoc*).
 - **Mutation report: a loss is orange, not red (2026-12-02).** The copy-number colours of `index.html` are the pair
   of the coverage plot: gains blue, losses orange (light for a loss, dark for a deep loss), in the CNV cells of the
   Mutations table, the bin plot of a CNV row and the *Chromosome copy number* table. Blue against orange stays
