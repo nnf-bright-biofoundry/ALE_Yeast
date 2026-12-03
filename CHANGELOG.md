@@ -56,6 +56,11 @@
   hide mode). It combines with every other filter, *Clear filters* removes it, and a line that is not read is
   named while the others apply. Paste only, no file picker. Pilot, three test regions: keep 18 rows, hide 431,
   of 449 listed.
+- **Mutation report: the filters as a JSON file (2026-12-03, user).** *Filters (JSON)* next to *CSV of this table*
+  saves `mutations_filters.json`: the report's title and the time, rows listed and in total, the four buttons,
+  the strong copy-number switch and its two values, the filters under the column names (by the column's field
+  name), the pasted regions with their mode, the range the table follows with *List only the rows in view*, and
+  the samples hidden and shown. A record to keep with the CSV: the page does not read such a file back.
 
 ### Changed
 

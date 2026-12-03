@@ -322,6 +322,7 @@ html.present .cn{font-size:13.5px}
     {%- endif %}
     <div class="dl-row">
       <a href="#" id="snv-csv" title="The rows listed right now, after the buttons and any column filter, in the current sort. Every other file: Files and read-level views, below">↓ CSV of this table</a>
+      <a href="#" id="mut-json" title="What is set right now, as a JSON file to keep next to the CSV: the buttons and their values, the filters under the column names, the pasted regions, the part of the coverage plot the table follows, the samples hidden, and how many rows are listed">↓ Filters (JSON)</a>
     </div>
   </div>
   <div class="mut-status">
@@ -1075,7 +1076,7 @@ html.present .cn{font-size:13.5px}
     const hasRange = d => isSV(d) || isCNV(d);   // rows with an end and a gene list
     const isShared = d => (d.found_n || 0) >= 2;
     const isCoding = d => d.impact === "HIGH" || d.impact === "MODERATE" || (isCNV(d) && (!d.genes_known || (d.genes || []).length > 0));   // a copy-number change over a gene changes its dosage; without a GFF3 the genes are unknown and the row is kept
-    let covFilter = null, covReset = () => {}, covShow = null, covHas = () => false, covDraw = null, covGo = null, bed = null, bedReset = () => {}; const hiddenS = new Set();
+    let covFilter = null, covReset = () => {}, covShow = null, covHas = () => false, covDraw = null, covGo = null, covView = () => null, bed = null, bedReset = () => {}; const hiddenS = new Set();
     // a pasted region holds a row when they overlap; a breakend counts with either end (the rule of List only the rows in view)
     const rowEnd = d => hasRange(d) && !(isSV(d) && d.mut_type === "BND") ? Math.max(d.end || d.pos, d.pos) : d.pos;
     const bedHit = (d, r) => (d.chrom === r.chrom && d.pos <= r.end && rowEnd(d) > r.start) || (isSV(d) && d.mut_type === "BND" && d.chrom2 === r.chrom && d.end > r.start && d.end <= r.end);
@@ -1699,6 +1700,7 @@ html.present .cn{font-size:13.5px}
       $("#cov-ymax").addEventListener("change", e => { st.ymax = +e.target.value; draw(); });
       $$("#cov-bin button").forEach(b => b.addEventListener("click", () => { st.k = +b.dataset.k; press($$("#cov-bin button"), b); draw(); }));
       covDraw = draw;
+      covView = () => st.contig < 0 ? null : { contig: COV.contigs[st.contig].name, start: Math.round(st.x0) + 1, end: Math.round(st.x1) };
       covGo = (name, a, b) => { const ci = cIdx[name]; if (ci == null) return; $("#cov").open = true; go(ci, Math.max(0, a), b); };
       new ResizeObserver(draw).observe(tracks);
       $("#cov").addEventListener("toggle", draw);
@@ -1757,6 +1759,21 @@ html.present .cn{font-size:13.5px}
       const jump = $("nav.jump"), setJ = () => document.documentElement.style.setProperty("--jump-h", jump.offsetHeight + "px");
       if (jump) { setJ(); new ResizeObserver(setJ).observe(jump); }
     }
+    $("#mut-json").addEventListener("click", e => {
+      e.preventDefault();
+      const o = {
+        report: document.title, saved: new Date().toISOString(),
+        rows_listed: snvTable.getDataCount("active"), rows_total: SNV.length,
+        buttons: { gene_hit_in_2_samples: geneHit === "all", gene_hit_in_2_samples_short_variants_only: geneHit === "short", shared_by_2_samples: sharedOnly, changes_a_protein_or_gene_copy_number: codingOnly },
+        strong_copy_number_changes_only: tb ? { on: strongOnly, loss_at_or_below: +sLo.value, gain_at_or_above: +sHi.value } : null,
+        column_filters: snvTable.getHeaderFilters().map(f => ({ column: f.field, value: f.value })),
+        regions: bed ? { mode: bedHide ? "hide the rows in these regions" : "keep only the rows in these regions", coordinates: "BED: start counted from 0, end not included", list: bed.map(r => ({ contig: r.chrom, start: r.start, end: r.end, name: r.name })) } : null,
+        rows_in_view_only: covFilter ? Object.assign({ coordinates: "first base is 1, end included" }, covView()) : null,
+        samples_hidden: SAMPLES.filter(s => hiddenS.has(s)),
+        samples_shown: SAMPLES.filter(s => !hiddenS.has(s)),
+      };
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(o, null, 2) + "\n"], { type: "application/json" })); a.download = "mutations_filters.json"; a.click(); URL.revokeObjectURL(a.href);
+    });
     $("#snv-csv").addEventListener("click", e => { e.preventDefault(); saveCsv(snvTable.getData("active"), "mutations.csv"); });
     // every row in genomic order, whatever the table is filtered or sorted by (Files and read-level views)
     if ($("#mut-csv-all")) $("#mut-csv-all").addEventListener("click", e => { e.preventDefault(); saveCsv(SNV, "mutations_all.csv"); });   // only where the renderer wrote no file
@@ -1869,7 +1886,7 @@ html.present .cn{font-size:13.5px}
       h.textContent = "Inside this preview frame a click cannot download. Right-click and choose \u201cOpen link in new tab\u201d, or use the same file in the run\u2019s Outputs tab.";
       row.appendChild(h);
     });
-    ["#snv-csv", "#mut-csv-all"].forEach(s => { const v = $(s); if (v) v.style.display = "none"; });
+    ["#snv-csv", "#mut-json", "#mut-csv-all"].forEach(s => { const v = $(s); if (v) v.style.display = "none"; });
   }
 })();
 </script>
