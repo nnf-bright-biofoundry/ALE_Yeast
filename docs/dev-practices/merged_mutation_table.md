@@ -168,8 +168,15 @@ Decided with it (user, 2026-11-23):
   as "what could matter". Without a GFF3 the genes are unknown and the row passes too. The button reads
   *Changes a protein or gene copy number* (decided 2026-11-23; *Protein-changing* before). Short variants keep the HIGH or MODERATE
   rule: adding LOW would bring in the synonymous changes, and MODIFIER nearly every row.
-- **Wanted, not built:** a link from the row detail to a whole-chromosome coverage plot (the coverage profile is an
-  idea of its own; it needs every bin of the genome in the page).
+- **Built 2026-12-02:** every row's detail has *Show in coverage plot*, which opens the row's place in the coverage
+  plot above the table (under it until 2026-12-03; every row class; the plot holds every bin of the genome and takes the table's listed rows as
+  its marks: [`coverage_view_design.md`](coverage_view_design.md)). Was "wanted, not built" until then.
+- **Built 2026-12-03 (user: hide only):** a *Samples* list hides a sample's column in the table and its track in
+  the plot. The rows listed do not change (the filters under a sample's name already do found / not found), and
+  the buttons, row count and *Clear filters* stay in view while the section scrolls.
+- **Built 2026-12-03 (user: paste only, combines with the other filters, keep or hide):** the coordinate filter.
+  Pasted BED regions keep only, or hide, the rows that overlap them; a typed single region is the plot's *Go to*
+  box with *List only the rows in view*.
 
 **The bin plot's colours and the footnote** (2026-11-24). A bar is coloured on its own value, the Call column on the
 region's average, so a sample that is not called can show a coloured bar; a reader took one (chr I,

@@ -810,7 +810,7 @@
                     "minimum": 100,
                     "fa_icon": "fas fa-ruler-horizontal",
                     "description": "CNVKit bin size in bp for whole-genome data.",
-                    "help_text": "Passed to `cnvkit.py batch` as `--target-avg-size` (not used with `--wes`). 500 bp shows a change of a few kb, such as one deleted gene, at the depth of a clonal yeast sample (40x and more). CNVKit's own default is 5000, which needs a change of about 10 to 20 kb; a low-coverage library is the reason to go back to it.",
+                    "help_text": "Passed to `cnvkit.py batch` as `--target-avg-size` (not used with `--wes`). 500 bp shows a change of a few kb, such as one deleted gene, at the depth of a clonal yeast sample (40x and more). CNVKit's own default is 5000, which needs a change of about 10 to 20 kb; a low-coverage library is the reason to go back to it. The mutation report follows the value (the changed regions, its strong filter, and the coverage plot, which offers this size and twice this size); the report was only checked at 500, so another value prints a recipe-drift line at start-up, and a smaller one makes `index.html` larger (about 65 KB per sample at 500 on a 12 Mb genome).",
                     "hidden": true
                 },
                 "joint_germline": {

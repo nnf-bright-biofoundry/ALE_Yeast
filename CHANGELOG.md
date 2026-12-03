@@ -9,8 +9,79 @@
   `deploy/azure/seqera-sp/18_add_tag_version.sh` now looks the tag up over HTTPS and its readback accepts a
   tag on either reference route (`RUNBOOK.md`, entry of that date).
 
+### Added
+
+- **Mutation report: coverage along the genome, above the Mutations table (2026-12-02; under the table until
+  2026-12-03).** `index.html` draws every
+  CNVKit bin of every sample (500 bp, fold change against the sample's usual depth), one track per sample with its
+  median depth, all contigs on one axis; a click opens a contig, a drag zooms. The marks are the rows the Mutations
+  table lists, so every button and filter of the table applies to the plot: CNV rows shade their region in the
+  samples called, SV rows and short variants are marked in the samples that carry them, a breakend is joined to its
+  other end by an arc, and short variants are named with gene and change once few enough are on screen. *List only
+  the rows in view* keeps the table to the part of the contig shown, and a row's detail has *Show in coverage plot*.
+  A 1 kb view joins pairs of bins in the page; CNVKit still runs once. No new file and no new process input: the
+  data is `cn_cohort_full.csv`, which the report already received. The page grows by about 65 KB per sample (pilot,
+  4 samples: 1,232 KB to 1,612 KB, the bins' own coordinates included). Every bin is drawn where it is, and a
+  stretch CNVKit has no bin for is an empty band: on the pilot all 330 such gaps have a GC content below 0.30 and
+  every kept bin one of 0.30 or more (CNVKit's mask, counted on the reference; *ad hoc*). The first version of the
+  day put the bins on a regular grid, which drew a bin up to half a bin from its place and an empty slot at a
+  contig's end. The mitochondrial contig is not drawn (CNVKit keeps 3 of its 172 bins). Why
+  CNVKit bins and not mosdepth windows, why 500 bp, and what the pilot can and cannot say about small changes:
+  [`docs/dev-practices/coverage_view_design.md`](docs/dev-practices/coverage_view_design.md). Not tried on a large
+  cohort.
+- **Mutation report: the Mutations section reads filter buttons, coverage plot, table (2026-12-03, user).** The
+  plot moved from under the table to between the filter buttons and the table. The colour keys under the plot and
+  under the table are three blocks, *Copy number (CNV)*, *Structural variants (SV)* and *Short variants (SNV /
+  indel)*, one key per line; the sentences that were in the same run-on line are a closed list under each (*How to
+  read and use the plot*, *How to read and filter the table*). The section opens with the three counts only: the
+  caution about SV rows is one line, *SV rows are an overview, not a final call set*, that opens to its two
+  reasons. Template only: no value, call or file changes.
+- **Mutation report: zoom, move and *Go to* on the coverage plot (2026-12-03, user).** Inside a contig four
+  buttons move the view by half its length and double or halve it. *Go to* takes a contig, a region
+  (`XV:150,000-200,000`), a position or a BED line (`XV 150000 200000`, start counted from 0); `chrIV` and lower
+  case are read as `IV`; an entry that is not read (unknown contig, past the end, no region) marks the box and
+  gives the reason on hover. With *List only the rows in view* ticked the table follows. No keys and no wheel:
+  the wheel scrolls the page (user).
+- **Mutation report: the filter bar stays in view, and a *Samples* list (2026-12-03, user).** The filter buttons,
+  the strong copy-number values, the row count, *Clear filters* and the CSV link are one bar that stays under the
+  page's navigation line while the Mutations section scrolls. *Samples* in that bar hides a sample: its track in
+  the coverage plot and its column in the table. Hiding is a view, not a filter: the rows listed, *Found in* and
+  the CSV do not change, and *Clear filters* does not bring a hidden sample back (*All* does).
+- **Mutation report: pasted BED regions filter the Mutations table (2026-12-03, user).** *Regions (BED)* in the
+  filter bar takes pasted lines (contig, start, end, optional name; tabs or spaces; start counted from 0) and
+  either keeps only the rows that overlap a region or hides them (a switch; keep is the default). A row overlaps
+  by the rule of *List only the rows in view*, a breakend with either end. Each region is a named button with the
+  number of rows it holds (in hide mode: the rows it takes out, counted before the filters under the column
+  names) that opens the region in the plot, and a bar with its name under the plot's axis (a dashed outline in
+  hide mode). It combines with every other filter, *Clear filters* removes it, and a line that is not read is
+  named while the others apply. Paste only, no file picker. Pilot, three test regions: keep 18 rows, hide 431,
+  of 449 listed.
+- **Mutation report: the filters as a JSON file (2026-12-03, user).** *Filters (JSON)* next to *CSV of this table*
+  saves `mutations_filters.json`: the report's title and the time, rows listed and in total, the four buttons,
+  the strong copy-number switch and its two values, the filters under the column names (by the column's field
+  name), the pasted regions with their mode, the range the table follows with *List only the rows in view*, and
+  the samples hidden and shown. A record to keep with the CSV: the page does not read such a file back.
+
 ### Changed
 
+- **Start-up check: a CNVKit bin size other than 500 is recipe drift (2026-12-02).** `cnvkit_bin_size` joins the
+  parameters the `[yAMP preflight]` recipe check compares, so a run with another value prints
+  `recipe drift: cnvkit_bin_size = 5000 (Tier-1: 500)` and the input-checks table of MultiQC lists it. A warning,
+  not an error: the run proceeds, and the report follows the value (its coverage plot offers that size and twice
+  that size; rendered once from a 5 kb outdir). The reason for the warning is that the changed regions, the
+  report's strong filter and the size of `index.html` were only looked at at 500 bp. The OK row of the table now
+  reads "all 17 recipe settings match (callers, joint calling, read preprocessing, CNVKit bin size)" (16 before).
+- **Mutation report: the bin plot of a CNV row shows where CNVKit has no bin (2026-12-02).** The small plot in a
+  CNV row's detail drew one bar per bin in their order, so a bin CNVKit left out (GC content outside 0.30 to 0.70)
+  left no trace: the gain VIII:212,555-215,554 of the pilot spans six bin lengths and showed five bars side by
+  side. Each bar now stands at its place on the chromosome, a stretch with no bin is an empty dashed box (hover:
+  its coordinates and the reason), and the shaded area is the region's own start and end. Values and calls are
+  unchanged. On the pilot 28 of the 110 changed regions contain or touch such a stretch (*ad hoc*).
+- **Mutation report: a loss is orange, not red (2026-12-02).** The copy-number colours of `index.html` are the pair
+  of the coverage plot: gains blue, losses orange (light for a loss, dark for a deep loss), in the CNV cells of the
+  Mutations table, the bin plot of a CNV row and the *Chromosome copy number* table. Blue against orange stays
+  apart with the common colour-vision deficiencies, and the plot's shading now reads the same colours as the table.
+  The marks of the plot use the Okabe-Ito palette. Not changed: the red of a QC failure and of a HIGH impact.
 - **A pilot run with the changes of 2026-11-26 reproduces their hand-built numbers (run 2026-11-26, recorded
   2026-12-01).** The 4-sample full-depth pilot was run on the code of commit `54d0fb5` (282 tasks, 67 min, exit 0,
   local outdir `output_ottilie_pilot_2026-11-26_branch`; the command of `run_ottilie_pilot.sh`). A pilot run is

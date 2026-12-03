@@ -55,12 +55,15 @@ checks, `preflight_reference_mqc.tsv` for the reference task, and on the GenBank
 
 | Check | What it means |
 |---|---|
-| **Recipe drift**: one line per parameter that differs from the validated Tier-1 recipe (`tools`, `joint_germline`, `split_haplotypecaller_joint_vcf`, `joint_manta`, `manta_high_sensitivity`, and the read-preprocessing parameters `trim_adapter`, `trim_quality_3prime`, `trim_quality_5prime`, `trim_quality_window`, `trim_quality_mean`, `length_required`, `filter_quality`, `clip_r1/r2`, `three_prime_clip_r1/r2`), then a summary line with the count | Any other configuration is allowed; it just is not the one the ottilie contract test and the Azure baseline validate, so its outputs are not covered by them. `tools` is compared as a set: missing Tier-1 callers and extra tools are listed separately. |
+| **Recipe drift**: one line per parameter that differs from the validated Tier-1 recipe (`tools`, `joint_germline`, `split_haplotypecaller_joint_vcf`, `joint_manta`, `manta_high_sensitivity`, and the read-preprocessing parameters `trim_adapter`, `trim_quality_3prime`, `trim_quality_5prime`, `trim_quality_window`, `trim_quality_mean`, `length_required`, `filter_quality`, `clip_r1/r2`, `three_prime_clip_r1/r2`, and the CNVKit bin size `cnvkit_bin_size`), then a summary line with the count | Any other configuration is allowed; it just is not the one the ottilie contract test and the Azure baseline validate, so its outputs are not covered by them. `tools` is compared as a set: missing Tier-1 callers and extra tools are listed separately. |
 | **Mixed `ploidy` or `clonal_or_population` within an experiment** | Legal, but joint calling genotypes every sample of an experiment together and the thresholds are per sample, so a mixed experiment is usually a typo. |
 | **`--qc_only` with `fastqc` in `--skip_tools`** | The QC-only run then produces only fastp's report. |
 
 The Tier-1 recipe is the parameter set in `conf/test/ottilie_common.config` plus the read-preprocessing
-defaults of `nextflow.config` ([`read_preprocessing.md`](read_preprocessing.md)). The checks keep a
+defaults of `nextflow.config` ([`read_preprocessing.md`](read_preprocessing.md)) and its CNVKit bin size of
+500 bp. Another bin size runs and the report adapts to it (its coverage plot offers that size and twice that
+size), but the changed regions, the strong filter of the report and the size of `index.html` were only looked at
+at 500 bp; a low-coverage library is the reason to raise it. The checks keep a
 copy of it, and the test suite requires the ottilie profile to produce zero warnings, which is what
 keeps the copy honest.
 
