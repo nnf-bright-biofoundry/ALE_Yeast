@@ -90,7 +90,7 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .cov{margin:4px 0 14px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0 10px}
 .cov>summary{cursor:pointer;font-weight:600;font-size:14px} .cov>summary .h2-sub{font-weight:400;margin-left:10px}
 .cov-bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0 6px;font-size:13px;color:var(--ink-2)} .cov-bar label{display:flex;gap:6px;align-items:center}
-.cov-bar select{font:13px var(--sans);border:1px solid var(--ctl);background:transparent;color:var(--ink);padding:2px 4px} #cov-where{margin-left:auto;font-size:12px}
+.cov-bar select{font:13px var(--sans);border:1px solid var(--ctl);background:transparent;color:var(--ink);padding:2px 4px} #cov-where{margin-left:auto;font-size:12px} #cov-goto{font:12px var(--mono);border:1px solid var(--ctl);background:transparent;color:var(--ink);padding:3px 5px} #cov-goto.bad{border-color:var(--loss-fg);outline:1px solid var(--loss-fg)} .cov-nav .btn:disabled{opacity:.35;cursor:default}
 .cov-track{display:grid;grid-template-columns:150px minmax(0,1fr);border-bottom:1px solid var(--rule-soft)} .cov-name{position:relative;font-size:12.5px;font-weight:600;padding:8px 8px 0 0;overflow-wrap:anywhere} .cov-name small{display:block;font:11px var(--mono);font-weight:400;color:var(--muted)}
 .cov-strip{position:absolute;right:8px;font:9.5px var(--sans);font-weight:400;color:var(--muted);line-height:10px;white-space:nowrap}
 .cov-track canvas{display:block;width:100%;cursor:crosshair} #cov-axis{cursor:default} #cov-tracks{max-height:76vh;overflow-y:auto}
@@ -324,6 +324,8 @@ html.present .cn{font-size:13.5px}
       <label>Top of scale <select id="cov-ymax"><option>2</option><option selected>3</option><option>4</option><option>8</option><option>16</option><option>64</option></select></label>
       <label>Contig <select id="cov-contig"></select></label>
       <span class="seg"><button class="btn" id="cov-prev" title="Previous contig">‹</button><button class="btn" id="cov-next" title="Next contig">›</button><button class="btn" id="cov-all">Whole genome</button></span>
+      <span class="seg cov-nav"><button class="btn" id="cov-left" title="Move left by half of the view">◀</button><button class="btn" id="cov-out" title="Zoom out, twice the length">−</button><button class="btn" id="cov-in" title="Zoom in, half the length">+</button><button class="btn" id="cov-right" title="Move right by half of the view">▶</button></span>
+      <label title="A contig (XV), a region (XV:150,000-200,000, first base is 1) or a BED line (XV 150000 200000, start counted from 0), then Enter">Go to <input type="text" id="cov-goto" placeholder="XV:150,000-200,000" size="22" spellcheck="false"></label>
       <label title="With a contig open, the table lists only the rows that overlap the part shown; a breakend counts with either end"><input type="checkbox" id="cov-inview"> List only the rows in view</label>
       <span class="mono" id="cov-where"></span>
     </div>
@@ -354,7 +356,8 @@ html.present .cn{font-size:13.5px}
         <li>Each track is one sample: the line is the read depth of every bin as a fold change against that sample's usual depth (1 = no change).</li>
         <li><span id="cov-note"></span> A dark mark above the top line is a value above the top of the scale.</li>
         <li>The marks are the rows the table lists, so every filter of the table applies to them. <em>List only the rows in view</em> does the reverse.</li>
-        <li>Click a contig to open it. Inside a contig: drag to zoom, double-click to zoom out, click a breakend to go to its other end.</li>
+        <li>Click a contig to open it. Inside a contig: drag to zoom, double-click to zoom out, click a breakend to go to its other end; the buttons ◀ − + ▶ move by half of the view and double or halve its length.</li>
+        <li><em>Go to</em> takes a contig (XV), a region (XV:150,000-200,000, first base is 1), a position (II:812,184) or a BED line (XV 150000 200000, start counted from 0), then Enter. A box with an orange border was not read: hover it for the reason.</li>
         <li>Short variants are named with their gene and change once a contig is zoomed to 14 or fewer per sample.</li>
         <li>No depth value: CNVKit leaves out bins with a GC content outside 0.30 to 0.70.{% if coverage.skipped %} Not drawn: {{ coverage.skipped | join(', ') }} (bins over less than half of it, see <em>Chromosome copy number</em>).{% endif %}</li>
       </ul>
@@ -1545,7 +1548,7 @@ html.present .cn{font-size:13.5px}
         $("#cov-note").textContent = bpp > win() ? "One pixel covers " + bpTxt(bpp) + ": the grey bar is the lowest to highest bin under it, the dark mark their mean." : "Every bin of " + bpTxt(win()) + " is drawn as its own step.";
       }
       const carried = si => { const n = COV.contigs[st.contig].name, s = SAMPLES[si]; return (byContig[n] || []).filter(d => isShort(d) && d.pos >= st.x0 && d.pos <= st.x1 && sampleState(d, s) === "found").length; };
-      const draw = () => { named = st.contig >= 0 && Math.max(...SAMPLES.map((s, i) => carried(i))) <= LABEL_MAX && SAMPLES.some((s, i) => carried(i) > 0); HH = H + (named ? LABH : 0); drawAxis(); for (let i = 0; i < cv.length; i++) drawTrack(i); $("#cov-contig").value = st.contig; };
+      const draw = () => { named = st.contig >= 0 && Math.max(...SAMPLES.map((s, i) => carried(i))) <= LABEL_MAX && SAMPLES.some((s, i) => carried(i) > 0); HH = H + (named ? LABH : 0); drawAxis(); for (let i = 0; i < cv.length; i++) drawTrack(i); $("#cov-contig").value = st.contig; $$(".cov-nav .btn").forEach(b => b.disabled = st.contig < 0); };
       const inView = d => { if (st.contig < 0) return true; const n = COV.contigs[st.contig].name; return (d.chrom === n && d.pos <= st.x1 && endOf(d) >= st.x0) || (isSV(d) && d.mut_type === "BND" && d.chrom2 === n && d.end >= st.x0 && d.end <= st.x1); };
       const viewBox = $("#cov-inview");
       const go = (ci, x0, x1, keepHi) => {
@@ -1597,6 +1600,32 @@ html.present .cn{font-size:13.5px}
       $("#cov-all").addEventListener("click", () => go(-1));
       $("#cov-prev").addEventListener("click", () => go((Math.max(0, st.contig) + COV.contigs.length - 1) % COV.contigs.length));
       $("#cov-next").addEventListener("click", () => go((st.contig + 1) % COV.contigs.length));
+      // zoom and move inside a contig: the view keeps its length when it reaches an end of the contig
+      const span = (m, sp) => { const L = COV.contigs[st.contig].len; if (sp >= L) return go(st.contig, null, null, true); const a = Math.max(0, Math.min(L - sp, m - sp / 2)); go(st.contig, a, a + sp, true); };
+      const mid = () => (st.x0 + st.x1) / 2, len = () => st.x1 - st.x0;
+      $("#cov-in").addEventListener("click", () => st.contig >= 0 && span(mid(), len() / 2));
+      $("#cov-out").addEventListener("click", () => st.contig >= 0 && span(mid(), len() * 2));
+      $("#cov-left").addEventListener("click", () => st.contig >= 0 && span(mid() - len() / 2, len()));
+      $("#cov-right").addEventListener("click", () => st.contig >= 0 && span(mid() + len() / 2, len()));
+      // go to: a contig, contig:start-end (first base is 1) or a BED line (contig, start from 0, end)
+      const gotoBox = $("#cov-goto");
+      const contigOf = n => { const f = s => s.toLowerCase().replace(/^chr/, ""); let i = COV.contigs.findIndex(c => c.name === n); if (i < 0) i = COV.contigs.findIndex(c => f(c.name) === f(n)); return i; };
+      const num = s => +s.replace(/[,_\s]/g, "");
+      gotoBox.addEventListener("input", () => { gotoBox.classList.remove("bad"); gotoBox.title = ""; });
+      gotoBox.addEventListener("keydown", e => {
+        if (e.key !== "Enter") return;
+        const v = gotoBox.value.trim(); if (!v) return;
+        const bad = why => { gotoBox.classList.add("bad"); gotoBox.title = why; };
+        let m, ci, a = null, b = null;
+        if ((m = v.match(/^(\S+?):([\d,_]+)\s*(?:-|–|\.\.)\s*([\d,_]+)$/))) { ci = contigOf(m[1]); a = num(m[2]) - 1; b = num(m[3]); }
+        else if ((m = v.match(/^(\S+)\s+([\d,_]+)\s+([\d,_]+)(\s.*)?$/))) { ci = contigOf(m[1]); a = num(m[2]); b = num(m[3]); }
+        else if ((m = v.match(/^(\S+?):([\d,_]+)$/))) { ci = contigOf(m[1]); a = Math.max(0, num(m[2]) - 1 - BIN * 10); b = num(m[2]) + BIN * 10; }
+        else if (/^\S+$/.test(v)) ci = contigOf(v);
+        else return bad("Not read as a region. Write XV:150,000-200,000, or a BED line: XV 150000 200000");
+        if (ci < 0) return bad("No such contig in the plot. Drawn: " + COV.contigs.map(c => c.name).join(", "));
+        if (a != null && (b <= a || a >= COV.contigs[ci].len)) return bad(b <= a ? "The end is not after the start" : "Past the end of " + COV.contigs[ci].name + " (" + fmt(COV.contigs[ci].len) + " bp)");
+        go(ci, a, b);
+      });
       $("#cov-ymax").addEventListener("change", e => { st.ymax = +e.target.value; draw(); });
       $$("#cov-bin button").forEach(b => b.addEventListener("click", () => { st.k = +b.dataset.k; press($$("#cov-bin button"), b); draw(); }));
       new ResizeObserver(draw).observe(tracks);

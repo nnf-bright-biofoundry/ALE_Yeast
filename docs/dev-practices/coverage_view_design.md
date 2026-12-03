@@ -37,6 +37,9 @@ Changed on 2026-12-03 (user, after a look at the pilot render): the plot sits ab
 buttons and the table, since the buttons act on both. The colour keys are three blocks (CNV, SV, short variants)
 with the explaining sentences in a closed list, under the plot and under the table.
 
+Added on 2026-12-03 (user): buttons to move and zoom inside a contig and a *Go to* box for a contig, a region or a
+BED line. Left out on purpose: arrow keys and wheel zoom (the wheel scrolls the page).
+
 ## 3. Why CNVKit and not mosdepth
 
 Both are in an outdir at 500 bp: CNVKit's bins and mosdepth's windows

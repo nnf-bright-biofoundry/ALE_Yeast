@@ -36,6 +36,12 @@
   read and use the plot*, *How to read and filter the table*). The section opens with the three counts only: the
   caution about SV rows is one line, *SV rows are an overview, not a final call set*, that opens to its two
   reasons. Template only: no value, call or file changes.
+- **Mutation report: zoom, move and *Go to* on the coverage plot (2026-12-03, user).** Inside a contig four
+  buttons move the view by half its length and double or halve it. *Go to* takes a contig, a region
+  (`XV:150,000-200,000`), a position or a BED line (`XV 150000 200000`, start counted from 0); `chrIV` and lower
+  case are read as `IV`; an entry that is not read (unknown contig, past the end, no region) marks the box and
+  gives the reason on hover. With *List only the rows in view* ticked the table follows. No keys and no wheel:
+  the wheel scrolls the page (user).
 
 ### Changed
 
