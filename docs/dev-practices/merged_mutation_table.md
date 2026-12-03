@@ -171,6 +171,9 @@ Decided with it (user, 2026-11-23):
 - **Built 2026-12-02:** every row's detail has *Show in coverage plot*, which opens the row's place in the coverage
   plot above the table (under it until 2026-12-03; every row class; the plot holds every bin of the genome and takes the table's listed rows as
   its marks: [`coverage_view_design.md`](coverage_view_design.md)). Was "wanted, not built" until then.
+- **Built 2026-12-03 (user: hide only):** a *Samples* list hides a sample's column in the table and its track in
+  the plot. The rows listed do not change (the filters under a sample's name already do found / not found), and
+  the buttons, row count and *Clear filters* stay in view while the section scrolls.
 
 **The bin plot's colours and the footnote** (2026-11-24). A bar is coloured on its own value, the Call column on the
 region's average, so a sample that is not called can show a coloured bar; a reader took one (chr I,

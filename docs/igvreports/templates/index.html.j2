@@ -78,6 +78,10 @@ h3{margin:28px 0 8px;font-size:14px;font-weight:600} h3 .sub{font-weight:400;col
 .btn-quiet{border-color:var(--rule);color:var(--ink-2)} .btn[hidden]{display:none}
 .row-count{font-size:13px;color:var(--ink-2);margin:0 4px 0 10px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cn-strong{align-items:center} .cn-strong label{font:12px var(--sans);color:var(--muted);white-space:nowrap} .cn-strong input{width:58px;font:12px var(--mono);padding:3px 4px;border:1px solid var(--rule);background:transparent;color:var(--ink)}
+.mut-sticky{position:sticky;top:var(--jump-h,42px);z-index:15;background:var(--paper);padding:8px 0 0;border-bottom:1px solid var(--rule)}
+.pick{position:relative;margin-left:10px;font-size:13px} .pick>summary{cursor:pointer;border:1px solid var(--rule);padding:4px 12px;color:var(--ink-2);list-style:none} .pick>summary::after{content:" ▾"} .pick[open]>summary{border-color:var(--ink)}
+.pick-list{position:absolute;left:0;top:100%;z-index:30;background:var(--paper);border:1px solid var(--ink);padding:8px 12px;min-width:220px;max-height:50vh;overflow-y:auto} .pick-list label{display:flex;gap:6px;align-items:center;padding:2px 0;white-space:nowrap} .pick-all{display:flex;gap:6px;margin-bottom:6px}
+.cov-track[hidden]{display:none}
 .mut-status{display:flex;align-items:center;gap:6px;min-height:28px;margin:-2px 0 8px} .mut-status .row-count{margin-left:0}
 .views{border-collapse:collapse;font-size:13px} .views th,.views td{text-align:left;padding:6px 22px 6px 0;border-bottom:1px solid var(--rule);vertical-align:baseline}
 .views thead th{font-weight:600;border-bottom:1px solid var(--ink);white-space:nowrap} .views td{line-height:1.7;white-space:nowrap} .views td:last-child{white-space:normal} .views tbody th{font-weight:400;white-space:nowrap} .views tr.all th{font-weight:600}
@@ -87,7 +91,7 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .dl-row{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;align-items:baseline}
 .dl-hint{flex-basis:100%;font-size:12px;color:var(--warn)}
 .hint{color:var(--muted);font-size:12px}
-.cov{margin:4px 0 14px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0 10px}
+.cov{margin:0 0 14px;border-top:0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0 10px}
 .cov>summary{cursor:pointer;font-weight:600;font-size:14px} .cov>summary .h2-sub{font-weight:400;margin-left:10px}
 .cov-bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0 6px;font-size:13px;color:var(--ink-2)} .cov-bar label{display:flex;gap:6px;align-items:center}
 .cov-bar select{font:13px var(--sans);border:1px solid var(--ctl);background:transparent;color:var(--ink);padding:2px 4px} #cov-where{margin-left:auto;font-size:12px} #cov-goto{font:12px var(--mono);border:1px solid var(--ctl);background:transparent;color:var(--ink);padding:3px 5px} #cov-goto.bad{border-color:var(--loss-fg);outline:1px solid var(--loss-fg)} .cov-nav .btn:disabled{opacity:.35;cursor:default}
@@ -292,6 +296,7 @@ html.present .cn{font-size:13.5px}
   <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Mutations</h2><span class="h2-sub">short variants: HaplotypeCaller joint call · SV: Manta + TIDDIT, merged with SVDB · CNV: CNVKit segments</span></div>
   <p class="lede" id="mut-lede"></p>
   <details class="more" id="mut-caveat" hidden><summary>SV rows are an overview, not a final call set</summary><ul id="mut-caveat-list"></ul></details>
+  <div class="mut-sticky">
   <div class="toolbar">
     <div class="seg" style="align-items:center">
       {%- if snv_ann and not snv_single %}
@@ -315,6 +320,15 @@ html.present .cn{font-size:13.5px}
     <div class="dl-row">
       <a href="#" id="snv-csv" title="The rows listed right now, after the buttons and any column filter, in the current sort. Every other file: Files and read-level views, below">↓ CSV of this table</a>
     </div>
+  </div>
+  <div class="mut-status">
+    <span class="row-count" id="mut-count" title="Rows listed after the buttons and the filters under the column names"></span>
+    <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons, Strong copy-number changes only included, and empty every column filter; the sort stays">Clear filters</button>
+    <details class="pick" id="mut-samples">
+      <summary title="Hide a sample: its track in the coverage plot and its column in the table. The rows listed do not change, and the CSV keeps every sample">Samples <span id="mut-samples-n"></span></summary>
+      <div class="pick-list"><div class="pick-all"><button class="btn btn-quiet" data-all="1">All</button><button class="btn btn-quiet" data-all="0">None</button></div><div id="mut-samples-list"></div></div>
+    </details>
+  </div>
   </div>
   {%- if coverage %}
   <details class="cov" id="cov" open>
@@ -365,10 +379,6 @@ html.present .cn{font-size:13.5px}
     <div id="cov-tip"></div>
   </details>
   {%- endif %}
-  <div class="mut-status">
-    <span class="row-count" id="mut-count" title="Rows listed after the buttons and the filters under the column names"></span>
-    <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons, Strong copy-number changes only included, and empty every column filter; the sort stays">Clear filters</button>
-  </div>
   <div id="snv-table"></div>
   <div class="keys">
     <div><div class="kh">Short variants (SNV / indel)</div>
@@ -1051,7 +1061,7 @@ html.present .cn{font-size:13.5px}
     const hasRange = d => isSV(d) || isCNV(d);   // rows with an end and a gene list
     const isShared = d => (d.found_n || 0) >= 2;
     const isCoding = d => d.impact === "HIGH" || d.impact === "MODERATE" || (isCNV(d) && (!d.genes_known || (d.genes || []).length > 0));   // a copy-number change over a gene changes its dosage; without a GFF3 the genes are unknown and the row is kept
-    let covFilter = null, covReset = () => {}, covShow = null, covHas = () => false;   // set by the coverage plot, when the page has one
+    let covFilter = null, covReset = () => {}, covShow = null, covHas = () => false, covDraw = null; const hiddenS = new Set();   // set by the coverage plot, when the page has one
     let sharedOnly = false, codingOnly = false, geneHit = null;   // geneHit: null, "all" (every class) or "short"
     // Strong copy-number changes: a sample called on the row at or beyond one of two fold changes. The page opens
     // with the filter on and the default cut-offs; the counts in the sentence and the Summary use those defaults.
@@ -1548,7 +1558,7 @@ html.present .cn{font-size:13.5px}
         $("#cov-note").textContent = bpp > win() ? "One pixel covers " + bpTxt(bpp) + ": the grey bar is the lowest to highest bin under it, the dark mark their mean." : "Every bin of " + bpTxt(win()) + " is drawn as its own step.";
       }
       const carried = si => { const n = COV.contigs[st.contig].name, s = SAMPLES[si]; return (byContig[n] || []).filter(d => isShort(d) && d.pos >= st.x0 && d.pos <= st.x1 && sampleState(d, s) === "found").length; };
-      const draw = () => { named = st.contig >= 0 && Math.max(...SAMPLES.map((s, i) => carried(i))) <= LABEL_MAX && SAMPLES.some((s, i) => carried(i) > 0); HH = H + (named ? LABH : 0); drawAxis(); for (let i = 0; i < cv.length; i++) drawTrack(i); $("#cov-contig").value = st.contig; $$(".cov-nav .btn").forEach(b => b.disabled = st.contig < 0); };
+      const draw = () => { const on = SAMPLES.map((s, i) => i).filter(i => !hiddenS.has(SAMPLES[i])); cv.forEach((c, i) => c.parentNode.hidden = hiddenS.has(SAMPLES[i])); named = st.contig >= 0 && on.length > 0 && Math.max(...on.map(carried)) <= LABEL_MAX && on.some(i => carried(i) > 0); HH = H + (named ? LABH : 0); drawAxis(); on.forEach(drawTrack); $("#cov-contig").value = st.contig; $$(".cov-nav .btn").forEach(b => b.disabled = st.contig < 0); };
       const inView = d => { if (st.contig < 0) return true; const n = COV.contigs[st.contig].name; return (d.chrom === n && d.pos <= st.x1 && endOf(d) >= st.x0) || (isSV(d) && d.mut_type === "BND" && d.chrom2 === n && d.end >= st.x0 && d.end <= st.x1); };
       const viewBox = $("#cov-inview");
       const go = (ci, x0, x1, keepHi) => {
@@ -1628,6 +1638,7 @@ html.present .cn{font-size:13.5px}
       });
       $("#cov-ymax").addEventListener("change", e => { st.ymax = +e.target.value; draw(); });
       $$("#cov-bin button").forEach(b => b.addEventListener("click", () => { st.k = +b.dataset.k; press($$("#cov-bin button"), b); draw(); }));
+      covDraw = draw;
       new ResizeObserver(draw).observe(tracks);
       $("#cov").addEventListener("toggle", draw);
       // a row's detail: Show in coverage plot
@@ -1670,6 +1681,21 @@ html.present .cn{font-size:13.5px}
     }
     const saveCsv = (rows, name) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([mutationsCsv(rows)], { type: "text/csv;charset=utf-8" }));
       a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    {
+      const list = $("#mut-samples-list"), pick = $("#mut-samples");
+      const sync = () => {
+        $("#mut-samples-n").textContent = hiddenS.size ? (SAMPLES.length - hiddenS.size) + " of " + SAMPLES.length : "";
+        SAMPLES.forEach(s => hiddenS.has(s) ? snvTable.hideColumn(s + "_vaf") : snvTable.showColumn(s + "_vaf"));
+        list.querySelectorAll("input").forEach(i => i.checked = !hiddenS.has(i.value));
+        if (covDraw) covDraw();
+      };
+      SAMPLES.forEach(s => { const l = document.createElement("label"), i = document.createElement("input"); i.type = "checkbox"; i.checked = true; i.value = s; l.append(i, s); list.appendChild(l);
+        i.addEventListener("change", () => { i.checked ? hiddenS.delete(s) : hiddenS.add(s); sync(); }); });
+      pick.querySelectorAll(".pick-all button").forEach(b => b.addEventListener("click", () => { hiddenS.clear(); if (b.dataset.all === "0") SAMPLES.forEach(s => hiddenS.add(s)); sync(); }));
+      document.addEventListener("click", e => { if (pick.open && !pick.contains(e.target)) pick.open = false; });
+      const jump = $("nav.jump"), setJ = () => document.documentElement.style.setProperty("--jump-h", jump.offsetHeight + "px");
+      if (jump) { setJ(); new ResizeObserver(setJ).observe(jump); }
+    }
     $("#snv-csv").addEventListener("click", e => { e.preventDefault(); saveCsv(snvTable.getData("active"), "mutations.csv"); });
     // every row in genomic order, whatever the table is filtered or sorted by (Files and read-level views)
     if ($("#mut-csv-all")) $("#mut-csv-all").addEventListener("click", e => { e.preventDefault(); saveCsv(SNV, "mutations_all.csv"); });   // only where the renderer wrote no file

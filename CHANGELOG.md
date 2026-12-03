@@ -42,6 +42,11 @@
   case are read as `IV`; an entry that is not read (unknown contig, past the end, no region) marks the box and
   gives the reason on hover. With *List only the rows in view* ticked the table follows. No keys and no wheel:
   the wheel scrolls the page (user).
+- **Mutation report: the filter bar stays in view, and a *Samples* list (2026-12-03, user).** The filter buttons,
+  the strong copy-number values, the row count, *Clear filters* and the CSV link are one bar that stays under the
+  page's navigation line while the Mutations section scrolls. *Samples* in that bar hides a sample: its track in
+  the coverage plot and its column in the table. Hiding is a view, not a filter: the rows listed, *Found in* and
+  the CSV do not change, and *Clear filters* does not bring a hidden sample back (*All* does).
 
 ### Changed
 
