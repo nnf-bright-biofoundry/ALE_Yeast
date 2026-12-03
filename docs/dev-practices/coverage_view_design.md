@@ -39,6 +39,7 @@ with the explaining sentences in a closed list, under the plot and under the tab
 
 Added on 2026-12-03 (user): buttons to move and zoom inside a contig and a *Go to* box for a contig, a region or a
 BED line. Left out on purpose: arrow keys and wheel zoom (the wheel scrolls the page).
+Pasted BED regions (a filter of the table, keep only or hide) are bars with their names under the axis.
 
 ## 3. Why CNVKit and not mosdepth
 

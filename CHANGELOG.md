@@ -47,6 +47,15 @@
   page's navigation line while the Mutations section scrolls. *Samples* in that bar hides a sample: its track in
   the coverage plot and its column in the table. Hiding is a view, not a filter: the rows listed, *Found in* and
   the CSV do not change, and *Clear filters* does not bring a hidden sample back (*All* does).
+- **Mutation report: pasted BED regions filter the Mutations table (2026-12-03, user).** *Regions (BED)* in the
+  filter bar takes pasted lines (contig, start, end, optional name; tabs or spaces; start counted from 0) and
+  either keeps only the rows that overlap a region or hides them (a switch; keep is the default). A row overlaps
+  by the rule of *List only the rows in view*, a breakend with either end. Each region is a named button with the
+  number of rows it holds (in hide mode: the rows it takes out, counted before the filters under the column
+  names) that opens the region in the plot, and a bar with its name under the plot's axis (a dashed outline in
+  hide mode). It combines with every other filter, *Clear filters* removes it, and a line that is not read is
+  named while the others apply. Paste only, no file picker. Pilot, three test regions: keep 18 rows, hide 431,
+  of 449 listed.
 
 ### Changed
 

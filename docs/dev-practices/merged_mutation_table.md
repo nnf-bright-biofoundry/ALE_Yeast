@@ -174,6 +174,9 @@ Decided with it (user, 2026-11-23):
 - **Built 2026-12-03 (user: hide only):** a *Samples* list hides a sample's column in the table and its track in
   the plot. The rows listed do not change (the filters under a sample's name already do found / not found), and
   the buttons, row count and *Clear filters* stay in view while the section scrolls.
+- **Built 2026-12-03 (user: paste only, combines with the other filters, keep or hide):** the coordinate filter.
+  Pasted BED regions keep only, or hide, the rows that overlap them; a typed single region is the plot's *Go to*
+  box with *List only the rows in view*.
 
 **The bin plot's colours and the footnote** (2026-11-24). A bar is coloured on its own value, the Call column on the
 region's average, so a sample that is not called can show a coloured bar; a reader took one (chr I,
