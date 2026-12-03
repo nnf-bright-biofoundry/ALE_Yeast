@@ -33,6 +33,10 @@ table's filters, so it also marks short variants and the regions no sample is ca
 sample's median depth; the scale opens at 3, with a mark for a value above it. Still open: what happens above
 some number of samples (§5; a roadmap row).
 
+Changed on 2026-12-03 (user, after a look at the pilot render): the plot sits above the table, between the filter
+buttons and the table, since the buttons act on both. The colour keys are three blocks (CNV, SV, short variants)
+with the explaining sentences in a closed list, under the plot and under the table.
+
 ## 3. Why CNVKit and not mosdepth
 
 Both are in an outdir at 500 bp: CNVKit's bins and mosdepth's windows

@@ -11,7 +11,8 @@
 
 ### Added
 
-- **Mutation report: coverage along the genome, under the Mutations table (2026-12-02).** `index.html` draws every
+- **Mutation report: coverage along the genome, above the Mutations table (2026-12-02; under the table until
+  2026-12-03).** `index.html` draws every
   CNVKit bin of every sample (500 bp, fold change against the sample's usual depth), one track per sample with its
   median depth, all contigs on one axis; a click opens a contig, a drag zooms. The marks are the rows the Mutations
   table lists, so every button and filter of the table applies to the plot: CNV rows shade their region in the
@@ -28,6 +29,13 @@
   CNVKit bins and not mosdepth windows, why 500 bp, and what the pilot can and cannot say about small changes:
   [`docs/dev-practices/coverage_view_design.md`](docs/dev-practices/coverage_view_design.md). Not tried on a large
   cohort.
+- **Mutation report: the Mutations section reads filter buttons, coverage plot, table (2026-12-03, user).** The
+  plot moved from under the table to between the filter buttons and the table. The colour keys under the plot and
+  under the table are three blocks, *Copy number (CNV)*, *Structural variants (SV)* and *Short variants (SNV /
+  indel)*, one key per line; the sentences that were in the same run-on line are a closed list under each (*How to
+  read and use the plot*, *How to read and filter the table*). The section opens with the three counts only: the
+  caution about SV rows is one line, *SV rows are an overview, not a final call set*, that opens to its two
+  reasons. Template only: no value, call or file changes.
 
 ### Changed
 

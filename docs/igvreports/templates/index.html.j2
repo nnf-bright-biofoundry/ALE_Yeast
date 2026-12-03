@@ -66,6 +66,7 @@ section{margin-top:56px}
 h2{margin:0;font-size:20px;font-weight:600}
 .h2-sub{font-size:13px;color:var(--muted)}
 h3{margin:28px 0 8px;font-size:14px;font-weight:600} h3 .sub{font-weight:400;color:var(--muted)}
+#mut-lede{margin-bottom:4px} #mut-caveat{margin:0 0 14px;font-size:13px} #mut-caveat>summary{color:var(--ink-2)}
 .lede{margin:6px 0 16px;max-width:820px;text-wrap:pretty}
 .note{margin:6px 0 16px;color:var(--muted);max-width:760px;text-wrap:pretty}
 .toolbar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
@@ -86,7 +87,7 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .dl-row{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;align-items:baseline}
 .dl-hint{flex-basis:100%;font-size:12px;color:var(--warn)}
 .hint{color:var(--muted);font-size:12px}
-.cov{margin:22px 0 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0 10px}
+.cov{margin:4px 0 14px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0 10px}
 .cov>summary{cursor:pointer;font-weight:600;font-size:14px} .cov>summary .h2-sub{font-weight:400;margin-left:10px}
 .cov-bar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:10px 0 6px;font-size:13px;color:var(--ink-2)} .cov-bar label{display:flex;gap:6px;align-items:center}
 .cov-bar select{font:13px var(--sans);border:1px solid var(--ctl);background:transparent;color:var(--ink);padding:2px 4px} #cov-where{margin-left:auto;font-size:12px}
@@ -96,6 +97,10 @@ a.btn:hover{background:var(--hover);text-decoration:none}
 .cov-k{display:inline-block;width:14px;height:10px;flex:none}
 #cov-tip{position:fixed;display:none;pointer-events:none;z-index:20;background:#fff;border:1px solid var(--ctl);padding:6px 9px;font:12px var(--mono);white-space:pre-wrap;max-width:470px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .cov-show{margin-left:6px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 28px;margin:10px 0 0;font-size:12px;color:var(--muted)}
+.keys .kh{font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-2);padding-bottom:3px;margin-bottom:4px;border-bottom:1px solid var(--rule-soft)}
+.keys .k{display:flex;gap:6px;align-items:center;margin:3px 0}
+.more{margin:8px 0 0;font-size:12px;color:var(--muted)} .more>summary{cursor:pointer;width:max-content} .more ul{margin:6px 0 0;padding-left:18px} .more li{margin:3px 0}
 .legend{margin:8px 0 0;font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
 .legend .k{display:flex;gap:6px;align-items:center}
 .sw{width:14px;height:10px;display:inline-block}
@@ -205,7 +210,7 @@ html.present nav.jump{position:static;font-size:15px}
 html.present .views tr.files,html.present .dl-row,html.present .copy-btn,html.present .dl-hint,html.present .present-link{display:none}
 html.present .btn{font-size:15px;padding:5px 14px} html.present a.btn{display:inline-block;text-decoration:none}
 a.btn:hover{background:var(--hover);text-decoration:none}
-html.present .legend,html.present .hint{font-size:14px}
+html.present .legend,html.present .keys,html.present .more,html.present .hint{font-size:14px}
 html.present .sum-n{font-size:20px}
 html.present .tabulator{font-size:15px}
 html.present .tabulator .tabulator-header .tabulator-col .tabulator-col-title{font-size:14px}
@@ -286,6 +291,7 @@ html.present .cn{font-size:13.5px}
 <section id="snv">
   <div class="sec-head"><span class="sec-num">{{ ns.n }}</span><h2>Mutations</h2><span class="h2-sub">short variants: HaplotypeCaller joint call · SV: Manta + TIDDIT, merged with SVDB · CNV: CNVKit segments</span></div>
   <p class="lede" id="mut-lede"></p>
+  <details class="more" id="mut-caveat" hidden><summary>SV rows are an overview, not a final call set</summary><ul id="mut-caveat-list"></ul></details>
   <div class="toolbar">
     <div class="seg" style="align-items:center">
       {%- if snv_ann and not snv_single %}
@@ -310,26 +316,6 @@ html.present .cn{font-size:13.5px}
       <a href="#" id="snv-csv" title="The rows listed right now, after the buttons and any column filter, in the current sort. Every other file: Files and read-level views, below">↓ CSV of this table</a>
     </div>
   </div>
-  <div class="mut-status">
-    <span class="row-count" id="mut-count" title="Rows listed after the buttons and the filters under the column names"></span>
-    <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons, Strong copy-number changes only included, and empty every column filter; the sort stays">Clear filters</button>
-  </div>
-  <div id="snv-table"></div>
-  <p class="legend">
-    <span class="k"><span class="vaf vaf-high mono" style="min-width:0">100%</span>short variant, fixed</span>
-    <span class="k"><span class="vaf vaf-mid mono" style="min-width:0">45%</span>sub-population or noise</span>
-    <span class="k"><span class="mono g1">3×</span>depth below {{ qc_thresholds.min_dp }}× in that sample</span>
-    <span class="k"><span class="sv-call"><b>Manta + TIDDIT</b></span>SV, the caller(s) that found it in that sample</span>
-    <span class="k"><span class="cn-fc cn-gain">1.28</span><span class="cn-fc cn-fc-none">1.02</span>CNV, fold change over the region: coloured where that sample is called, grey where it is not</span>
-    <span class="k"><span class="mono">[ADH1]</span>SV starts or ends inside this gene (reported breakpoint)</span>
-    <span class="k"><span class="multi-mark">‡</span>multi-allelic site, one row per allele</span>
-    <span class="k"><span class="vaf-none">no reads</span>no informative reads there; neither carrier nor reference</span>
-    <span>Filter under a sample's name: <em>found</em>, <em>not found</em> or <em>no reads</em>; the filters of several samples combine.</span>
-    {%- if cn_reg_rows %}<span>The table opens on the strong copy-number changes: fold change ≤ {{ cn_strong.loss }} or ≥ {{ cn_strong.gain }} in a sample called on the row. Switch <em>Strong copy-number changes only</em> off for every changed region, or change the two values (a one-copy change is weaker the higher the ploidy, see Methods).</span>{% endif %}
-    <span>A CNV row needs a change of about {{ bp(3 * cn_bin) }} or more ({{ bp(cn_bin) }} bins); the mitochondrial contig is never a CNV row, see <em>Chromosome copy number</em>.</span>
-    <span>A row found in every sample is usually the strain background against the reference, not a mutation.</span>
-    <span>Hover a cell for detail; click a row for every sample. Up- and downstream: within 5 kb of a gene (SnpEff's window); intergenic: no gene that close</span>
-  </p>
   {%- if coverage %}
   <details class="cov" id="cov" open>
     <summary>Coverage along the genome<span class="h2-sub">CNVKit bins of {{ bp(cn_bin) }}, fold change against the sample's usual depth · the marks are the rows listed in the table</span></summary>
@@ -343,24 +329,71 @@ html.present .cn{font-size:13.5px}
     </div>
     <div class="cov-track"><div class="cov-name"></div><canvas id="cov-axis"></canvas></div>
     <div id="cov-tracks"></div>
-    <p class="legend">
-      <span class="k"><i class="cov-k" style="background:var(--gain-bg)"></i>CNV row, gain called in this sample</span>
-      <span class="k"><i class="cov-k" style="background:var(--loss-bg)"></i>CNV row, loss called in this sample</span>
-      <span class="k"><i class="cov-k" style="border:1px dashed var(--faint)"></i>CNV row with no sample called</span>
-      <span class="k"><i class="cov-k" style="background:#D55E00"></i>SV deletion</span>
-      <span class="k"><i class="cov-k" style="background:#0072B2"></i>SV duplication</span>
-      <span class="k"><i class="cov-k" style="background:#CC79A7"></i>SV inversion</span>
-      <span class="k"><i class="cov-k" style="background:#009E73"></i>SV breakend, joined to its other end</span>
-      <span class="k"><i class="cov-k" style="background:#E69F00;clip-path:polygon(50% 0,100% 100%,0 100%)"></i>SV insertion</span>
-      <span class="k"><i class="cov-k" style="background:var(--ink);width:2px"></i><i class="cov-k" style="background:var(--faint);width:2px"></i>short variant (dark: changes a protein); named with its gene and change once a contig is zoomed to 14 or fewer per sample</span>
-      <span class="k"><i class="cov-k" style="background:repeating-linear-gradient(45deg,#fff,#fff 2px,var(--rule) 2px,var(--rule) 4px)"></i>no bin (CNVKit leaves out bins outside 0.30 to 0.70 GC)</span>
-      <span>A dark mark above the top line: a value above the top of the scale.</span>
-      <span id="cov-note"></span>
-      <span>Click a contig to open it; inside a contig drag to zoom, double-click to zoom out, click a breakend for its other end. Every filter of the table applies to the marks.{% if coverage.skipped %} Not drawn: {{ coverage.skipped | join(', ') }} (CNVKit bins over less than half of it, see <em>Chromosome copy number</em>).{% endif %}</span>
-    </p>
+    <div class="keys">
+      <div><div class="kh">Copy number (CNV)</div>
+        <span class="k"><i class="cov-k" style="background:var(--gain-bg)"></i>gain called in this sample</span>
+        <span class="k"><i class="cov-k" style="background:var(--loss-bg)"></i>loss called in this sample</span>
+        <span class="k"><i class="cov-k" style="border:1px dashed var(--faint)"></i>changed region, not called in this sample</span>
+        <span class="k"><i class="cov-k" style="background:repeating-linear-gradient(45deg,#fff,#fff 2px,var(--rule) 2px,var(--rule) 4px)"></i>no depth value (no CNVKit bin)</span>
+      </div>
+      <div><div class="kh">Structural variants (SV)</div>
+        <span class="k"><i class="cov-k" style="background:#D55E00"></i>deletion</span>
+        <span class="k"><i class="cov-k" style="background:#0072B2"></i>duplication</span>
+        <span class="k"><i class="cov-k" style="background:#CC79A7"></i>inversion</span>
+        <span class="k"><i class="cov-k" style="background:#E69F00;clip-path:polygon(50% 0,100% 100%,0 100%)"></i>insertion</span>
+        <span class="k"><i class="cov-k" style="background:#009E73"></i>breakend, joined to its other end</span>
+      </div>
+      <div><div class="kh">Short variants (SNV / indel)</div>
+        <span class="k"><i class="cov-k" style="background:var(--ink);width:2px"></i>changes a protein</span>
+        <span class="k"><i class="cov-k" style="background:var(--faint);width:2px"></i>any other short variant</span>
+      </div>
+    </div>
+    <details class="more">
+      <summary>How to read and use the plot</summary>
+      <ul>
+        <li>Each track is one sample: the line is the read depth of every bin as a fold change against that sample's usual depth (1 = no change).</li>
+        <li><span id="cov-note"></span> A dark mark above the top line is a value above the top of the scale.</li>
+        <li>The marks are the rows the table lists, so every filter of the table applies to them. <em>List only the rows in view</em> does the reverse.</li>
+        <li>Click a contig to open it. Inside a contig: drag to zoom, double-click to zoom out, click a breakend to go to its other end.</li>
+        <li>Short variants are named with their gene and change once a contig is zoomed to 14 or fewer per sample.</li>
+        <li>No depth value: CNVKit leaves out bins with a GC content outside 0.30 to 0.70.{% if coverage.skipped %} Not drawn: {{ coverage.skipped | join(', ') }} (bins over less than half of it, see <em>Chromosome copy number</em>).{% endif %}</li>
+      </ul>
+    </details>
     <div id="cov-tip"></div>
   </details>
   {%- endif %}
+  <div class="mut-status">
+    <span class="row-count" id="mut-count" title="Rows listed after the buttons and the filters under the column names"></span>
+    <button class="btn btn-quiet" id="mut-clear" hidden title="Switch off the buttons, Strong copy-number changes only included, and empty every column filter; the sort stays">Clear filters</button>
+  </div>
+  <div id="snv-table"></div>
+  <div class="keys">
+    <div><div class="kh">Short variants (SNV / indel)</div>
+      <span class="k"><span class="vaf vaf-high mono" style="min-width:0">100%</span>fixed in that sample</span>
+      <span class="k"><span class="vaf vaf-mid mono" style="min-width:0">45%</span>sub-population or noise</span>
+      <span class="k"><span class="mono g1">3×</span>depth below {{ qc_thresholds.min_dp }}× in that sample</span>
+      <span class="k"><span class="vaf-none">no reads</span>neither carrier nor reference</span>
+      <span class="k"><span class="multi-mark">‡</span>multi-allelic site, one row per allele</span>
+    </div>
+    <div><div class="kh">Structural variants (SV)</div>
+      <span class="k"><span class="sv-call"><b>Manta + TIDDIT</b></span>the caller(s) that found it in that sample</span>
+      <span class="k"><span class="mono">[ADH1]</span>the SV starts or ends inside this gene</span>
+    </div>
+    <div><div class="kh">Copy number (CNV)</div>
+      <span class="k"><span class="cn-fc cn-gain">1.28</span>fold change, sample called on the region</span>
+      <span class="k"><span class="cn-fc cn-fc-none">1.02</span>fold change, sample not called</span>
+    </div>
+  </div>
+  <details class="more">
+    <summary>How to read and filter the table</summary>
+    <ul>
+        <li>Filter under a sample's name: <em>found</em>, <em>not found</em> or <em>no reads</em>; the filters of several samples combine.</li>
+        {%- if cn_reg_rows %}<li>The table opens on the strong copy-number changes: fold change ≤ {{ cn_strong.loss }} or ≥ {{ cn_strong.gain }} in a sample called on the row. Switch <em>Strong copy-number changes only</em> off for every changed region, or change the two values (a one-copy change is weaker the higher the ploidy, see Methods).</li>{% endif %}
+        <li>A CNV row needs a change of about {{ bp(3 * cn_bin) }} or more ({{ bp(cn_bin) }} bins); the mitochondrial contig is never a CNV row, see <em>Chromosome copy number</em>.</li>
+        <li>A row found in every sample is usually the strain background against the reference, not a mutation.</li>
+        <li>Hover a cell for detail; click a row for every sample. Up- and downstream: within 5 kb of a gene (SnpEff's window); intergenic: no gene that close</li>
+    </ul>
+  </details>
 </section>
 {%- endif %}
 
@@ -756,7 +789,7 @@ html.present .cn{font-size:13.5px}
         Chromosome copy number table to the samples it flags.</p>
       {%- if coverage %}
       <h4>Coverage along the genome</h4>
-      <p>The plot under the Mutations table draws every CNVKit bin of every sample ({{ bp(cn_bin) }}, the bins behind the
+      <p>The plot above the Mutations table draws every CNVKit bin of every sample ({{ bp(cn_bin) }}, the bins behind the
         CNV rows), as fold change against the sample's usual depth: 1 is unchanged. CNVKit has corrected the values for GC
         content, and leaves out bins outside 0.30 to 0.70 GC, which show as gaps. In the whole-genome view one pixel covers
         many bins, so it shows their lowest to highest value and their mean; inside a contig every bin is its own step. The
@@ -1029,9 +1062,10 @@ html.present .cn{font-size:13.5px}
     const isStrong = d => strongAt(cut(sLo, CN_STRONG.loss, 0, CN_FLOOR.loss), cut(sHi, CN_STRONG.gain, CN_FLOOR.gain, Infinity))(d);
     const nShort = SNV.filter(isShort).length, nSV = SNV.filter(isSV).length, nCNV = SNV.filter(isCNV).length;
     const nStrong = SNV.filter(d => isCNV(d) && strongAt(CN_STRONG.loss, CN_STRONG.gain)(d)).length;
-    $("#mut-lede").innerHTML = "<strong>" + fmt(nShort) + "</strong> short-variant PASS sites, <strong>" + fmt(nSV) + "</strong> PASS structural variants and " + (tb ? "<strong>" + fmt(nStrong) + "</strong> strong copy-number " + pl(nStrong, "change", "changes") + ", of " + fmt(nCNV) + " changed " + pl(nCNV, "region", "regions") : "<strong>" + fmt(nCNV) + "</strong> changed copy-number " + pl(nCNV, "region", "regions")) + "." + (SNV_META.hasAnn ? "" : " No SnpEff annotation in this run, so no gene columns.") +
-      " SV rows are an overview, not a final call set: verify loci against <code>vcf/manta/</code> and <code>vcf/tiddit/</code>." +
-      (SNV_META.single ? "" : " <em>Found in</em> is weaker for SV rows than for short variants: a sample missing from an SV row can have the event with a call that did not pass that sample's filter.");
+    $("#mut-lede").innerHTML = "<strong>" + fmt(nShort) + "</strong> short-variant PASS sites, <strong>" + fmt(nSV) + "</strong> PASS structural variants and " + (tb ? "<strong>" + fmt(nStrong) + "</strong> strong copy-number " + pl(nStrong, "change", "changes") + ", of " + fmt(nCNV) + " changed " + pl(nCNV, "region", "regions") : "<strong>" + fmt(nCNV) + "</strong> changed copy-number " + pl(nCNV, "region", "regions")) + "." + (SNV_META.hasAnn ? "" : " No SnpEff annotation in this run, so no gene columns.");
+    if (nSV) { $("#mut-caveat").hidden = false;
+      $("#mut-caveat-list").innerHTML = "<li>Check a locus against the callers' own files, <code>vcf/manta/</code> and <code>vcf/tiddit/</code>, before relying on it.</li>" +
+        (SNV_META.single ? "" : "<li><em>Found in</em> is weaker for SV rows than for short variants: a sample missing from an SV row can have the event with a call that did not pass that sample's filter.</li>"); }
     // Summary: a line's number is the number of rows its click lists in this table
     const toRows = "Opens the Mutations table on these rows (other filters of the table are cleared).";
     sumRow(fmt(nShort), pl(nShort, "Short variant", "Short variants"), "#snv",
