@@ -2195,6 +2195,14 @@ tw launch yAMP -w DTU-Biosustain/RECON-ALE -n yAMP-demo-coverage-20261203 \
 **What was checked, and what was not.** The outdir holds 1,261 blobs. `mutation_reports/index.html`
 is 1,631,897 bytes, names commit `52e4741` and the run id, and contains the coverage plot, the
 *Samples* list, the *Regions (BED)* box and the *Filters (JSON)* button (found by element id in the
-downloaded file). Not done: the page was not driven in a browser from this output, and no table or
-VCF was compared with the local pilot. A demo output, not a reference: the branch may still change
-before it is merged.
+downloaded file). Compared on 2026-12-07 with an index rendered from the local pilot outdir of 2026-11-26
+(`output_ottilie_pilot_2026-11-26_branch`, same recipe; *ad hoc*, the comparison script is not in the
+repository): the data the page carries is identical, value by value. That is the 524 rows of the
+Mutations table, the samples' QC values and thresholds, the chromosome and contig copy-number tables, the
+contig order, the IGV loci, and the whole coverage block (bins, gaps, contigs drawn and left out, every
+sample's series; same md5). The visible text differs only in the lines that name the run: title, run
+name, times, commit, Seqera run id, session id, outdir. The local index was rendered with the branch's
+renderer and template of that day (`873647e`, after the review fixes), not with `52e4741`; the fixes do
+not change the pilot's data. Not done: the page was not driven in a browser from this output, and no
+other file of the outdir (the VCFs, the CSVs, the per-sample pages) was compared with the local pilot. A
+demo output, not a reference: the branch may still change before it is merged.
