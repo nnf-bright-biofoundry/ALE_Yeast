@@ -2169,8 +2169,12 @@ Commit `52e4741` (the branch head, pull request 18, not merged at the time of th
 entry `yAMP` with `-p docker,ottilie_pilot_az`, compute environment `yAMP-ce-nofusion-256`, outdir
 `az://aletest/seqera-runs/yAMP-demo-coverage-20261203`. Submitted 13:16:32Z, RUNNING 13:25:36Z
 (9 min of cold start), SUCCEEDED 14:20:02Z; wall time 55.7 min, 0 failed, 0 cached, estimated cost
-$0.83. The run before it on this profile, `1DqSRNsEYo4VCD` of 2026-10-01, had 269 tasks; the 5 more
-were not broken down by process.
+$0.83. The run before it on this profile, `1DqSRNsEYo4VCD` of 2026-10-01, had 269 tasks. The 5 more
+(task lists of both runs read from Platform on 2026-12-07, every other process with the same count) are three
+processes added to `main` between the two runs, none of them by the branch: `LOW_ALT_SUPPORT_FILTER`, 1 task
+(the second soft filter on the joint VCF, `19d8dd1`, 2026-11-26), and `SNPEFF_SV_COHORT` and
+`BGZIPTABIX_SV_COHORT`, 2 tasks each, one per cohort SV VCF (`sv_cohort_union`, `sv_cohort_union_pass`;
+snpEff on the merged cohort SV VCFs, `1a6e275`, 2026-11-17). Processes with tasks: 64 then, 67 now.
 
 **How it was launched: a branch needs `tw launch` directly.** `15_launch_run.sh` has no revision
 option, so the box was generated from the pilot profile as on 2026-10-01 (nothing registered, file
