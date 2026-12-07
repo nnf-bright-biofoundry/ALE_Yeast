@@ -128,6 +128,13 @@ needs in-session are repeated here.
   the whole SV benchmark is untrimmed-read data because its CRAMs predate `948163c`, so *a default
   change is a provenance event for every number already published*.
   [`testing_best_practices.md` §13](docs/dev-practices/testing_best_practices.md#13-benchmark-claims--provenance-evidence-labels-script-before-numbers).
+- **A change to the report page's behaviour is checked in a browser set up like a user's**: scrollbars
+  shown (no `--hide-scrollbars`), once in a window shorter than the content, and a value out of range tried
+  through every way in, not one. Put a check in the function all callers share, call the existing helper
+  instead of writing a second copy, and after moving or renaming an element grep for the old wording. A
+  feature of several commits is read once by a fresh session before its pull request is called ready.
+  Learned 2026-12-07: a review of the coverage view found eight faults that seven browser scripts had passed.
+  [`testing_best_practices.md` §15](docs/dev-practices/testing_best_practices.md#15-the-report-page-in-a-browser-what-a-review-found-that-the-tests-could-not-2026-12-07).
 - **Shared repo state goes in `PLAN_next_checklist.md`, not session memory** — several sessions run in
   parallel and their memories cannot stay consistent about what is committed, pushed or running.
   [`testing_best_practices.md` §14](docs/dev-practices/testing_best_practices.md#14-cross-session-state-lives-in-one-file).

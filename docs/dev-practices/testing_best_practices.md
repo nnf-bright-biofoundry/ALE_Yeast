@@ -4,13 +4,13 @@
 
 This document outlines a testing strategy for the ALE_nextflow fork of nf-core/Sarek 3.5.1 before releasing.
 
-§1–§9 are that original plan, written before v1.0.0 and kept for the record. The rules in force are §10–§14 (what exists, the target coverage layers, what counts as validated, benchmark provenance, cross-session state). The entry point to the testing documents is [`testing_and_coverage_overview.md`](testing_and_coverage_overview.md) → *Documents*.
+§1–§9 are that original plan, written before v1.0.0 and kept for the record. The rules in force are §10–§15 (what exists, the target coverage layers, what counts as validated, benchmark provenance, cross-session state, the report page in a browser). The entry point to the testing documents is [`testing_and_coverage_overview.md`](testing_and_coverage_overview.md) → *Documents*.
 
 ---
 
 ## 1. Tiered Testing Strategy
 
-*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§14 and the overview.*
+*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§15 and the overview.*
 
 ### Unit Tests (per-module)
 - **nf-test**: The nf-core standard for module-level testing. Each module in `modules/nf-core/` can have a `tests/` directory with `main.nf.test` files.
@@ -29,7 +29,7 @@ This document outlines a testing strategy for the ALE_nextflow fork of nf-core/S
 
 ## 2. Test Data
 
-*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§14 and the overview.*
+*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§15 and the overview.*
 
 - **Minimal test profile**: Create a `test` profile in `nextflow.config` with:
   - Downsampled FASTQs (e.g., 10K–100K reads per sample)
@@ -42,7 +42,7 @@ This document outlines a testing strategy for the ALE_nextflow fork of nf-core/S
 
 ## 3. What to Validate
 
-*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§14 and the overview.*
+*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§15 and the overview.*
 
 | Layer | Check |
 |-------|-------|
@@ -59,7 +59,7 @@ This document outlines a testing strategy for the ALE_nextflow fork of nf-core/S
 
 ## 4. CI/CD Approach
 
-*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§14 and the overview.*
+*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§15 and the overview.*
 
 ```bash
 # Minimal CI test (GitHub Actions or Azure DevOps)
@@ -80,7 +80,7 @@ nextflow run main.nf \
 
 ## 5. nf-core Conventions to Follow
 
-*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§14 and the overview.*
+*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§15 and the overview.*
 
 - **`nf-test`** (replaces pytest-workflow): install via `nf-core tools`
 - **Linting**: `nf-core pipelines lint` — won't pass 100% on a fork but catches structural issues
@@ -97,7 +97,7 @@ nextflow run main.nf \
 
 ## 6. Regression/Truth Set Testing
 
-*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§14 and the overview.*
+*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§15 and the overview.*
 
 For ALE use case specifically:
 
@@ -113,7 +113,7 @@ For ALE use case specifically:
 
 ## 7. Pre-Release Checklist
 
-*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§14 and the overview.*
+*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§15 and the overview.*
 
 - [ ] All test profiles pass (`test`, `test_full` if available)
 - [ ] `nf-core pipelines lint` has no critical errors
@@ -128,7 +128,7 @@ For ALE use case specifically:
 
 ## 8. Quick Start: Setting Up nf-test
 
-*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§14 and the overview.*
+*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§15 and the overview.*
 
 ```bash
 # Install nf-test
@@ -150,7 +150,7 @@ nf-test test
 
 ## 9. Priority Items for This Fork
 
-*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§14 and the overview.*
+*Pre-1.0.0 plan, kept for the record; the rules in force are §10–§15 and the overview.*
 
 The highest-value testing items are:
 
@@ -840,6 +840,53 @@ session changes that state — not in per-session memory, which cannot be kept c
 memory keeps genuinely private context: reasoning, dead ends, user preferences. A session that
 discovers something affecting another's area (a shared-test regression, a changed error path) records
 it there with the commit id, so the next session reads it without having to be told.
+
+## 15. The report page in a browser: what a review found that the tests could not (2026-12-07)
+
+The index page of the mutation report has no automated test of its behaviour: the contract test pins its data,
+not what a click does. Each report commit of the coverage view was driven in headless Chromium by hand-written
+scripts, and a review of the pull request by a fresh reader still found eight faults, none of them false. Five
+were behaviour of the page (CHANGELOG, *Fixed*, entry of 2026-12-07). What each one says about how to test and
+write the page:
+
+**The test browser must look like a user's.** The scripts started Chromium with `--hide-scrollbars` and a
+window tall enough for all four tracks. With that, a scrollbar that narrows the tracks but not the axis above
+them cannot show. Drive the page with scrollbars visible, and at least once in a window shorter than the
+content, which also stands in for a cohort larger than the one at hand.
+
+**Try a value out of range through every way in, not through one.** The test for "past the end of a contig"
+used the *Go to* box, the one caller that had its own check. A BED region's name and *Show in coverage plot*
+reached the same function without it. List the callers of a function (`grep` its name) and try the bad value
+through each, or put the test on the function.
+
+**A check belongs in the function every caller shares.** The fix for the case above is one clamp in `go()`,
+not a check in each caller. A check written in a caller is a check the next caller will not have.
+
+**A pattern written twice drifts.** The JSON download was a second copy of the CSV download and left out the
+two steps that make it work in Safari and Firefox. The test "this sample has a call" was written correctly in
+two places and without its null guard in a third. Before writing such a line, look for the one that exists
+and call it; when a second copy is found in review, make it one helper.
+
+**A fallback must not compare a value with itself.** The rule "leave out a contig with bins over less than
+half of its length" took the end of the last bin as the length when no other was known, so on such a contig
+the rule could never fire. When a rule needs a value that may be unknown, name where it comes from on every
+route (here: both reference routes), and read the fallback as its own case: what does the rule decide with it.
+The true length was in a table the script already read.
+
+**A moved element leaves texts behind.** The plot went from under the table to above it on 2026-12-03, and a
+button's tooltip and two docs kept the old state. This is §13's rule that a corrected number has copies,
+applied to a layout: after a move or a rename, `grep` for the old wording (`below the table`, `not built`,
+`planned`) in templates and docs, in the same commit.
+
+**Code read only by its author is not reviewed.** The `commit-review` skill derives the docs a commit must
+move and runs the gates; it does not replace a reader who did not write the code. For a feature of several
+commits, have the whole diff read once by a fresh session (or a person) before the pull request is called
+ready, and say in the pull request whether that happened.
+
+**Say what a browser check rests on.** Such a check is evidence, not validation (§12): it has no snapshot. In
+the commit message and the CHANGELOG, name the browser (Chromium only is not Safari or Firefox), the data
+(the 4-sample pilot), and anything altered to produce the case, such as a row changed in the page because the
+data has no example of it.
 
 ## TODO
 
