@@ -414,6 +414,16 @@
   bar's height. Checked in headless Chromium on the 4-sample pilot page, old template against new (*ad hoc*; for
   (3) a window too short for the four tracks stands in for a large cohort, and for (4) a row altered in the page).
 
+- **Mutation report: the coverage plot took a contig's length from its own bins when it had no other source
+  (2026-12-07, review of the pull request).** The plot leaves out a contig with bins over less than half of its
+  length. With pre-built reference files (no contig manifest) and no changed region on the contig, the length
+  was the end of the last kept bin, so the bins were compared with themselves and the rule could not apply: an
+  80 kb low-GC contig of which CNVKit keeps three bins at 0 to 1,500 would have been drawn as a 1.5 kb contig.
+  The length now also comes from `cn_chr_summary_germline.csv`, which the report already reads and which lists
+  every contig of the `.fai` on both reference routes. No new file and no new process input. Checked on a
+  synthetic input with that contig (drawn before, left out after; *ad hoc*); on the pilot and the test set the
+  plot's data is identical, since every contig had a known length there.
+
 - **Mutations table: an SV row's breakpoint text described the wrong caller (2026-11-24).** A row found by Manta
   and TIDDIT carries Manta's position, but its breakpoint line (row detail, CSV column *SV breakpoint*) showed one
   caller's evidence only, whichever the record happened to carry: TIDDIT's read-pair window next to an exact Manta

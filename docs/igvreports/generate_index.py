@@ -508,6 +508,9 @@ def load_cn_chr(path: Path) -> dict | None:
         return None
     samples = _get_sample_columns(list(rows[0].keys()), "_log2")
     out = []
+    # every contig of the reference with its length (the table is written from the .fai), also one with no
+    # value in any sample: the coverage plot's only source of true contig lengths on the pre-built route
+    lengths = {r["chromosome"]: int(r["length"]) for r in rows if (r.get("length") or "0").isdigit() and int(r["length"]) > 0}
     for r in rows:
         entry = {"chromosome": r["chromosome"], "length": int(r.get("length", 0))}
         # Skip rows where all sample values are empty (e.g. Mito)
@@ -529,7 +532,7 @@ def load_cn_chr(path: Path) -> dict | None:
         if any(_has_cn_change(r.get(f"{s}_log2", 0) or 0) for s in samples)
     )
     return {"rows": out, "samples": samples, "row_count": len(out),
-            "change_count": change_count}
+            "change_count": change_count, "lengths": lengths}
 
 
 def load_contig_cn(path: Path) -> dict | None:
@@ -898,9 +901,11 @@ def load_coverage_bins(bins_csv: Path | None, samples: list[str], contig_order: 
     bin times 1,000 in the same layout (65535 = no value for that sample). A contig whose bins cover less than half
     of its length is left out and named in `skipped` (the mitochondrial contig, as in the changed regions). The
     contig length is the largest value known: the end of the contig's last bin, and in `known_len` the length in
-    the reference's contig manifest (--genbank route) and the one a changed region carries. The script is given no
-    .fai, so on the pre-built route a contig whose last bins CNVKit masked is drawn that short. None when a bin is
-    longer than 65,534 bp (not a size the plot is made for).
+    the chromosome summary table (written from the .fai, every contig, both reference routes), in the reference's
+    contig manifest (--genbank route) and the one a changed region carries. The last bin's end alone is not a
+    length (the bins would be compared with themselves, and a contig CNVKit masked all but the start of would be
+    drawn as that start): it is what is left only when the script is run by hand on a folder without the summary
+    table. None when a bin is longer than 65,534 bp (not a size the plot is made for).
     """
     if not bins_csv or not bins_csv.exists() or not bin_bp or not samples:
         return None
@@ -1487,6 +1492,7 @@ def template_context(ctx: dict, run: dict | None, outdir: str | None, report_dir
         "coverage": load_coverage_bins(
             ctx.get("cn_bins_csv"), samples, chromosomes, ctx.get("cn_bin_bp"),
             {**{r["chromosome"]: r["chr_length"] for r in (cn_reg or {}).get("rows", []) if r.get("chr_length")},
+             **(cn_chr or {}).get("lengths", {}),
              **{r["contig"]: int(r["length"]) for r in (manifest or []) if r.get("length")}}) if snv else None,
         "counts": {
             "snv_called": snv["total"] if snv else None, "snv_pass": snv["pass"] if snv else None,
