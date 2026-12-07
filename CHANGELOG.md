@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Repository
+
+- **Seqera Launchpad: the release `v1.3.0` is a version of the yAMP entry (2026-12-07).** `yAMP-v1.3.0` is
+  pinned to the tag and gets no later fixes; the default version still tracks `main`, and `yAMP-v1.2.0` stays
+  for the calls of before 2026-11-26. A complete Platform run of `main` just before the tag (`NuGtNQnJXQ5bt`)
+  is identical to the local contract test but for the version line (`RUNBOOK.md`, entry of that date).
+
 ## v1.3.0 (2026-12-07): one Mutations table with coverage along the genome, CNVKit at 500 bp, LowAltSupport
 
 Everything since `v1.2.0` (2026-11-16). **A run of this release does not give the calls of `v1.2.0`.** Two

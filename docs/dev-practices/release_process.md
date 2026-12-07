@@ -203,6 +203,23 @@ Again a release with no container change, so the v1.1.0 notes held without excep
   section had no heading of that name, and the next one down belonged to the old release). It was moved
   in the release commit. `grep -n '^## \|^### ' CHANGELOG.md` shows which release a heading belongs to.
 
+## Field notes from v1.3.0 (2026-12-07)
+
+A third release with no container change; the notes of v1.1.0 and v1.2.0 held.
+
+- **The pin stayed `ale-reports:1.0.0`**; the release commit (`aef46d7`) moved the pipeline line of
+  `versions.yml` (`v1.2.0` → `v1.3.0`), re-recorded in that commit (snapshot diff: that line plus the timestamp).
+- **The tag is one commit after the release commit.** A docs commit (`8268772`: the pilot launcher made
+  independent of the dev VM, the test-data pages) was added before the push, so `v1.3.0` is on `8268772`, and the
+  message of `aef46d7` ("to be tagged on this commit") is one off. Nothing a run reads differs between the two.
+- **A Platform run of `main` was compared before tagging** (`NuGtNQnJXQ5bt`, commit `068ac67`, identical to the
+  local contract test of the release commit but for the version line; `RUNBOOK.md` 2026-12-07). It is cheap
+  (26 min, $0.26) and worth repeating for a release that changes calls.
+- **The tag push fired CI despite the `paths:` filter, a fourth time** (run `47835689130`). It published `1.3.0`,
+  `sha-8268772` and `latest`, one digest (`sha256:5eafb63b4c74…`), an image nothing uses. **The pinned `1.0.0`
+  was not rewritten** (`sha256:0e52d5aec52f…`, pushed 2026-08-31, equal to the step 3 baseline), so step 6(d)
+  was not repeated.
+
 ## If something goes wrong
 
 - **CI didn't fire** → Actions → Run workflow → select the tag ref. No re-tagging needed.

@@ -2206,3 +2206,49 @@ renderer and template of that day (`873647e`, after the review fixes), not with 
 not change the pilot's data. Not done: the page was not driven in a browser from this output, and no
 other file of the outdir (the VCFs, the CSVs, the per-sample pages) was compared with the local pilot. A
 demo output, not a reference: the branch may still change before it is merged.
+
+### 2026-12-07: ✅ release `v1.3.0` tagged; Platform run `NuGtNQnJXQ5bt` of `main` identical to the local contract test; a Launchpad version pinned to the tag, `yAMP-v1.3.0`
+
+**The run before the tag.** `NuGtNQnJXQ5bt` (`mighty_kalman`), launched by the user from the entry's default
+version with `qc_only` cleared: a complete run of the test set (`ottilie/v2`, GenBank route), commit `068ac67`
+(`main` after the merge of pull request 18), profiles `docker,ottilie_test_az`. SUCCEEDED in 26.5 min, 162
+tasks over 69 processes, none failed, estimated cost $0.26. Outdir
+`az://aletest/seqera-runs/yAMP-out-test-DUMP-dec7-2026` (the entry's disposable default name with a date; it
+held this run's files only).
+
+Compared with the local contract-test output of the release commit `aef46d7` (same code as `068ac67` but for
+`manifest.version`), both sides 907 files, the outdir downloaded with `17_download_outdir.sh`:
+
+| Check | Result |
+|---|---|
+| `tests/qc_gate_compare.py` | PASS: 901 names in common, none on one side only; 159 snapshot files md5-identical; 44 VCFs record-identical |
+| The 17 tables under `mutation_reports/data/` (`mutations_all.csv` among them) | byte-identical |
+| `mutation_reports/index.html` | same data, the coverage block included (compared ad hoc, script not in the repository) |
+| Pipeline line of `versions.yml` | `v1.2.0-g068ac67` on Platform, `v1.3.0` locally: expected, the local run is on the release commit |
+
+Not compared: the reads of the CRAMs, and the bytes of the other files (renders, gzip framing), as for the
+reference of 2026-11-12. **This is the Platform reference for the code of `v1.3.0`** (it carries the version
+line of `main` before the tag). No run was started from the tag itself.
+
+**The release.** Release commit `aef46d7`, then `8268772` (docs and the pilot launcher only); `main`
+fast-forwarded `068ac67..8268772` and tag `v1.3.0` on `8268772`, both pushed at 13:54 UTC. Container CI run
+`47835689130` green; the pinned `ale-reports:1.0.0` unchanged (`docs/dev-practices/release_process.md` →
+*Field notes from v1.3.0*).
+
+**Versions of the entry `yAMP`** (id `166797736834160` unchanged), `18_add_tag_version.sh` with
+`TAG=v1.3.0 VERSION_NAME=yAMP-v1.3.0`, after a dry run:
+
+| Version | Revision | Box | Use |
+|---|---|---|---|
+| `yAMP-ottilie-test-az-6` (default, `3Pp27jaRh2mOrDiBSCkaPA`) | `main` | `genbank`, `ottilie/v2` | every launch; gets every later commit |
+| `yAMP-v1.3.0` (`5Suv6ymQg4XfdNNTiSPZZ7`) | tag `v1.3.0` | the box committed at the tag, equal to the default's today | the release, frozen; no later fixes |
+| `yAMP-v1.2.0` (`6mZv68xXewR1tDr7nccknJ`) | tag `v1.2.0` | the box committed at that tag | the calls of before 2026-11-26 (CNVKit at 5 kb, no `LowAltSupport`), frozen |
+| `yAMP-prebuilt-inputs-v1.1.0` (`2fBywo3HujA4ptAIxNP0Mw`) | tag `v1.1.0` | pre-built files, `ottilie/v1` | the pre-built route, frozen |
+
+Readback by the script, all OK: `yAMP-v1.3.0` is not the default, revision `v1.3.0`, box equal to the one at
+the tag (`genbank`, `qc_only: true`), engine 25.10.4; the default is `-6` again with its name, revision `main`.
+The default launched the tag for the seconds between the PUT and the restore (same code as `main` at that
+moment; no launch in that window). Entry description, set in the same PUT: "yAMP. Default: main, reference as one GenBank. Version yAMP-v1.3.0: tag v1.3.0, coverage view in the report, CNVKit at 500 bp, gets no later fixes. Version yAMP-v1.2.0: tag v1.2.0, gets no later fixes. Version yAMP-prebuilt-inputs-v1.1.0: tag v1.1.0, pre-built reference files, gets no later fixes."
+(`PIPELINE_DESCRIPTION` in `14_register_pipeline.sh` follows.) The ids of the two older versions are as recorded
+on 2026-11-16, not read again today. **Not launched:** no run was started from `yAMP-v1.3.0`; its form was not
+opened in the browser.
