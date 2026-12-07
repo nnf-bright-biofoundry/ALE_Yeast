@@ -1187,7 +1187,7 @@
                 "multiqc_fastqc_fastqc_raw.txt:md5,59c7cc4ba966cd3cabd2c8be3aae1193",
                 "multiqc_fastqc_fastqc_trimmed.txt:md5,7d1d1f2c73e7ac86a6f42ebcda14c89d",
                 "multiqc_samtools_stats.txt:md5,e99e0674e2300153a48fb9d694ebf7ed",
-                "multiqc_yamp_input_checks_table.txt:md5,a6da934327de24e493b7e374e354cc4d",
+                "multiqc_yamp_input_checks_table.txt:md5,8f867e7866c26d661a0c7ef203f3f8ef",
                 "picard_MarkIlluminaAdapters_histogram.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "picard_MeanQualityByCycle_histogram.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
                 "picard_MeanQualityByCycle_histogram_1.txt:md5,d41d8cd98f00b204e9800998ecf8427e",
@@ -1241,7 +1241,7 @@
                 "NODRUG-GM2.md.mosdepth.summary.txt:md5,0531272774fd3f67db2c235ed5fa848b",
                 "preflight_genbank_mqc.tsv:md5,5f63a42b58b11328ed152fa7da802bcf",
                 "preflight_reference_mqc.tsv:md5,1bd005739e52a5182e1be45a160b0cb4",
-                "preflight_samplesheet_params_mqc.tsv:md5,615c0f7c8e42c62be90cbb30baac9e5f",
+                "preflight_samplesheet_params_mqc.tsv:md5,811f6d4ff91097b40715621bcd871453",
                 "snpeff_build_mqc.tsv:md5,f498bdbfd1c87714c74408452926c75e",
                 "CBR110-15-R3a.cnvcall_snpEff.genes.txt:md5,6041624d236dd6a9abc972b46836f323",
                 "NODRUG-GM2.cnvcall_snpEff.genes.txt:md5,637958950dc1efaa24f83e9ab1aea2e9",
@@ -1401,12 +1401,29 @@
                     "gain XV:1083793-1084792 | 1.0 kb | YOR394C-A | 2 bins \u00b7 0 % of XV | n/a | 1/2 | CBR110-15-R3a 2.28 gain, NODRUG-GM2 1.08 none | plot bins 10+2+10",
                     "gain XV:1084793-1091291 | 6.5 kb | YRF1-8 | 13 bins \u00b7 1 % of XV \u00b7 contig end | n/a | 2/2 | CBR110-15-R3a 2.06 gain, NODRUG-GM2 1.76 gain | plot bins 10+13+0"
                 ]
+            ],
+            [
+                500,
+                [
+                    "I 230218 445 bins from 0, 14 gaps",
+                    "IV 1531933 3030 bins from 0, 33 gaps",
+                    "VII 1090940 2150 bins from 0, 31 gaps",
+                    "XV 1091291 2144 bins from 0, 38 gaps"
+                ],
+                [
+                    "Mito"
+                ],
+                15538,
+                [
+                    15538,
+                    15538
+                ]
             ]
         ],
         "meta": {
             "nf-test": "0.9.3",
             "nextflow": "25.10.4"
         },
-        "timestamp": "2026-11-26T13:54:44.152793251"
+        "timestamp": "2026-12-02T15:28:51.411948263"
     }
 }

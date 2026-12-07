@@ -2162,3 +2162,47 @@ predates the release.
 What each release changes: the private record named in the first entry of 2026-11-30.
 
 
+
+### 2026-12-03: ✅ one-off demo of the report's coverage view: 4-sample pilot from the branch `report-coverage-view`, run `5mVbITEVp4KfdS`, 274/274 tasks, 56 min; first cloud pilot at 500 bp bins
+
+Commit `52e4741` (the branch head, pull request 18, not merged at the time of the run), Launchpad
+entry `yAMP` with `-p docker,ottilie_pilot_az`, compute environment `yAMP-ce-nofusion-256`, outdir
+`az://aletest/seqera-runs/yAMP-demo-coverage-20261203`. Submitted 13:16:32Z, RUNNING 13:25:36Z
+(9 min of cold start), SUCCEEDED 14:20:02Z; wall time 55.7 min, 0 failed, 0 cached, estimated cost
+$0.83. The run before it on this profile, `1DqSRNsEYo4VCD` of 2026-10-01, had 269 tasks. The 5 more
+(task lists of both runs read from Platform on 2026-12-07, every other process with the same count) are three
+processes added to `main` between the two runs, none of them by the branch: `LOW_ALT_SUPPORT_FILTER`, 1 task
+(the second soft filter on the joint VCF, `19d8dd1`, 2026-11-26), and `SNPEFF_SV_COHORT` and
+`BGZIPTABIX_SV_COHORT`, 2 tasks each, one per cohort SV VCF (`sv_cohort_union`, `sv_cohort_union_pass`;
+snpEff on the merged cohort SV VCFs, `1a6e275`, 2026-11-17). Processes with tasks: 64 then, 67 now.
+
+**How it was launched: a branch needs `tw launch` directly.** `15_launch_run.sh` has no revision
+option, so the box was generated from the pilot profile as on 2026-10-01 (nothing registered, file
+not committed) and sent with the revision named:
+
+```bash
+SEQERA_PROFILES=docker,ottilie_pilot_az PARAMS_FILE=/tmp/pilot_box.yml ./14_register_pipeline.sh --generate
+# in a copy of the box: qc_only false, outdir az://aletest/seqera-runs/yAMP-demo-coverage-20261203 (15 keys)
+tw launch yAMP -w DTU-Biosustain/RECON-ALE -n yAMP-demo-coverage-20261203 \
+    -p docker,ottilie_pilot_az -r report-coverage-view --params-file /tmp/pilot_params.yml
+```
+
+**The revision is readable before the run starts, the commit is not.** While the run was
+`SUBMITTED`, `tw runs view` showed no revision; the API's `/workflow/<id>/launch` already returned
+`revision: report-coverage-view` with the two profiles. The commit id appeared once the run was
+`RUNNING`.
+
+**What was checked, and what was not.** The outdir holds 1,261 blobs. `mutation_reports/index.html`
+is 1,631,897 bytes, names commit `52e4741` and the run id, and contains the coverage plot, the
+*Samples* list, the *Regions (BED)* box and the *Filters (JSON)* button (found by element id in the
+downloaded file). Compared on 2026-12-07 with an index rendered from the local pilot outdir of 2026-11-26
+(`output_ottilie_pilot_2026-11-26_branch`, same recipe; *ad hoc*, the comparison script is not in the
+repository): the data the page carries is identical, value by value. That is the 524 rows of the
+Mutations table, the samples' QC values and thresholds, the chromosome and contig copy-number tables, the
+contig order, the IGV loci, and the whole coverage block (bins, gaps, contigs drawn and left out, every
+sample's series; same md5). The visible text differs only in the lines that name the run: title, run
+name, times, commit, Seqera run id, session id, outdir. The local index was rendered with the branch's
+renderer and template of that day (`873647e`, after the review fixes), not with `52e4741`; the fixes do
+not change the pilot's data. Not done: the page was not driven in a browser from this output, and no
+other file of the outdir (the VCFs, the CSVs, the per-sample pages) was compared with the local pilot. A
+demo output, not a reference: the branch may still change before it is merged.

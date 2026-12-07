@@ -1,0 +1,70 @@
+## robust spread of the windows (1.4826 x MAD, nuclear contigs), per sample
+source	window	CBR110-15-R3a	Carmaphycin-R9-2	Doxorubicin16-R2b	NODRUG-GM2
+mosdepth	500	0.368	0.212	0.367	0.095
+mosdepth	1000	0.301	0.176	0.288	0.075
+mosdepth	2000	0.249	0.142	0.226	0.057
+mosdepth	5000	0.185	0.096	0.161	0.040
+cnvkit	500	0.248	0.175	0.221	0.093
+cnvkit	1000	0.206	0.147	0.176	0.073
+cnvkit	2000	0.164	0.114	0.135	0.056
+cnvkit	5000	0.117	0.079	0.091	0.038
+
+## windows without a value at 500 bp
+mosdepth	nuclear 0 of 24150 (0.0 %)	Mito with value 172 of 172
+cnvkit	nuclear 350 of 24150 (1.4 %)	Mito with value 3 of 172
+
+## Mito, median of the windows with a value
+mosdepth	CBR110-15-R3a=1.2	Carmaphycin-R9-2=2.5	Doxorubicin16-R2b=0.4	NODRUG-GM2=9.8
+cnvkit	CBR110-15-R3a=16.1	Carmaphycin-R9-2=13.1	Doxorubicin16-R2b=7.8	NODRUG-GM2=13.9
+
+## PASS SV deletions: lowest overlapping 500 bp window, carriers vs non-carriers
+pos	size	carriers	cnvkit_carrier	cnvkit_other	mosdepth_carrier	mosdepth_other
+Mito:80953	75	1/4	-	-	6.80	0.74
+Mito:66436	84	1/4	-	-	7.27	1.31
+Mito:54309	101	1/4	-	-	8.48	0.58
+Mito:77103	111	1/4	-	-	8.41	1.17
+Mito:11952	119	1/4	-	-	5.09	0.58
+Mito:55879	119	1/4	-	-	6.01	0.59
+Mito:5765	131	1/4	-	-	4.96	0.27
+Mito:67717	154	1/4	-	-	8.62	0.79
+Mito:13119	165	1/4	-	-	2.82	0.57
+Mito:26814	170	1/4	-	-	8.28	1.69
+Mito:63187	176	1/4	-	-	4.39	0.44
+Mito:47193	184	1/4	-	-	6.63	0.66
+Mito:68772	186	1/4	-	-	8.68	0.86
+Mito:82126	189	1/4	-	-	8.11	0.77
+XV:722249	190	4/4	0.76	-	0.90	-
+Mito:35725	199	1/4	-	-	8.47	0.60
+Mito:51900	202	1/4	-	-	2.90	0.35
+Mito:32794	218	1/4	-	-	6.60	0.36
+Mito:49274	222	1/4	-	-	4.24	0.55
+Mito:69550	231	1/4	-	-	8.57	0.85
+Mito:30442	236	1/4	-	-	8.35	0.63
+Mito:8339	240	1/4	-	-	8.32	0.52
+Mito:78715	252	1/4	-	-	7.00	1.19
+Mito:83943	272	1/4	-	-	1.67	3.49
+Mito:72211	282	1/4	-	-	3.08	0.33
+Mito:48665	309	1/4	-	-	4.68	0.44
+Mito:64894	530	1/4	-	-	8.03	0.64
+Mito:9600	993	1/4	-	-	6.45	0.43
+I:25519	1573	1/4	0.77	0.86	0.93	1.19
+XII:732282	2403	4/4	0.00	-	0.00	-
+III:84801	7679	4/4	0.00	-	0.00	-
+XV:159660	33385	1/4	0.00	0.00	0.00	0.00
+
+## deletions whose lowest window in carriers is below 0.5, by size
+0-250 bp	n=22	cnvkit 0	mosdepth 0	cnvkit no value 21
+250-500 bp	n=4	cnvkit 0	mosdepth 0	cnvkit no value 4
+500-1000 bp	n=2	cnvkit 0	mosdepth 0	cnvkit no value 2
+1000-2000 bp	n=1	cnvkit 0	mosdepth 0	cnvkit no value 0
+2000- bp	n=3	cnvkit 3	mosdepth 3	cnvkit no value 0
+
+## nuclear windows below 0.25 (would look deleted), per sample; and how many of those lie outside every changed region and SV deletion
+mosdepth	500	below 0.25: [209, 152, 233, 146]	outside any call: [63, 10, 63, 6]
+mosdepth	1000	below 0.25: [73, 68, 84, 66]	outside any call: [5, 1, 5, 1]
+mosdepth	2000	below 0.25: [34, 31, 38, 30]	outside any call: [1, 1, 1, 1]
+mosdepth	5000	below 0.25: [8, 7, 10, 6]	outside any call: [0, 0, 0, 0]
+cnvkit	500	below 0.25: [151, 150, 174, 145]	outside any call: [8, 8, 13, 6]
+cnvkit	1000	below 0.25: [68, 68, 78, 67]	outside any call: [1, 1, 2, 1]
+cnvkit	2000	below 0.25: [31, 31, 36, 31]	outside any call: [1, 1, 1, 1]
+cnvkit	5000	below 0.25: [7, 7, 9, 6]	outside any call: [0, 0, 0, 0]

@@ -28,6 +28,8 @@ Usage (from Nextflow GENERATE_INDEX process):
 """
 
 import argparse
+import base64
+import struct
 import csv
 import gzip
 import json
@@ -506,6 +508,9 @@ def load_cn_chr(path: Path) -> dict | None:
         return None
     samples = _get_sample_columns(list(rows[0].keys()), "_log2")
     out = []
+    # every contig of the reference with its length (the table is written from the .fai), also one with no
+    # value in any sample: the coverage plot's only source of true contig lengths on the pre-built route
+    lengths = {r["chromosome"]: int(r["length"]) for r in rows if (r.get("length") or "0").isdigit() and int(r["length"]) > 0}
     for r in rows:
         entry = {"chromosome": r["chromosome"], "length": int(r.get("length", 0))}
         # Skip rows where all sample values are empty (e.g. Mito)
@@ -527,7 +532,7 @@ def load_cn_chr(path: Path) -> dict | None:
         if any(_has_cn_change(r.get(f"{s}_log2", 0) or 0) for s in samples)
     )
     return {"rows": out, "samples": samples, "row_count": len(out),
-            "change_count": change_count}
+            "change_count": change_count, "lengths": lengths}
 
 
 def load_contig_cn(path: Path) -> dict | None:
@@ -883,6 +888,54 @@ def cn_bin_size(bins_csv: Path) -> int | None:
     m = sizes[len(sizes) // 2]
     unit = 10 ** max(len(str(m)) - 2, 0)
     return round(m / unit) * unit
+
+
+def load_coverage_bins(bins_csv: Path | None, samples: list[str], contig_order: list[str] | None,
+                       bin_bp: int | None, known_len: dict[str, int] | None = None) -> dict | None:
+    """Every CNVKit bin of every sample for the coverage plot of the Mutations section, from cn_cohort_full.csv.
+
+    The bins keep their own coordinates: CNVKit's bins are not on a regular grid (it evens them out along a contig,
+    so a bin starts up to half a bin away from a multiple of the bin size), and a bin its GC mask left out is a gap.
+    Per contig: the start of the first bin and the gaps as [bin index, bp before that bin]; `widths` holds every
+    bin's length (unsigned 16-bit, base64, all contigs in a row). Per sample, in `series`: the fold change of every
+    bin times 1,000 in the same layout (65535 = no value for that sample). A contig whose bins cover less than half
+    of its length is left out and named in `skipped` (the mitochondrial contig, as in the changed regions). The
+    contig length is the largest value known: the end of the contig's last bin, and in `known_len` the length in
+    the chromosome summary table (written from the .fai, every contig, both reference routes), in the reference's
+    contig manifest (--genbank route) and the one a changed region carries. The last bin's end alone is not a
+    length (the bins would be compared with themselves, and a contig CNVKit masked all but the start of would be
+    drawn as that start): it is what is left only when the script is run by hand on a folder without the summary
+    table. None when a bin is longer than 65,534 bp (not a size the plot is made for).
+    """
+    if not bins_csv or not bins_csv.exists() or not bin_bp or not samples:
+        return None
+    per: dict[str, list[tuple[int, int, dict]]] = {}
+    with open(bins_csv) as f:
+        for r in csv.DictReader(f):
+            per.setdefault(r["chromosome"], []).append((int(r["start"]), int(r["end"]), r))
+    if not per or any(f"{s}_fold_change" not in next(iter(per.values()))[0][2] for s in samples):
+        return None
+    order = [c for c in (contig_order or []) if c in per] + [c for c in per if c not in (contig_order or [])]
+    contigs, skipped, widths, values = [], [], [], {s: [] for s in samples}
+    for c in order:
+        bins = sorted(per[c], key=lambda b: b[0])
+        length = max(bins[-1][1], (known_len or {}).get(c) or 0)
+        if sum(e - s for s, e, _ in bins) < 0.5 * length:
+            skipped.append(c)
+            continue
+        contigs.append({"name": c, "len": length, "n": len(bins), "first": bins[0][0],
+                        "gaps": [[i, bins[i][0] - bins[i - 1][1]] for i in range(1, len(bins))
+                                 if bins[i][0] != bins[i - 1][1]]})
+        for start, end, r in bins:
+            widths.append(end - start)
+            for s in samples:
+                v = r[f"{s}_fold_change"]
+                values[s].append(65535 if v in ("", "NA", "nan") else min(65534, int(round(float(v) * 1000))))
+    if not contigs or max(widths) > 65534 or min(widths) < 0:
+        return None
+    pack = lambda a: base64.b64encode(struct.pack(f"<{len(a)}H", *a)).decode()  # noqa: E731
+    return {"bin": bin_bp, "contigs": contigs, "skipped": skipped, "widths": pack(widths),
+            "series": [pack(values[s]) for s in samples]}
 
 
 def load_cn_region_events(cn_reg: dict | None, bins_csv: Path, genes: dict) -> list[dict]:
@@ -1279,6 +1332,7 @@ def build_context(
         "cn_reg": cnv_sv.get("cn_reg"),
         "contig_cn": cnv_sv.get("contig_cn"),
         "cn_bin_bp": cn_bin_bp,
+        "cn_bins_csv": (cnv_sv_data_dir / "cn_cohort_full.csv") if cnv_sv_data_dir else None,
         "sv_pass": cnv_sv.get("sv_pass"),
         "sv_all": cnv_sv.get("sv_all"),
         "sv_downloads": cnv_sv.get("sv_downloads", {}),
@@ -1435,6 +1489,11 @@ def template_context(ctx: dict, run: dict | None, outdir: str | None, report_dir
         "cn_thresholds": CN_THRESHOLDS,
         "cn_strong": CN_STRONG,
         "cn_bin_bp": ctx.get("cn_bin_bp"),
+        "coverage": load_coverage_bins(
+            ctx.get("cn_bins_csv"), samples, chromosomes, ctx.get("cn_bin_bp"),
+            {**{r["chromosome"]: r["chr_length"] for r in (cn_reg or {}).get("rows", []) if r.get("chr_length")},
+             **(cn_chr or {}).get("lengths", {}),
+             **{r["contig"]: int(r["length"]) for r in (manifest or []) if r.get("length")}}) if snv else None,
         "counts": {
             "snv_called": snv["total"] if snv else None, "snv_pass": snv["pass"] if snv else None,
             "snv_listed": snv["listed"] if snv else None, "snv_coding": snv["candidate"] if snv else None,

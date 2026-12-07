@@ -916,7 +916,9 @@ run (a region in which a sample has no bin left printed an empty fold change).
 
 Reviewed with the user on the pilot rendered at 500 and at 100 bp. Decided:
 
-1. **One bin size for every experiment: 500 bp** (`cnvkit_bin_size`, hidden; no size picked from depth). 100 bp was
+1. **One bin size for every experiment: 500 bp** (`cnvkit_bin_size`, hidden; no size picked from depth). Since
+   2026-12-02 the coverage plot of the report, built that day, is one more dependant of this value
+   ([`coverage_view_design.md` §6](coverage_view_design.md)). 100 bp was
    the alternative asked about (ALEdb's view): it finds the same 16 deletions and nothing known beyond them, and
    gives 774 regions, the chr I gain in 20 pieces, 147 Mito bins through the GC mask, and a page of 4.5 MB for
    1.6 MB (§5.11; page sizes from the two preview renders, *ad hoc*).

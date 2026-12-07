@@ -373,6 +373,9 @@ def validateAleRecipe() {
         clip_r2                        : 0,
         three_prime_clip_r1            : 0,
         three_prime_clip_r2            : 0,
+        // copy number (nextflow.config default): the changed regions, the report's strong filter and its
+        // coverage plot were measured at this bin size (docs/dev-practices/coverage_view_design.md)
+        cnvkit_bin_size                : 500,
     ]
     def drift = []
     recipe.each { key, expected ->
@@ -396,7 +399,7 @@ def validateAleRecipe() {
         'Parameters: Tier-1 recipe',
         drift ? 'WARN' : 'OK',
         drift ? "${drift.size()} deviation(s): ${drift.join('; ')} — outputs not covered by the ottilie contract test or the Azure baseline"
-              : "all ${recipe.size()} recipe settings match (callers, joint calling, read preprocessing)",
+              : "all ${recipe.size()} recipe settings match (callers, joint calling, read preprocessing, CNVKit bin size)",
     ]]
 }
 

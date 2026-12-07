@@ -669,6 +669,14 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
 
 ### igvreports dashboard follow-ups (migrated from the igvreports reporting plan, 2026-07)
 
+- **[med] Try the index's coverage plot on a large cohort (opened 2026-12-02, user).** The plot above the
+  Mutations table was built and checked on 4 samples only. ESTIMATED, not rendered: 86 samples at 500 bp bins are
+  about 5.6 MB of bins in a page that has to stay below 10 MB, and 86 stacked tracks are redrawn on every change.
+  To do on a large cohort (Tier 2's 86 samples are archived, with 5 kb bins; nothing larger is staged): measure the
+  page size and the redraw time; then decide on drawing only the tracks on screen, joined bins above a size budget
+  (the page saying so), and a choice of which samples to draw. A bin size below 500 bp multiplies the size (100 bp:
+  about 325 KB per sample), which is why `cnvkit_bin_size` away from 500 is a start-up warning. Design and
+  measurements: [`coverage_view_design.md`](coverage_view_design.md) §5.
 - **[review] Drop the multi-copy special case from the *Whole chromosomes* table altogether?** (user 2026-11-09,
   with O.4). Today a contig the reference's contig manifest types as an organelle or a plasmid is graded against the
   cohort median of its fold change (`generate_index.py`, `multi_copy_contigs`); on the pre-built route there is no
