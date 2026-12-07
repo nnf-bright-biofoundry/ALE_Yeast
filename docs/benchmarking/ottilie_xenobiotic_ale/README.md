@@ -13,11 +13,15 @@ For formal deliverables and acceptance criteria, see [statement_of_work.md](docs
 | **2 — CRISPR + CNV** | 85 clones + parent | High-confidence SNV + CNV benchmark | ~40 GB | Deferred — may be retired. CRAMs archived 2026-09-09 (`az://aledata/Yeast/archive-projects/ottilie_tier2/`), results kept in `04_validate/tier2_results/` |
 | **3 — Full cohort** | 355 clones + parents | Comprehensive benchmark | ~170 GB | Future |
 
-**Current focus (2026-08):** day-to-day development and release validation run on the **2-sample
+**In use (2026-12):** day-to-day development and release validation run on the **2-sample
 test set** (five contigs, a read subsample) cut from two of the pilot's libraries (`01_data_retrieval/release/`, the `ottilie_test`
-profile); the **4-sample full-depth pilot** is staged on Azure (`az://aletest/ottilie/v2/`) and is
-the near-term target for cloud-scale runs. Tier 2 is pushed out accordingly and may be retired —
-its retrieval/selection scripts below remain functional but are not on the active path.
+profile); callers, filters and the mutation report are judged on the **4-sample full-depth pilot**. Tier 2 is
+deferred and may be retired: its retrieval and selection scripts below still work but are not on the active path.
+
+**Both sets can be had without Azure access.** The test set is one public download (no login). The pilot's reads
+are not re-hosted: a script pulls the four runs from SRA, and the full reference they need comes in the test-set
+download. Steps: [Quick Start](#quick-start). The copy of the pilot on Azure (`az://aletest/ottilie/v2/`) is
+private and serves the project's own cloud runs only.
 
 ### Which dataset for which question
 
@@ -43,18 +47,28 @@ Where the files of the two sets live and how to tell them apart: [`blob_layout.m
 
 ## Quick Start
 
+Paths are relative to this folder. Nothing here needs an Azure login.
+
 ```bash
 # Prerequisites: conda activate nf-env, Docker running
 
-# 1. Download truth set (supplementary xlsx files)
-bash 01_data_retrieval/truth_set/download_truth_set.sh
+# --- The 2-sample test set (325 MB download) ---
+# Reads, both references (test subset and full genome, each with its snpEff cache), the pilot's truth set
+# (pilot_truth_set.csv) and a samplesheet, into <repo>/data/ottilie/. Needs curl and tar.
+bash 01_data_retrieval/release/download_test_data.sh
+# then run it as in the repository README's Quick start (profile ottilie_test)
 
-# 2. Prepare S288C reference genome + SnpEff cache
-bash 02_reference_prep/prepare_s288c_reference.sh
+# --- Tier 1: Pilot (4 samples, full depth; about 4 GB of FASTQ from SRA) ---
+# Needs the download above for the full reference, and sra-tools 3.2.1 (see the script's header).
+bash 01_data_retrieval/fastq/download_pilot_fastq.sh       # reads + data/ottilie/samplesheet_pilot.csv
+# conf/mymachine.config is a template: copy it and set your machine's CPUs and memory first.
+PROFILE=docker EXTRA_CONFIG=../../../conf/mymachine.config bash 03_pipeline/run_ottilie_pilot.sh
+# (on the project's dev VM: bash 03_pipeline/run_ottilie_pilot.sh, which uses the azureD4as profile)
+# Report: <repo>/output_ottilie_pilot_<date>/mutation_reports/index.html
 
-# --- Tier 1: Pilot (4 samples) ---
-bash 01_data_retrieval/fastq/download_pilot_fastq.sh
-bash 03_pipeline/run_ottilie_pilot.sh
+# --- From scratch instead of the download (how the bundle's truth set and full reference were made) ---
+bash 01_data_retrieval/truth_set/download_truth_set.sh     # supplementary xlsx files
+bash 02_reference_prep/prepare_s288c_reference.sh          # S288C reference + snpEff cache
 
 # --- Tier 2: CRISPR-validated (85 samples) ---
 python 01_data_retrieval/truth_set/select_tier2_crispr_validated.py  # generates clone list

@@ -9,9 +9,10 @@ and building/publishing the derived test and pilot datasets. Scripts run in the 
 
 Subdirectories follow workflow order: `truth_set/` → `fastq/` → `release/`.
 
-> **Status (2026-08):** the working dataset is the **2-sample chr-subset test set** built and
-> published by `release/`; the **4-sample full-depth pilot** (staged by
-> `release/upload_pilot_data.sh`) is the near-term target. **Tier 2 is deferred and may be
+> **Status (2026-12):** the working dataset is the **2-sample test set** (five contigs, a read subsample) built and
+> published by `release/` (public, `release/download_test_data.sh`); the **4-sample full-depth pilot** is where
+> callers, filters and the report are judged (reads from SRA with `fastq/download_pilot_fastq.sh`, no Azure access
+> needed; `release/upload_pilot_data.sh` stages the project's private copy for cloud runs). **Tier 2 is deferred and may be
 > retired** — the Tier 2 scripts in `truth_set/` and `fastq/` are kept functional but are not on
 > the active path. See [`../README.md`](../README.md) for the tier table.
 

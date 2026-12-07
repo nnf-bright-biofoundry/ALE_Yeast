@@ -19,6 +19,13 @@ snapshot). The report container stays `ale-reports:1.0.0`: its Dockerfile has no
 
 ### Repository
 
+- **The 4-sample pilot runs on any machine, and both test sets are documented as reachable without Azure access
+  (2026-12-07).** `run_ottilie_pilot.sh` named the dev VM's paths, conda environment and resource profile. It now
+  finds the checkout it sits in and takes `DATA`, `OUT_BASE`, `PROFILE` and `EXTRA_CONFIG`; with none set, the
+  command on the dev VM is the one it was. It checks its input files before the launch and passes further
+  arguments to Nextflow. `README.md` names the pilot and the benchmarking README's Quick Start gives the steps:
+  the public test-data download, then the four SRA runs. The docs index said the merged Mutations table was not
+  built.
 - **Seqera Launchpad: the release `v1.2.0` is a version of the yAMP entry (2026-11-16).** `yAMP-v1.2.0` is
   pinned to the tag and gets no later fixes; the default version still tracks `main`.
   `deploy/azure/seqera-sp/18_add_tag_version.sh` now looks the tag up over HTTPS and its readback accepts a

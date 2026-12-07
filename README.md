@@ -91,6 +91,13 @@ described in
 The profile is `conf/test/ottilie_test.config`, and the same run is the pipeline's automated contract
 test (`tests/ottilie_e2e.nf.test`).
 
+**A bigger set, for a look at the mutation report on real data:** the 4-sample full-depth pilot (the parent and
+three evolved clones, all chromosomes, 43 published mutations). Its reads are public on SRA and are not re-hosted:
+`download_pilot_fastq.sh` pulls the four runs (about 4 GB) and writes the samplesheet, and the full reference it
+needs is already in the test-data download above. No Azure access is needed for either set. Steps and the launcher:
+[`docs/benchmarking/ottilie_xenobiotic_ale/README.md` → Quick Start](docs/benchmarking/ottilie_xenobiotic_ale/README.md#quick-start).
+The test set says whether the pipeline runs; the pilot is where a caller, a filter or the report is judged.
+
 ## Running your own data
 
 ### Where to put it: run from your own directory, not the repo
