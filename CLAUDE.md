@@ -66,6 +66,11 @@ clean move is to **rename the repo**, keeping the two in sync, rather than to di
 > runs of `main` between the two tags (the 2026-11-12 Platform reference below) read `v1.1.0-g<commit>`.
 > The container pin stays `ale-reports:1.0.0`.
 >
+> **`manifest.version` moved `1.2.0` → `1.3.0` on 2026-12-07** (tag `v1.3.0`: one Mutations table with the
+> coverage view, CNVKit at 500 bp bins, `LowAltSupport`). The line reads `nnf-bright-biofoundry/ALE_Yeast: v1.3.0`
+> from then on; the runs of `main` between the two tags read `v1.2.0-g<commit>`, with the calls of `v1.3.0` from
+> 2026-11-26 on. The container pin stays `ale-reports:1.0.0`.
+>
 > ⚠️ The **verified Azure Batch baseline** at `az://aletest/ottilie-azurebatch-out/` was produced under
 > `Aletechdev/AMP`, so any future comparison against it shows that `versions.yml` line as a known,
 > expected difference. Note also that runs launched from a Git clone append the short commit

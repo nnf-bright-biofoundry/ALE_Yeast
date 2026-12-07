@@ -95,7 +95,7 @@
                     "vcftools": "0.1.16"
                 },
                 "Workflow": {
-                    "nnf-bright-biofoundry/ALE_Yeast": "v1.2.0"
+                    "nnf-bright-biofoundry/ALE_Yeast": "v1.3.0"
                 }
             },
             [
@@ -1424,6 +1424,6 @@
             "nf-test": "0.9.3",
             "nextflow": "25.10.4"
         },
-        "timestamp": "2026-12-02T15:28:51.411948263"
+        "timestamp": "2026-12-07T13:03:10.019697842"
     }
 }

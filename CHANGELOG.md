@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+## v1.3.0 (2026-12-07): one Mutations table with coverage along the genome, CNVKit at 500 bp, LowAltSupport
+
+Everything since `v1.2.0` (2026-11-16). **A run of this release does not give the calls of `v1.2.0`.** Two
+changes of the recipe: CNVKit runs at 500 bp bins (5,000 before) and the changed regions come from the plain
+segments, and the joint HaplotypeCaller VCF gets a second soft filter, `LowAltSupport` (a site none of whose
+carriers shows the change in at least 5 reads). The merged cohort SV VCFs carry snpEff's gene annotation. The
+mutation report has one *Mutations* table for short variants, structural variants and changed copy-number
+regions, written out as `mutation_reports/data/mutations_all.csv`, with the coverage of every sample along the
+genome above it and filters that act on plot and table together (buttons, samples, pasted BED regions, the part
+of a contig in view). Known differences against older outputs: `docs/dev-practices/output_comparison.md` §2.10.
+Not in this release: the review of the HaplotypeCaller filters on the weak PASS calls of the pilot, left for a
+later one. `manifest.version` moves from `1.2.0` to `1.3.0`: the pipeline line of `versions.yml` and of the
+MultiQC software table reads `nnf-bright-biofoundry/ALE_Yeast: v1.3.0` (one line of the contract-test
+snapshot). The report container stays `ale-reports:1.0.0`: its Dockerfile has not changed since v1.0.0.
+
 ### Repository
 
 - **Seqera Launchpad: the release `v1.2.0` is a version of the yAMP entry (2026-11-16).** `yAMP-v1.2.0` is
