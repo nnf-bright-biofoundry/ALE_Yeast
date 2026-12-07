@@ -401,6 +401,19 @@
 
 ### Fixed
 
+- **Mutation report: five faults of the coverage plot and its filters, found in the review of the pull request
+  (2026-12-07).** (1) A place past the end of a contig (a pasted BED region, *Show in coverage plot* on a row
+  beyond the last bin) opened a view that started after the contig's end, with a negative length and nothing
+  drawn: every view now starts at least four bins before the end. (2) *Filters (JSON)* clicked a link that was
+  not in the page and withdrew its address at once, which saves no file in Safari and some Firefox builds: it now
+  saves the way *CSV of this table* does. (3) With more tracks than fit and a scrollbar that takes room (Windows,
+  Linux), the tracks were narrower than the axis above them, so contig names, ticks and BED regions sat up to a
+  scrollbar's width right of their bins: the axis is now inside the tracks' scroll box and stays at its top.
+  (4) Hovering a copy-number region listed it for a sample with no value on it (`fold change null`). (5) *Show in
+  coverage plot* scrolled the plot's first lines under the filter bar: it now stops below the bar, whatever the
+  bar's height. Checked in headless Chromium on the 4-sample pilot page, old template against new (*ad hoc*; for
+  (3) a window too short for the four tracks stands in for a large cohort, and for (4) a row altered in the page).
+
 - **Mutations table: an SV row's breakpoint text described the wrong caller (2026-11-24).** A row found by Manta
   and TIDDIT carries Manta's position, but its breakpoint line (row detail, CSV column *SV breakpoint*) showed one
   caller's evidence only, whichever the record happened to carry: TIDDIT's read-pair window next to an exact Manta
