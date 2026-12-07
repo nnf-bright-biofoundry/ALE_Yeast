@@ -2162,3 +2162,35 @@ predates the release.
 What each release changes: the private record named in the first entry of 2026-11-30.
 
 
+
+### 2026-12-03: ✅ one-off demo of the report's coverage view: 4-sample pilot from the branch `report-coverage-view`, run `5mVbITEVp4KfdS`, 274/274 tasks, 56 min; first cloud pilot at 500 bp bins
+
+Commit `52e4741` (the branch head, pull request 18, not merged at the time of the run), Launchpad
+entry `yAMP` with `-p docker,ottilie_pilot_az`, compute environment `yAMP-ce-nofusion-256`, outdir
+`az://aletest/seqera-runs/yAMP-demo-coverage-20261203`. Submitted 13:16:32Z, RUNNING 13:25:36Z
+(9 min of cold start), SUCCEEDED 14:20:02Z; wall time 55.7 min, 0 failed, 0 cached, estimated cost
+$0.83. The run before it on this profile, `1DqSRNsEYo4VCD` of 2026-10-01, had 269 tasks; the 5 more
+were not broken down by process.
+
+**How it was launched: a branch needs `tw launch` directly.** `15_launch_run.sh` has no revision
+option, so the box was generated from the pilot profile as on 2026-10-01 (nothing registered, file
+not committed) and sent with the revision named:
+
+```bash
+SEQERA_PROFILES=docker,ottilie_pilot_az PARAMS_FILE=/tmp/pilot_box.yml ./14_register_pipeline.sh --generate
+# in a copy of the box: qc_only false, outdir az://aletest/seqera-runs/yAMP-demo-coverage-20261203 (15 keys)
+tw launch yAMP -w DTU-Biosustain/RECON-ALE -n yAMP-demo-coverage-20261203 \
+    -p docker,ottilie_pilot_az -r report-coverage-view --params-file /tmp/pilot_params.yml
+```
+
+**The revision is readable before the run starts, the commit is not.** While the run was
+`SUBMITTED`, `tw runs view` showed no revision; the API's `/workflow/<id>/launch` already returned
+`revision: report-coverage-view` with the two profiles. The commit id appeared once the run was
+`RUNNING`.
+
+**What was checked, and what was not.** The outdir holds 1,261 blobs. `mutation_reports/index.html`
+is 1,631,897 bytes, names commit `52e4741` and the run id, and contains the coverage plot, the
+*Samples* list, the *Regions (BED)* box and the *Filters (JSON)* button (found by element id in the
+downloaded file). Not done: the page was not driven in a browser from this output, and no table or
+VCF was compared with the local pilot. A demo output, not a reference: the branch may still change
+before it is merged.
