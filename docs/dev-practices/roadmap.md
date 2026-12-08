@@ -321,6 +321,37 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   substantive rule to settle: small indels (~8–50 bp) can appear in both HaplotypeCaller and Manta,
   so the union needs a dedup/precedence rule or it double-counts.
 
+## Long reads and region masks (raised 2026-12-07)
+
+> Both rows come from a review of the mutation report with a colleague on 2026-12-07, the day `v1.3.0`
+> was released. Nothing is designed or measured yet: the rows record the requirement and what exists.
+> Their order against `v1.3.1` (the HaplotypeCaller filter review) is not decided.
+
+- **[high] Long-read data: a hybrid mode and a long-read-only mode.** Raised as urgent. Platforms:
+  Nanopore (ONT) first, then PacBio. Two modes are asked for:
+  - *Hybrid*: mutation calling from short reads and long reads of the same sample together.
+  - *Long-read only*: mutation calling from long reads alone.
+
+  Today the pipeline takes short reads only: every Tier-1 step (fastp, the short-read aligner,
+  HaplotypeCaller, Manta, TIDDIT, CNVKit) is a short-read tool, and the samplesheet has no column for a
+  read type. Related work: a long-read mode for ONT and PacBio is under development in
+  [`Digibio-UT/StrainQC-nf`, branch `feature/longread`](https://github.com/Digibio-UT/StrainQC-nf/tree/feature/longread);
+  read it before choosing tools, so the two pipelines do not diverge without a reason. First questions,
+  all open: which aligner and callers per variant class, how a sample with both read types is written in
+  the samplesheet, whether the hybrid mode merges calls or calls once on both, what the report shows
+  (the Mutations table and the coverage view assume one set of bins and one caller per class), and
+  which public data set with a known truth can serve as the test set.
+- **[med] A region mask (BED) as a pipeline input.** Regions where calls are not trusted (repeats,
+  assembly gaps, strain-specific problem regions), used to filter mutations or to mark them. The idea
+  discussed: the genome assembly pipeline lists the "problematic regions" of a strain and yAMP takes
+  that list as an input, for mutation calling or for viewing the mutations. *What exists:* since
+  2026-12-03 the report page accepts pasted BED regions that keep only or hide the rows they overlap
+  (`coverage_view_design.md`), a filter of the view that changes no file. *What is new:* a file
+  parameter, and a decision on where it acts: at calling (regions never called), as a soft filter (a
+  FILTER tag, calls kept, in line with the soft-filter rule of the HaplotypeCaller path), or in the
+  report only (the pasted-BED filter, pre-filled from the file). The soft-filter and report-only
+  forms keep every call and can be undone; start there.
+
 ## Robustness / infrastructure
 
 - **[low, breseq held] breseq receives untrimmed reads under the default recipe.** Found 2026-09-24
