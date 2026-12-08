@@ -8,7 +8,13 @@
 #       --set outdir=az://aletest/seqera-runs/yAMP-qc-first-20260928          # run 2: the rest
 #   ./15_launch_run.sh --name yAMP-oneshot-20261005 \
 #       --set outdir=az://aletest/seqera-runs/yAMP-oneshot-20261005 --set qc_only=false   # complete run in one go
+#   ./15_launch_run.sh --version yAMP-main --name ... --set outdir=...     # the version that follows main
 #   DRY_RUN=1 ./15_launch_run.sh ...        # print the params and the command, launch nothing
+#
+# WHICH CODE RUNS. Without --version: the entry's DEFAULT version, which since 2026-12-08 is the latest
+# release (`yAMP-v<tag>`), no longer `main`. To run `main`, pass `--version yAMP-main`. The params sent
+# are this checkout's box either way: for a release version, launch from a checkout of that tag, or
+# check that the box has not changed since (`git diff <tag> -- launchpad_params_ottilie_test_az.yml`).
 #
 # The params text sent is the COMMITTED box (launchpad_params_ottilie_test_az.yml — what the launch
 # form shows) plus the --set overrides, because `tw launch --params-file` REPLACES the entry's params
@@ -41,13 +47,14 @@ SECRET_FILE="${SECRET_FILE:-$HOME/.config/ale-seqera/sp.env}"
 if [[ -z "${TOWER_ACCESS_TOKEN:-}" && -r "$SECRET_FILE" ]]; then set -a; . "$SECRET_FILE"; set +a; fi
 : "${TOWER_ACCESS_TOKEN:?TOWER_ACCESS_TOKEN not set — see 10_store_secret.sh}"
 
-name="" resume="" sets=()
+name="" resume="" version="" sets=()
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --name)    name=$2;   shift 2 ;;
         --resume)  resume=$2; shift 2 ;;
+        --version) version=$2; shift 2 ;;
         --set)     sets+=("$2"); shift 2 ;;
-        -h|--help) sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        -h|--help) sed -n '2,36p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) echo "unknown argument: $1 (see --help)" >&2; exit 2 ;;
     esac
 done
@@ -88,6 +95,8 @@ if [[ -n "$resume" ]]; then
 else
     echo "Launching '$ENTRY' as '$name' in $WORKSPACE (-p $PROFILES)"
     cmd=(tw launch "$ENTRY" -w "$WORKSPACE" -n "$name" -p "$PROFILES" --params-file "$PARAMS")
+    if [[ -n "$version" ]]; then cmd+=(--version-name "$version"); echo "  version: $version"
+    else echo "  version: the entry's default (the latest release since 2026-12-08; --version yAMP-main for main)"; fi
 fi
 if [[ -n "$DRY_RUN" ]]; then
     echo "  DRY-RUN: ${cmd[*]}"; echo "  --- params ---"; cat "$PARAMS"; exit 0

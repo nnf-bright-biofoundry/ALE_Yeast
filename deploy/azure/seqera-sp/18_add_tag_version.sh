@@ -25,6 +25,11 @@
 # the entry's default launches the tag: a launch in that window runs the older release, it does not
 # fail. The pipeline id is unchanged throughout.
 #
+# THE NEW VERSION IS NOT MADE THE DEFAULT HERE. Since 2026-12-08 the entry's default is the latest
+# release, so after this script, once a QC-only launch from the new version has passed:
+#   tw pipelines versions manage -i <id> -w <workspace> --version-id <new id> --new-name <VERSION_NAME> --set-default
+# and update the entry description (docs/dev-practices/release_process.md, section 7).
+#
 # The entry-level description is shared by every version. ENTRY_DESCRIPTION, when set, is sent in the
 # same PUT (one request for both); keep it equal to PIPELINE_DESCRIPTION in 14_register_pipeline.sh,
 # which a re-registration uses.
@@ -141,9 +146,10 @@ echo; echo "=== verifying ==="
 curl -sS "${auth[@]}" "$API/pipelines/$PID/launch?workspaceId=$WS_ID&versionId=$NEW" > "$WORK/v_tag.json"
 curl -sS "${auth[@]}" "$API/pipelines/$PID/launch?workspaceId=$WS_ID" > "$WORK/v_def.json"
 versions > "$WORK/final.tsv"
-python - "$WORK/v_tag.json" "$WORK/v_def.json" "$WORK/final.tsv" "$TAG" "$NEW" "$VERSION_NAME" "$OLD_DEFAULT" "$OLD_DEFAULT_NAME" "$WORK/box.yml" <<'PY'
+python - "$WORK/v_tag.json" "$WORK/v_def.json" "$WORK/final.tsv" "$TAG" "$NEW" "$VERSION_NAME" "$OLD_DEFAULT" "$OLD_DEFAULT_NAME" "$WORK/box.yml" "$WORK/cur.json" <<'PY'
 import json, sys, yaml
-vt, vd, final, tag, new, vname, old, old_name, box_file = sys.argv[1:10]
+vt, vd, final, tag, new, vname, old, old_name, box_file, cur_file = sys.argv[1:11]
+before_rev = json.load(open(cur_file))['launch']['revision']   # the default's revision before the PUT (main, or a release tag)
 bad = []
 def chk(ok, msg):
     print(("  OK    " if ok else "  FAIL  ") + msg)
@@ -157,7 +163,7 @@ chk(t['revision'] == tag, f"{vname}: revision {tag} (got {t['revision']})")
 sent = yaml.safe_load(open(box_file))
 route = 'genbank' if sent.get('genbank') else 'fasta'
 chk(tb == sent, f"{vname}: box is the one committed at {tag} (reference route: {route}={tb.get(route)!r})")
-chk(d['revision'] == 'main', f"default: revision main (got {d['revision']})")
+chk(d['revision'] == before_rev, f"default: revision {before_rev}, as before (got {d['revision']})")
 chk(bool(db.get('genbank')) and not db.get('fasta'), f"default: box names genbank ({db.get('genbank')!r})")
 for name, l in ((vname, t), ('default', d)):
     chk(l.get('nextflowVersion') == '25.10.4', f"{name}: nextflowVersion 25.10.4 (got {l.get('nextflowVersion')!r})")

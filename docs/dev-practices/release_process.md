@@ -12,6 +12,7 @@ empirically and are easy to get wrong.
 | **container image** `ale-reports:X.Y.Z` | Docker Hub (canonical) + ghcr (mirror) | **automatic** — the tag push fires `.github/workflows/build-generate-index-container.yml` |
 | **`manifest.version`** | `nextflow.config` | manual, before tagging |
 | **CHANGELOG entry** | `CHANGELOG.md` | manual, before tagging |
+| **Launchpad version** `yAMP-vX.Y.Z`, made the entry's default | Seqera Platform, entry `yAMP` | manual, after the tag is pushed (§7) |
 
 **Container and pipeline versions are decoupled.** `ale-reports` supplies only
 pandas + jinja2 + procps; `generate_index.py` is staged at runtime, **not baked in**. So
@@ -135,6 +136,46 @@ a real regression, not noise.
 
 ---
 
+## 7. Seqera Launchpad: the release's version becomes the default
+
+Since `v1.3.0` (2026-12-08, user decision) the default version of the Launchpad entry `yAMP` is the
+latest release, and `main` is the version named `yAMP-main`. So the default moves at every release,
+and **everything in this list changes each time it moves**. Naming rule and the reasons:
+[`azure_batch_execution.md` §14.1](azure_batch_execution.md#141-naming-rule-for-the-entrys-versions-2026-12-08).
+
+On Platform, in this order:
+
+- [ ] **Add the version**, after a dry run:
+      `TAG=vX.Y.Z VERSION_NAME=yAMP-vX.Y.Z ./18_add_tag_version.sh` (in `deploy/azure/seqera-sp/`).
+      It leaves the previous release as the default.
+- [ ] **Launch a QC-only run from the new version** and check that the run records the tag and its
+      commit (*Info* → Revision, Commit ID). A version nobody has launched is not offered as the default.
+- [ ] **Make it the default**, both flags (one alone blanks the name or is refused):
+      `tw pipelines versions manage -i <pipeline id> -w <workspace> --version-id <new id> --new-name yAMP-vX.Y.Z --set-default`
+- [ ] **Entry description**: name the new default and move the previous release to the "older releases"
+      sentence. Edit it in the Platform UI: a description-only edit there makes no new version and leaves
+      the default where it is (*measured* 2026-12-08: 48 versions before and after, same default). Through
+      the API (`PUT /pipelines/<id>`) a change to the entry is stored as a new default version.
+- [ ] **Read back**: `GET /pipelines/<id>/versions` shows the new version as the only default, and
+      `GET /pipelines/<id>/launch` (no version id) returns revision `vX.Y.Z`.
+
+In the repository, same commit:
+
+- [ ] `PIPELINE_DESCRIPTION` in `deploy/azure/seqera-sp/14_register_pipeline.sh`: equal to the entry's
+      description but for the paragraph breaks, which the one-line copy does not carry (a re-registration uses it).
+- [ ] `deploy/azure/seqera-sp/RUNBOOK.md`: a dated entry with the versions table (name, id, revision,
+      which is the default) and the QC-only run's id.
+- [ ] `CLAUDE.md` → Cloud execution: the line that names the default version.
+- [ ] `docs/dev-practices/azure_batch_execution.md` §14 and §14.1: the examples that name the latest release.
+- [ ] `CHANGELOG.md` and a field note below.
+
+What does **not** change at a release: `yAMP-main` (name, id, box), and the older `yAMP-v*` versions.
+What a release default means for the scripts: `15_launch_run.sh` without `--version` launches the
+release (pass `--version yAMP-main` for `main`); `14_register_pipeline.sh --update` starts from
+`yAMP-main` and needs the renames of §14.1 afterwards.
+
+---
+
 ## Field notes (verified during the v1.0.0 release, 2026-07-28)
 
 Behaviours that are counter-intuitive or that the documentation doesn't settle:
@@ -219,6 +260,12 @@ A third release with no container change; the notes of v1.1.0 and v1.2.0 held.
   `sha-8268772` and `latest`, one digest (`sha256:5eafb63b4c74…`), an image nothing uses. **The pinned `1.0.0`
   was not rewritten** (`sha256:0e52d5aec52f…`, pushed 2026-08-31, equal to the step 3 baseline), so step 6(d)
   was not repeated.
+- **The default of the Launchpad entry moved to the release the day after (2026-12-08, by the user in the UI),**
+  which is where §7 comes from. Docs written an hour before said the default follows `main`; three scripts
+  assumed it (`15_launch_run.sh` launched the default as "main", `14_register_pipeline.sh --update` copied
+  the default's revision, the readback of `18_add_tag_version.sh` expected `main`). All were changed the same
+  day. The QC-only run from `yAMP-v1.3.0` (`5ODyAqPKM5Tt6a`, 20 tasks, commit of the tag; `RUNBOOK.md`
+  2026-12-08) ended after the version had been made the default: §7 asks for it before.
 
 ## If something goes wrong
 

@@ -4,11 +4,14 @@
 
 ### Repository
 
-- **The Launchpad entry's default version is named `yAMP-main`; a naming rule for its versions (2026-12-08).**
-  The version that follows `main` was listed as `yAMP-ottilie-test-az-6`, a name Platform made. From now on:
-  one `yAMP-main`, one `yAMP-v<tag>` per release for analyses that are kept, `yAMP-main-until-<date>` for a
-  replaced params box. No launch setting changed. Rule: `docs/dev-practices/azure_batch_execution.md` §14.1;
-  record: `RUNBOOK.md` 2026-12-08.
+- **Launchpad entry `yAMP`: the default version is the latest release; versions are named by rule (2026-12-08).**
+  The version that follows `main` was the default and was listed as `yAMP-ottilie-test-az-6`, a name Platform
+  made. It is now `yAMP-main`, and the default is `yAMP-v1.3.0`: a launch that changes nothing runs the release.
+  `yAMP-ottilie-test-az-1` to `-5` left the form's list. `15_launch_run.sh` takes `--version` (without it: the
+  default, the release); `14_register_pipeline.sh --update` starts from `yAMP-main`; the readback of
+  `18_add_tag_version.sh` expects the default's revision as it was. The steps that repeat at every release are
+  `docs/dev-practices/release_process.md` §7; the rule is `azure_batch_execution.md` §14.1; record: `RUNBOOK.md`
+  2026-12-08.
 - **One entry page for the test data, `docs/usage/test_data.md` (2026-12-08).** The 2-sample test set and the
   4-sample pilot side by side: what each is for, the commands to get and run them without Azure access, sizes
   and prerequisites, and pointers to the pages that hold the detail. The existing pages stay; `README.md` and

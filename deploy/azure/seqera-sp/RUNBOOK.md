@@ -2283,9 +2283,63 @@ The entry description is unchanged ("Default: main, …" still holds; changing i
 makes a new version). **Earlier entries of this file keep the name `yAMP-ottilie-test-az-6`**: same
 version, same id.
 
-**The rule from now on** (one `yAMP-main`, `yAMP-v<tag>` per release, `yAMP-main-until-<date>` for a
-replaced box; the two renames after an `--update`; why one name on many commits does not hurt
+**The rule** (`yAMP-v<tag>` per release, one `yAMP-main`, `yAMP-main-until-<date>` for a
+replaced box; the renames after an `--update`; why one name on many commits does not hurt
 reproducibility): [`azure_batch_execution.md` §14.1](../../../docs/dev-practices/azure_batch_execution.md#141-naming-rule-for-the-entrys-versions-2026-12-08).
 
-**Not done:** no launch from `yAMP-main` after the rename and none from `yAMP-v1.3.0` yet; the form
-was not opened in a browser. The two renames after an `--update` are not in the script.
+**Superseded the same day** for the default and the scripts: see the next entry.
+
+### 2026-12-08 (later): ✅ the default of the entry is the release, `yAMP-v1.3.0`; QC-only run `5ODyAqPKM5Tt6a` from that version ran the tag
+
+**The default moved** (user decision, done by the user in the UI, about an hour after the rename above): the
+default version of `yAMP` is `yAMP-v1.3.0`, no longer the version that follows `main`. A launch that changes
+nothing runs the release. In the same session the user took the names off `yAMP-ottilie-test-az-1` to `-5`
+(they left the form's list) and replaced the entry description. Read back from the API:
+
+| Version | Revision | Default | Use |
+|---|---|---|---|
+| `yAMP-v1.3.0` (`5Suv6ymQg4XfdNNTiSPZZ7`) | tag `v1.3.0` | **yes** | the release; analyses that are kept |
+| `yAMP-main` (`3Pp27jaRh2mOrDiBSCkaPA`) | `main` | no | the newest state |
+| `yAMP-v1.2.0` (`6mZv68xXewR1tDr7nccknJ`) | tag `v1.2.0` | no | frozen |
+| `yAMP-prebuilt-inputs-v1.1.0` (`2fBywo3HujA4ptAIxNP0Mw`) | tag `v1.1.0` | no | frozen |
+
+`GET /pipelines/<id>/launch` without a version id returns revision `v1.3.0`. 48 versions, 4 named.
+**The description edit in the UI made no new version** (48 before and after, same default), unlike a `PUT`.
+Description now: "yAMP, the yeast Automated Mutation Pipeline: from FASTQ files and one GenBank reference to a
+mutation report with short variants, structural variants and copy-number changes. / Versions. yAMP-v1.3.0
+(default): release v1.3.0, the code never changes, use it for analyses you keep. yAMP-main: the latest
+development state, can change between launches. yAMP-v1.2.0 and yAMP-prebuilt-inputs-v1.1.0: older releases,
+kept to repeat earlier analyses. / The form opens on the 2-sample test data with qc_only ticked: the run stops
+after read QC. Clear qc_only for a complete run." (three paragraphs; `PIPELINE_DESCRIPTION` in
+`14_register_pipeline.sh` holds it on one line).
+
+**First run from the version `yAMP-v1.3.0`**: `5ODyAqPKM5Tt6a` (`yAMP-v130-version-check-qc-20261208`),
+
+```bash
+tw launch yAMP -w DTU-Biosustain/RECON-ALE --version-name yAMP-v1.3.0 \
+    -n yAMP-v130-version-check-qc-20261208 -p docker,ottilie_test_az --params-file <box at the tag + outdir>
+```
+
+with the box committed at the tag (`git show v1.3.0:deploy/azure/seqera-sp/launchpad_params_ottilie_test_az.yml`,
+equal to the checkout's, `qc_only: true`) and `outdir` set. SUCCEEDED, 11.7 min wall time, 20 tasks over 17
+processes, all COMPLETED (the expected count of a QC-only run on the GenBank route), estimated cost $0.04.
+
+| Check | Result |
+|---|---|
+| Commit the run recorded | `826877246a83…` = the commit of tag `v1.3.0` (`8268772`) |
+| Pipeline line of the published versions file | `nnf-bright-biofoundry/ALE_Yeast: v1.3.0-g8268772` |
+| Engine | 25.10.4 |
+| Outdir `az://aletest/seqera-runs/yAMP-v130-version-check-qc-20261208` | `multiqc/yAMP-read-QC_multiqc_report.html`, `reference/S288C_R64_test/`, `reports/`, `pipeline_info/` present |
+
+The run's `revision` field is empty in the API (`tw runs view` shows no revision either); the commit is the
+evidence. Outputs present, not compared with a local QC-only run. The launch named its version
+(`--version-name`), so which version was the default at that moment plays no part.
+
+**Scripts changed with the default** (dry runs only; no real `--update` or release has gone through them):
+`15_launch_run.sh` takes `--version` (without it the default, now the release); `14_register_pipeline.sh
+--update` starts from the settings of `yAMP-main`; the readback of `18_add_tag_version.sh` expects the
+default's revision as it was before the `PUT`. What repeats at every release:
+[`release_process.md` §7](../../../docs/dev-practices/release_process.md#7-seqera-launchpad-the-releases-version-becomes-the-default).
+
+**Not done:** no complete run from `yAMP-v1.3.0` (the complete reference for this code is `NuGtNQnJXQ5bt`,
+2026-12-07, from `main` one commit before the release commit); no launch from `yAMP-main` since the rename.

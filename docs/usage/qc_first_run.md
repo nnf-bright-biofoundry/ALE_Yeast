@@ -61,6 +61,10 @@ deploy/azure/seqera-sp/15_launch_run.sh --name yAMP-qc-first-run1-<date> \
 deploy/azure/seqera-sp/16_watch_run.sh <run id>        # one line per status change, then task stats
 ```
 
+Both ways run the entry's default version, which is the latest release (`yAMP-v1.3.0` since 2026-12-08).
+For the newest state of `main`, pick the version `yAMP-main` in the form, or add `--version yAMP-main`
+to the command.
+
 Run 2 is Platform's *Resume* on the **succeeded** run 1 with `qc_only` cleared (open the run →
 *Resume* → untick `qc_only` → launch), or:
 

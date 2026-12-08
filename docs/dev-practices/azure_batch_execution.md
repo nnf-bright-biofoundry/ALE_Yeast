@@ -856,7 +856,7 @@ box is the one committed at the tag (`deploy/azure/seqera-sp/18_add_tag_version.
 picking that version in the form shows the four pre-built fields, visible and filled (seen by the
 user): the form reads the schema of the version's own revision, which `GET /pipelines/<id>/schema`
 cannot show (§20). Since 2026-11-16 the release `v1.2.0` has such a version too, `yAMP-v1.2.0`
-(GenBank route, the box at the tag), and since 2026-12-07 the release `v1.3.0` as `yAMP-v1.3.0`: the default tracks `main` (named `yAMP-main` since 2026-12-08, §14.1), the three tag versions are frozen.
+(GenBank route, the box at the tag), and since 2026-12-07 the release `v1.3.0` as `yAMP-v1.3.0`: the three tag versions are frozen. Until 2026-12-08 the default tracked `main`; since then the default is the latest release and `main` is the version `yAMP-main` (§14.1).
 Learned on the way:
 
 - `PUT /pipelines/<id>` stores any change as a NEW DEFAULT version; to add a non-default one, set the
@@ -874,27 +874,42 @@ Learned on the way:
 Platform names a version itself when the entry's launch settings change (`<name of the previous
 default>-<counter>`), which is how the entry came to list `yAMP-ottilie-test-az-1` to `-6`: six states
 of the params box, all on `main`, under a name that reads like a release. The rule since 2026-12-08
-(user decision):
+(user decisions of that day: first the names, then the release as the default):
 
 | Name | Revision | How many | Use |
 |---|---|---|---|
-| `yAMP-main` (the default) | `main` | exactly one | the newest state; can change between two launches |
-| `yAMP-v<tag>` (`yAMP-v1.3.0`, …) | a tag | one per release | any analysis that is kept or reported; never changes |
+| `yAMP-v<tag>` (`yAMP-v1.3.0`, …); **the latest one is the default** | a tag | one per release | any analysis that is kept or reported; never changes |
+| `yAMP-main` | `main` | exactly one | the newest state; can change between two launches |
 | `yAMP-main-until-<YYYY-MM-DD>` | `main`, an older box | one per settings change | none; a record of the box that was replaced on that day |
 
-**At a settings change** (`14_register_pipeline.sh --update`, which makes a new default version):
+**The default is the latest release**, so that a colleague who opens the form and changes nothing runs
+fixed code. `main` is one pick away in the form's version list, and `15_launch_run.sh --version yAMP-main`
+from the command line (without `--version` that script launches the default, the release).
 
-1. Rename the version that was the default to `yAMP-main-until-<today>`. It is no longer the default,
-   so `tw pipelines versions manage … --version-id <old id> --new-name yAMP-main-until-<today>` is enough.
-2. Rename the new default to `yAMP-main`, with both flags:
-   `tw pipelines versions manage … --version-id <new id> --new-name yAMP-main --set-default`
-   (`--new-name` alone is refused on a default, `--set-default` alone blanks the name; see above).
-3. Read the list back (`GET /pipelines/<id>/versions`): one default, named `yAMP-main`.
+**At a release**, after `18_add_tag_version.sh` has added `yAMP-v<tag>` (it puts the previous default
+back) and a QC-only launch from the new version has passed, the default moves by hand, both flags:
 
-These steps are done by hand; `--update` does not do them yet. Which name Platform gives the new
-default when the previous one is called `yAMP-main` is *not measured* (`yAMP-main-1` is the guess from
-the counter above). **At a release** nothing changes: `18_add_tag_version.sh` names the version
-`yAMP-v<tag>` and puts the default back with its name.
+```bash
+tw pipelines versions manage -i <pipeline id> -w <workspace> \
+    --version-id <id of yAMP-v<tag>> --new-name yAMP-v<tag> --set-default
+```
+
+and everything that names the default moves with it: the list is
+[`release_process.md` §7](release_process.md#7-seqera-launchpad-the-releases-version-becomes-the-default).
+
+**At a settings change** (`14_register_pipeline.sh --update`). The script starts from the settings of
+`yAMP-main` (not from the default, which is on a tag), and Platform makes the result a new default
+version. Then, by hand:
+
+1. Rename the old `yAMP-main` to `yAMP-main-until-<today>` (`--new-name` alone: it is not the default).
+2. Put the release back as the default with its name (`--new-name yAMP-v<tag> --set-default`).
+3. Name the new version `yAMP-main` (`--new-name` alone, now that it is no longer the default).
+4. Read the list back (`GET /pipelines/<id>/versions`): the default is the release, one `yAMP-main`.
+
+`--new-name` alone is refused on a default and `--set-default` alone blanks the name (see above), hence
+the order. Between the `PUT` and step 2 the default launches `main` with the new box. The start from
+`yAMP-main` was run as a dry run only (2026-12-08); a real `--update` under this rule has not happened
+yet, and which name Platform gives the new version is *not measured*.
 
 **One name on many commits is not a reproducibility problem, as long as the name is never the
 reference.** `yAMP-main` says openly what `-6` hid: it is a moving pointer, like the branch. What ran
@@ -902,11 +917,11 @@ is on the run (*Info* → Commit ID), in `versions.yml` (`v1.3.0-g<commit>` for 
 the report's `index.html`; a run can be repeated by giving that commit as the revision. So: cite the
 tag or the commit, never `yAMP-main`; and launch from a `yAMP-v<tag>` version whatever is to be kept.
 
-**A version without a name is not in the form's list.** The entry holds 47 versions (read
-2026-12-08), 9 of them named; the UI's *Published versions* shows the named ones only (*measured*
-for the 9; that the other 38 are what the UI calls drafts is *inferred*). The older
-`yAMP-ottilie-test-az-1` to `-5` keep their names (not renamed: the RUNBOOK entries of their dates
-name them); they run today's `main` with an older box and are not for use.
+**A version without a name is not in the form's list.** The entry holds 48 versions (read 2026-12-08),
+4 of them named; the UI's *Published versions* shows the named ones only. `yAMP-ottilie-test-az-1`
+to `-5` (`main` with older boxes, not for use) lost their names on 2026-12-08 (done by the user in the
+UI) and so left the list; `-6` is the version now called `yAMP-main`, same id. Earlier RUNBOOK entries
+name all six as they were called then.
 
 ---
 

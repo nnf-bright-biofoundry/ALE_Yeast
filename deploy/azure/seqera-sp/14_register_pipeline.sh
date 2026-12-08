@@ -47,10 +47,12 @@
 #    sending the GET object back as it was, which holds a `computeEnv` object and no
 #    `computeEnvId` (the likely reason; the 400 was not reproduced).
 #
-#    AFTER AN `--update`, NAME THE VERSIONS BY HAND (rule of 2026-12-08, not scripted yet): the
-#    version that was the default becomes `yAMP-main-until-<today>`, the new default becomes
-#    `yAMP-main` (`tw pipelines versions manage … --new-name yAMP-main --set-default`, both flags).
-#    docs/dev-practices/azure_batch_execution.md §14.1.
+#    `--update` STARTS FROM THE VERSION NAMED `yAMP-main` (UPDATE_FROM_VERSION), not from the entry's
+#    default: since 2026-12-08 the default is the latest release (`yAMP-v<tag>`), and a box change
+#    belongs to the version that follows `main`. Platform still makes the result the NEW DEFAULT, so
+#    afterwards, BY HAND (not scripted): rename the old `yAMP-main` to `yAMP-main-until-<today>`,
+#    put the release back as the default with its name, then name the new version `yAMP-main`.
+#    Commands: docs/dev-practices/azure_batch_execution.md §14.1.
 #
 # WHAT LIVES WHERE, and why it is split:
 #
@@ -78,7 +80,7 @@ COMPUTE_ENV="${SEQERA_COMPUTE_ENV:-yAMP-ce-nofusion-256}"
 WORK_DIR="${SEQERA_WORK_DIR:-az://aletest/nf-work}"
 PROFILES="${SEQERA_PROFILES:-docker,ottilie_test_az}"
 PARAMS_FILE="${PARAMS_FILE:-launchpad_params_ottilie_test_az.yml}"
-DESCRIPTION="${PIPELINE_DESCRIPTION:-yAMP. Default: main, reference as one GenBank. Version yAMP-v1.3.0: tag v1.3.0, coverage view in the report, CNVKit at 500 bp, gets no later fixes. Version yAMP-v1.2.0: tag v1.2.0, gets no later fixes. Version yAMP-prebuilt-inputs-v1.1.0: tag v1.1.0, pre-built reference files, gets no later fixes.}"
+DESCRIPTION="${PIPELINE_DESCRIPTION:-yAMP, the yeast Automated Mutation Pipeline: from FASTQ files and one GenBank reference to a mutation report with short variants, structural variants and copy-number changes. Versions. yAMP-v1.3.0 (default): release v1.3.0, the code never changes, use it for analyses you keep. yAMP-main: the latest development state, can change between launches. yAMP-v1.2.0 and yAMP-prebuilt-inputs-v1.1.0: older releases, kept to repeat earlier analyses. The form opens on the 2-sample test data with qc_only ticked: the run stops after read QC. Clear qc_only for a complete run.}"
 # The engine pin lives HERE, on the pipeline, since 2026-08-12 — the compute environment no longer
 # carries NXF_VER. ⚠️ 26.x cannot parse nextflow.config, so this is not cosmetic: an entry without it
 # runs on Platform's default engine. Set to empty only if you deliberately want that default.
@@ -266,7 +268,15 @@ PID=$(resolve_pid)
 : "${PID:?no entry named '$NAME' in $WORKSPACE (set PIPELINE_NAME, or register it: run without --update)}"
 WS_ID=$(resolve_ws_id)
 CUR=$(mktemp); PIPE=$(mktemp); REQ=$(mktemp --suffix=.json); PUT_RESP=$(mktemp)
-curl -sS -H "Authorization: Bearer $TOWER_ACCESS_TOKEN" "$API/pipelines/$PID/launch?workspaceId=$WS_ID" > "$CUR"
+# The settings to start from are those of the version that follows main, by name (see the header).
+FROM_NAME="${UPDATE_FROM_VERSION:-yAMP-main}"
+FROM_ID=$(curl -sS -H "Authorization: Bearer $TOWER_ACCESS_TOKEN" "$API/pipelines/$PID/versions?workspaceId=$WS_ID&max=100" | python -c "
+import json,sys
+for v in json.load(sys.stdin)['versions']:
+    if v['version'].get('name')=='$FROM_NAME': print(v['version']['id']); break")
+: "${FROM_ID:?no version named '$FROM_NAME' in the entry (set UPDATE_FROM_VERSION to the version that follows main)}"
+echo "  starting from : version $FROM_NAME ($FROM_ID)"
+curl -sS -H "Authorization: Bearer $TOWER_ACCESS_TOKEN" "$API/pipelines/$PID/launch?workspaceId=$WS_ID&versionId=$FROM_ID" > "$CUR"
 curl -sS -H "Authorization: Bearer $TOWER_ACCESS_TOKEN" "$API/pipelines/$PID?workspaceId=$WS_ID" > "$PIPE"
 python - "$CUR" "$PIPE" "$PARAMS_FILE" "$REQ" <<'PY'
 import json, sys, yaml
@@ -304,6 +314,8 @@ if [[ "$code" != 200 ]]; then
 fi
 rm -f "$CUR" "$PIPE" "$REQ" "$PUT_RESP"
 echo "  updated in place (HTTP 200); pipeline id unchanged: $PID"
+echo "  ⚠️  the new version is now the DEFAULT. Name the versions and put the release back as the default:"
+echo "      docs/dev-practices/azure_batch_execution.md §14.1"
 
 else
 # ---------------------------------------------------------------------------
