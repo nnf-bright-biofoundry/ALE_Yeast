@@ -2252,3 +2252,40 @@ moment; no launch in that window). Entry description, set in the same PUT: "yAMP
 (`PIPELINE_DESCRIPTION` in `14_register_pipeline.sh` follows.) The ids of the two older versions are as recorded
 on 2026-11-16, not read again today. **Not launched:** no run was started from `yAMP-v1.3.0`; its form was not
 opened in the browser.
+
+### 2026-12-08: ✅ the default version of the entry is named `yAMP-main`; a naming rule for the versions
+
+**Why.** The default was listed as `yAMP-ottilie-test-az-6`, next to `yAMP-v1.3.0`: a name that reads
+like a fixed version for the one version that follows `main`. Platform had made the name itself (the
+entry's old name and a counter, one per change of the launch settings).
+
+**What was done** (user decision), one command, no `PUT`, so no new version and no launch setting touched:
+
+```bash
+tw pipelines versions manage -i 166797736834160 -w DTU-Biosustain/RECON-ALE \
+    --version-id 3Pp27jaRh2mOrDiBSCkaPA --new-name yAMP-main --set-default
+```
+
+Read back from `GET /pipelines/<id>/versions` and `GET /pipelines/<id>/launch`:
+
+| Version | Revision | Use |
+|---|---|---|
+| `yAMP-main` (default, `3Pp27jaRh2mOrDiBSCkaPA`, was `yAMP-ottilie-test-az-6`) | `main` | the newest state; gets every later commit |
+| `yAMP-v1.3.0` (`5Suv6ymQg4XfdNNTiSPZZ7`) | tag `v1.3.0` | the release, frozen |
+| `yAMP-v1.2.0` (`6mZv68xXewR1tDr7nccknJ`) | tag `v1.2.0` | frozen |
+| `yAMP-prebuilt-inputs-v1.1.0` (`2fBywo3HujA4ptAIxNP0Mw`) | tag `v1.1.0` | frozen |
+| `yAMP-ottilie-test-az-1` to `-5` | `main`, older boxes | not for use; names kept, earlier entries of this file name them |
+
+The default's launch settings are as before: revision `main`, engine 25.10.4, profiles
+`docker,ottilie_test_az`, compute environment `yAMP-ce-nofusion-256`, box with `genbank` (`ottilie/v2`)
+and `qc_only: true`. The entry holds 47 versions, 9 named and 38 without a name (not in the form's list).
+The entry description is unchanged ("Default: main, …" still holds; changing it takes a `PUT`, which
+makes a new version). **Earlier entries of this file keep the name `yAMP-ottilie-test-az-6`**: same
+version, same id.
+
+**The rule from now on** (one `yAMP-main`, `yAMP-v<tag>` per release, `yAMP-main-until-<date>` for a
+replaced box; the two renames after an `--update`; why one name on many commits does not hurt
+reproducibility): [`azure_batch_execution.md` §14.1](../../../docs/dev-practices/azure_batch_execution.md#141-naming-rule-for-the-entrys-versions-2026-12-08).
+
+**Not done:** no launch from `yAMP-main` after the rename and none from `yAMP-v1.3.0` yet; the form
+was not opened in a browser. The two renames after an `--update` are not in the script.

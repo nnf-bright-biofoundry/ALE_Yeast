@@ -179,6 +179,12 @@ resource-group-wide).
 - **Superseded baselines:** local head job 2026-08-03 (`az://aletest/ottilie-azurebatch-out/`, 540 blobs, untrimmed + hard filter) and the 2026-08-06 Platform run that reproduced it. Still valid for comparing *older* outputs; see `output_comparison.md` §2.10.
 - **Seqera Platform head job** (2026-08-06): 170/170 tasks, **all 9 cohort deliverables byte-identical** to that baseline. Launchpad entry `yAMP-ottilie-tes` in `DTU-Biosustain/RECON-ALE`.
 
+🏷️ **Versions of the Launchpad entry `yAMP` are named by rule (2026-12-08):** one `yAMP-main` (the default,
+follows `main`, can change between two launches), one `yAMP-v<tag>` per release (frozen: use it for any
+analysis that is kept, and cite the tag or the run's commit, never `yAMP-main`), `yAMP-main-until-<date>` for
+a params box that was replaced. After a `14_register_pipeline.sh --update` the two renames are done by hand.
+[`azure_batch_execution.md` §14.1](docs/dev-practices/azure_batch_execution.md#141-naming-rule-for-the-entrys-versions-2026-12-08).
+
 ⚠️ **A Platform head job needs a `--dual-pool` CE with an enlarged worker boot disk.** On a single-pool
 compute environment it fails at ~98% completion, with **zero failed tasks** — the node's OS disk fills
 with Docker images, which kills the head job, and Platform's ephemeral launch config is single-use so

@@ -47,6 +47,11 @@
 #    sending the GET object back as it was, which holds a `computeEnv` object and no
 #    `computeEnvId` (the likely reason; the 400 was not reproduced).
 #
+#    AFTER AN `--update`, NAME THE VERSIONS BY HAND (rule of 2026-12-08, not scripted yet): the
+#    version that was the default becomes `yAMP-main-until-<today>`, the new default becomes
+#    `yAMP-main` (`tw pipelines versions manage … --new-name yAMP-main --set-default`, both flags).
+#    docs/dev-practices/azure_batch_execution.md §14.1.
+#
 # WHAT LIVES WHERE, and why it is split:
 #
 #   conf/test/ottilie_test_az.config   the PROFILE — the single source of truth. Input,
