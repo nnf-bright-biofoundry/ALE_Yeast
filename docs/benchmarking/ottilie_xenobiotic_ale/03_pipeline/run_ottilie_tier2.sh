@@ -5,6 +5,15 @@
 # Output: output_ottilie_tier2/
 # Expected runtime: ~2-4 days on D4as (4 vCPU, 16 GB RAM)
 # See TODO_tier2_local_run.md for joint calling OOM fallback plan
+#
+# NEEDS ATTENTION BEFORE A RUN ON ANOTHER MACHINE (flagged 2026-12-08, not changed):
+#   - run_folder, the conda path and the azureD4as profile below are the dev VM's. run_ottilie_pilot.sh shows
+#     the path-independent form (DATA, OUT_BASE, PROFILE, EXTRA_CONFIG).
+#   - samplesheet_tier2.csv holds absolute paths of the dev VM, and the reads are 86 SRA runs
+#     (01_data_retrieval/fastq/download_tier2_fastq.sh); the project's CRAM archive is private.
+#   - the recipe is the one of mid-2026: `controlfreec` in --tools runs nothing on an all-germline samplesheet
+#     since 2026-09-09, and the bare -resume resumes whatever ran last in run_folder.
+#   - Tier 2 is deferred and may be retired (../README.md).
 
 set -euo pipefail
 

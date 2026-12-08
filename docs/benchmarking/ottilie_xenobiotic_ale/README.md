@@ -73,7 +73,7 @@ bash 02_reference_prep/prepare_s288c_reference.sh          # S288C reference + s
 # --- Tier 2: CRISPR-validated (85 samples) ---
 python 01_data_retrieval/truth_set/select_tier2_crispr_validated.py  # generates clone list
 bash 01_data_retrieval/fastq/download_tier2_fastq.sh                 # download from SRA
-# bash 03_pipeline/run_ottilie_tier2.sh                     # TODO
+# bash 03_pipeline/run_ottilie_tier2.sh                     # dev VM only: read the script's header before a run elsewhere
 ```
 
 ## Directory Structure

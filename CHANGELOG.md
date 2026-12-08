@@ -4,6 +4,11 @@
 
 ### Repository
 
+- **The subsampled pilot launcher runs on any machine; the Tier 2 launcher is flagged (2026-12-08).**
+  `run_ottilie_pilot_subsampled.sh` takes `DATA`, `OUT_BASE`, `PROFILE` and `EXTRA_CONFIG` as
+  `run_ottilie_pilot.sh` does; with none set, the command on the dev VM is the one it was. Its samplesheet is
+  still written by hand. `run_ottilie_tier2.sh` is unchanged and its header lists what to look at before a run
+  elsewhere.
 - **Seqera Launchpad: the release `v1.3.0` is a version of the yAMP entry (2026-12-07).** `yAMP-v1.3.0` is
   pinned to the tag and gets no later fixes; the default version still tracks `main`, and `yAMP-v1.2.0` stays
   for the calls of before 2026-11-26. A complete Platform run of `main` just before the tag (`NuGtNQnJXQ5bt`)
