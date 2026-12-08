@@ -325,7 +325,8 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
 
 > Both rows come from a review of the mutation report with a colleague on 2026-12-07, the day `v1.3.0`
 > was released. Nothing is designed or measured yet: the rows record the requirement and what exists.
-> Their order against `v1.3.1` (the HaplotypeCaller filter review) is not decided.
+> **Order (user decision 2026-12-08): long-read support starts first;** the HaplotypeCaller filter
+> review planned for `v1.3.1` comes after it. The region mask has no place in that order yet.
 
 - **[high] Long-read data: a hybrid mode and a long-read-only mode.** Raised as urgent. Platforms:
   Nanopore (ONT) first, then PacBio. Two modes are asked for:
@@ -666,6 +667,14 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
 
 ## Documentation
 
+- **[low] A reorganization of the docs for structure and reading cost (raised 2026-12-08, not planned).**
+  The docs grew page by page: `CLAUDE.md` carries long dated paragraphs that a session loads in full, and
+  several topics have an entry page next to older detail pages (the test data: `docs/usage/test_data.md`
+  beside the benchmarking README and `DATA_PROVENANCE.md`, kept side by side on purpose for now). A
+  docs-only pass would decide what a session must load, what is a pointer, and which pages merge.
+- **[low] Delete the remote branch `worktree-sarek-compare`.** The last branch on GitHub besides `main`
+  (read 2026-12-08). Check first that nothing in it is missing from `main`, as was done for
+  `worktree-seqera-cloud` on 2026-11-17.
 - **[low] Single-source the report Methodology + SV maintainer doc (option B).** The user-facing
   methodology lives in `docs/igvreports/templates/index.html.j2` (§ "SV event matrix"); the
   maintainer mechanics doc for the SURVIVOR internals is `docs/variant-calling/sv_merge.md`. The two
@@ -744,6 +753,14 @@ read, SHA256SUMS, per-file https samplesheet). One blocker remains: `snpeff_cach
 param and Nextflow's http provider cannot stage a directory, so `ottilie_test_ci` relies on a local
 untar by `bin/test_ottilie_blob.sh`, which a Platform head job never runs (the run aborts in
 `ANNOTATION_CACHE_INITIALISATION`).
+
+- **[med] Nobody outside the project has followed `docs/usage/test_data.md` end to end (page of
+  2026-12-08).** What was checked: the public files answer without a login, the bundle's contents, and
+  that ENA lists the four pilot runs. What was not: `download_test_data.sh` and `download_pilot_fastq.sh`
+  run for real on another machine, and the pilot launchers `run_ottilie_pilot.sh` and
+  `run_ottilie_pilot_subsampled.sh` outside the dev VM (they ran against a stand-in `nextflow` only). A
+  colleague was pointed to the page on 2026-12-08: their first attempt is the test, so ask where it
+  stopped. `run_ottilie_tier2.sh` is still tied to the dev VM (flagged in its header).
 
 **2026-11-11: the blocker is gone for the test profile.** `ottilie_test_ci` gives the reference as one GenBank
 file, which streams from its https URL like the reads, and the run builds the snpEff database itself, so the
@@ -974,6 +991,16 @@ launch form renders. Mark advanced/Tier-2 params `"hidden": true` (already done 
   credential in the workspace, render the form, run one QC-only launch, then update
   `bin/check_credential_expiry.sh`, `CLAUDE.md` (Cloud execution) and the RUNBOOK's *GitHub PAT* section;
   the org-owned GitHub App open item closes with it.
+- **[med] The Launchpad scripts changed on 2026-12-08 have run as dry runs only.** When the default of
+  the entry became the latest release, three scripts followed: `14_register_pipeline.sh --update` starts
+  from the version `yAMP-main`, `15_launch_run.sh` takes `--version`, and the readback of
+  `18_add_tag_version.sh` expects the default's revision as it was. None has gone through a real box
+  update or a release. **The first real use is their test:** read every line of the readback, and expect
+  the renames of `azure_batch_execution.md` §14.1 by hand after an `--update` (which name Platform gives
+  the new version is not measured). Scripting those renames inside `--update` is the follow-up, and
+  belongs with the automation row below. Also open: no run was launched from `yAMP-main` since it got
+  that name (its settings were read back unchanged), and no complete run from the version `yAMP-v1.3.0`
+  (a QC-only run passed, `RUNBOOK.md` 2026-12-08).
 - **[med] Automate the Seqera deploy scripts (`14_register_pipeline.sh --update`, `15_launch_run.sh`,
   `16_watch_run.sh`) with GitHub Actions. Assessed 2026-10-23, nothing built.** Three jobs by risk:
   (1) a PR check that the committed params box and schema match what the `yAMP` entry serves (no
