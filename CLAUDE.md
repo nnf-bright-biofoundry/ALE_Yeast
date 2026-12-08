@@ -295,6 +295,7 @@ non-obvious rules, each learned by running it — full detail in the same doc:
   `docs/benchmarking/ottilie_xenobiotic_ale/01_data_retrieval/release/generate_test_data.sh`; on a fresh machine
   fetch from the public blob (no creds) with `download_test_data.sh`. Full lineage/prep:
   [`docs/benchmarking/ottilie_xenobiotic_ale/DATA_PROVENANCE.md`](docs/benchmarking/ottilie_xenobiotic_ale/DATA_PROVENANCE.md).
+- **Entry page for someone new to the data** (2026-12-08): [`docs/usage/test_data.md`](docs/usage/test_data.md): both sets, the commands without Azure access, sizes. The detail stays in the pages named below; keep its numbers in step with them.
 - **Which dataset answers which question** (written down 2026-11-25): the **2-sample test set** answers "does the
   code run and give the same output" (the contract test, CI, an install check) and nothing about quality: it is a
   read subsample on five contigs with 5 truth events, so never judge a caller, a filter or a threshold on it. The

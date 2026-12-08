@@ -20,7 +20,7 @@ deferred and may be retired: its retrieval and selection scripts below still wor
 
 **Both sets can be had without Azure access.** The test set is one public download (no login). The pilot's reads
 are not re-hosted: a script pulls the four runs from SRA, and the full reference they need comes in the test-set
-download. Steps: [Quick Start](#quick-start). The copy of the pilot on Azure (`az://aletest/ottilie/v2/`) is
+download. The page for someone new to the data: [`docs/usage/test_data.md`](../../usage/test_data.md); the steps as the project runs them: [Quick Start](#quick-start). The copy of the pilot on Azure (`az://aletest/ottilie/v2/`) is
 private and serves the project's own cloud runs only.
 
 ### Which dataset for which question

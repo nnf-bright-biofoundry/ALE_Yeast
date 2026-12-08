@@ -6,6 +6,7 @@ how to run it, start at the [**root README**](../README.md).
 | If you want to… | Go to |
 |---|---|
 | Install / run the pipeline | [`../README.md`](../README.md) |
+| Get the test data (2-sample test set, 4-sample pilot; no Azure access needed) | [`usage/test_data.md`](usage/test_data.md) |
 | Set up a brand-new machine | [`usage/new_machine_setup.md`](usage/new_machine_setup.md) |
 | Write the input samplesheet | [`usage/input_samplesheet.md`](usage/input_samplesheet.md) |
 | Prepare your reference (FASTA, GFF3, SnpEff cache) | [`usage/prepare_reference.md`](usage/prepare_reference.md) |
@@ -24,6 +25,7 @@ how to run it, start at the [**root README**](../README.md).
 
 | Doc | What it covers |
 |---|---|
+| [`usage/test_data.md`](usage/test_data.md) | **Test data, the entry page**: the 2-sample test set and the 4-sample pilot, what each is for, the commands to get and run them without Azure access, sizes and prerequisites, pointers to the detail pages |
 | [`usage/input_samplesheet.md`](usage/input_samplesheet.md) | Samplesheet columns (`experiment`, `sample`, `ploidy`, `clonal_or_population`, …), the optional `status` / `sex` columns and their defaults, conventions, and the one-normal-per-experiment rule |
 | [`usage/prepare_reference.md`](usage/prepare_reference.md) | **Preparing a reference**: GenBank → FASTA + GFF3 + SnpEff cache (`prepare_input/process_GeneBank/process_genbank_auto.sh`), or FASTA + GFF3 → cache (`prepare_input/build_snpeff_cache.sh`); snpEff 5.1 lock, flat layout, chromosome-name rule, GenBank-converter limitation |
 | [`prepare_input/sarek_csv_to_XPMD/README.md`](prepare_input/sarek_csv_to_XPMD/README.md) | Samplesheet conversion to XPMD format |

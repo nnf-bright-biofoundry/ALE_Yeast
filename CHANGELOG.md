@@ -4,6 +4,10 @@
 
 ### Repository
 
+- **One entry page for the test data, `docs/usage/test_data.md` (2026-12-08).** The 2-sample test set and the
+  4-sample pilot side by side: what each is for, the commands to get and run them without Azure access, sizes
+  and prerequisites, and pointers to the pages that hold the detail. The existing pages stay; `README.md` and
+  the benchmarking README point to it.
 - **The subsampled pilot launcher runs on any machine; the Tier 2 launcher is flagged (2026-12-08).**
   `run_ottilie_pilot_subsampled.sh` takes `DATA`, `OUT_BASE`, `PROFILE` and `EXTRA_CONFIG` as
   `run_ottilie_pilot.sh` does; with none set, the command on the dev VM is the one it was. Its samplesheet is
