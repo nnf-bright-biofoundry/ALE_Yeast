@@ -4,6 +4,14 @@
 
 ### Repository
 
+- **A Launchpad entry anyone can import, and a check that it is ready (2026-12-16).** An entry made from the
+  bare GitHub link has no engine pin, no profile and an empty launch form.
+  `deploy/seqera-public/yAMP-test-data.entry.json` carries the three for the public test data (release tag,
+  Nextflow 25.10.4, `docker,ottilie_test_ci`, the parameters) and nothing of one workspace: one
+  `tw pipelines import`, then `outdir` in the form. `deploy/seqera-public/entry.sh --check`, a step of the
+  pull-request checks, fails when the file is out of step with the profile, the manifest version or the engine
+  pin, names something private, or an input URL does not answer without credentials. User page:
+  `docs/usage/seqera_quickstart.md`. No run from the imported entry is recorded yet.
 - **GitHub Actions: checks on every pull request, and the contract test on a runner (2026-12-16).**
   `pr-checks.yml` runs what the local commit gate runs plus a lint job, with no secret: doc drift, markdown
   links, the agent-context check, shell syntax and shellcheck at error level, Python byte-compile, the

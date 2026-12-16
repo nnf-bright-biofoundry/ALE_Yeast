@@ -23,6 +23,10 @@ paths:
 - **With the service-principal credential, `workDir` is in the same container as the inputs.**
 - **The Launchpad params box moves with the profile**: a push that changes `ottilie_test_az` is
   followed by `14_register_pipeline.sh --generate`, a commit, and `--update` in the same step.
+- **The entry anyone can import** is `deploy/seqera-public/yAMP-test-data.entry.json`, written by
+  `deploy/seqera-public/entry.sh --write` from the `ottilie_test_ci` profile, the manifest version
+  and the engine pin. Never edit it by hand, never put a value of our workspace in it. After a
+  change of that profile or of `manifest.version`, regenerate and commit.
 - Before changing a setting read the orientation section of
   `docs/dev-practices/azure_batch_execution.md`. After rotating a credential update
   `bin/check_credential_expiry.sh` and `deploy/azure/seqera-sp/RUNBOOK.md`.

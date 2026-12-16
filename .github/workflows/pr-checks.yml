@@ -10,7 +10,8 @@ name: pr-checks
 #
 #   lint           shell syntax, shellcheck at error level, Python byte-compile, the launch-form
 #                  schema against its overlay, and `nextflow config` for the three test profiles
-#                  on the pinned engine. All of it passes on the tree of 2026-12-16; the formatting
+#                  on the pinned engine, and the importable Seqera entry (deploy/seqera-public):
+#                  in step with the profile, nothing private in it, every input URL public. All of it passes on the tree of 2026-12-16; the formatting
 #                  lints of upstream (prettier, editorconfig, `nextflow lint`, nf-core lint) do not
 #                  and are roadmap rows.
 #
@@ -81,3 +82,5 @@ jobs:
             echo "== $p"
             nextflow config -profile docker,$p > /dev/null
           done
+      - name: Public Seqera entry is ready to import
+        run: bash deploy/seqera-public/entry.sh --check
