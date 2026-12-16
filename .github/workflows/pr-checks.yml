@@ -1,0 +1,83 @@
+name: pr-checks
+
+# Checks that need no secret and no pipeline run, on every pull request and on main.
+# They are the same scripts the local commit gate runs, so a contributor (or an agent) without the
+# Claude Code hook of this repo gets the same answer before a merge.
+#
+#   doc drift      bin/check_doc_drift.sh              docs that copy the tree equal the tree
+#   links          docs/dev-practices/check_docs.py    no broken markdown link
+#   agent context  bin/check_agent_context.sh          CLAUDE.md size limit, rule globs, skill headers
+#
+#   lint           shell syntax, shellcheck at error level, Python byte-compile, the launch-form
+#                  schema against its overlay, and `nextflow config` for the three test profiles
+#                  on the pinned engine. All of it passes on the tree of 2026-12-16; the formatting
+#                  lints of upstream (prettier, editorconfig, `nextflow lint`, nf-core lint) do not
+#                  and are roadmap rows.
+#
+# Not here, on purpose: the contract test (test-data.yml) and anything that talks to Seqera
+# Platform or Azure.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs-and-agent-context:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Docs that copy the tree
+        run: bash bin/check_doc_drift.sh
+      - name: Markdown links
+        run: python docs/dev-practices/check_docs.py --mode links
+      - name: Agent context (CLAUDE.md, rules, skills)
+        run: bash bin/check_agent_context.sh
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NXF_VER: "25.10.4"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: "25.10.4"
+      - name: Shell syntax
+        run: |
+          rc=0
+          for f in $(git ls-files '*.sh'); do bash -n "$f" || rc=1; done
+          exit $rc
+      - name: shellcheck, errors only
+        run: shellcheck -S error $(git ls-files 'bin/*.sh' 'tests/*.sh' 'deploy/**/*.sh')
+      - name: Python compiles
+        run: python -m py_compile $(git ls-files 'bin/*.py' 'tests/*.py' 'docs/dev-practices/*.py')
+      - name: Launch-form schema matches its overlay
+        run: |
+          pip install --quiet pyyaml
+          python bin/apply_schema_overlay.py --check
+      - name: Config parses for the test profiles
+        run: |
+          for p in ottilie_test ottilie_test_ci ottilie_test_az; do
+            echo "== $p"
+            nextflow config -profile docker,$p > /dev/null
+          done

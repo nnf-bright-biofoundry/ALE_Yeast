@@ -4,6 +4,14 @@
 
 ### Repository
 
+- **GitHub Actions: checks on every pull request, and the contract test on a runner (2026-12-16).**
+  `pr-checks.yml` runs what the local commit gate runs plus a lint job, with no secret: doc drift, markdown
+  links, the agent-context check, shell syntax and shellcheck at error level, Python byte-compile, the
+  launch-form schema against its overlay, and `nextflow config` for the three test profiles on 25.10.4. Each
+  passes on the tree of this date. `test-data.yml` downloads the public test set and runs
+  `tests/ottilie_e2e.nf.test` against the committed snapshot on a push to `main` that touches an
+  output-affecting path, or by hand; it has not yet shown that the snapshot holds on a runner. The formatting
+  lints of upstream stay roadmap rows.
 - **Working rules and a triage table for agent sessions, in the repo (2026-12-16).** `.claude/rules/` holds
   what was until now one developer's session memory: two files every session loads (commits; runs and tests)
   and four that load with the files they are about (Azure and deploy, config, user-facing text, input

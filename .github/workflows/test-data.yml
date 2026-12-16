@@ -1,0 +1,84 @@
+name: test-data
+
+# The contract test on the 2-sample test set: tests/ottilie_e2e.nf.test against its committed
+# snapshot, on a GitHub-hosted runner (4 vCPU / 16 GB, the size of the dev VM the test was written
+# on). The test data comes from the public blob, so no secret is used.
+#
+# When it runs (the CI shape decided 2026-10-19, docs/dev-practices/roadmap.md): on a push to main
+# that touches a path that can change outputs (the commit gate's list, CLAUDE.md "What counts as
+# validated"), and by hand from the Actions tab. Too slow for every pull request; the one
+# exception is a pull request that changes this file, so that the workflow itself is tried
+# before it is merged.
+#
+# NOT YET PROVEN ON A RUNNER (written 2026-12-16): the snapshot was recorded on the dev VM. If a
+# value differs on the runner for a reason other than the change under test, that is a finding
+# about the snapshot, to be fixed there, not a reason to re-record from CI.
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths:
+      - "main.nf"
+      - "nextflow.config"
+      - "conf/**"
+      - "workflows/**"
+      - "subworkflows/**"
+      - "modules/**"
+      - "bin/**"
+      - "assets/**"
+      - "docs/igvreports/**"
+      - "tests/**"
+      - ".github/workflows/test-data.yml"
+  pull_request:
+    paths:
+      - ".github/workflows/test-data.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-data-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      NXF_VER: "25.10.4"
+      NXF_ANSI_LOG: "false"
+    steps:
+      - name: Free disk for the container images (about 15 GB of them)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: "25.10.4"
+      - uses: nf-core/setup-nf-test@v1
+        with:
+          version: "0.9.3"
+      - name: Test data from the public blob
+        run: bash docs/benchmarking/ottilie_xenobiotic_ale/01_data_retrieval/release/download_test_data.sh
+      - name: Contract test
+        run: nf-test test -c tests/nf-test-ottilie.config tests/ottilie_e2e.nf.test --verbose
+      - name: Disk after the run
+        if: always()
+        run: df -h /
+      - name: Keep the logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nf-test-logs
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            .nf-test/tests/*/meta/nextflow.log
+            .nf-test/tests/*/meta/std*.log
+            .nf-test.log
