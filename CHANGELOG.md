@@ -4,6 +4,12 @@
 
 ### Repository
 
+- **Working rules and a triage table for agent sessions, in the repo (2026-12-16).** `.claude/rules/` holds
+  what was until now one developer's session memory: two files every session loads (commits; runs and tests)
+  and four that load with the files they are about (Azure and deploy, config, user-facing text, input
+  checks). The `triage` skill lists the failures already diagnosed here by symptom, with the first check and
+  the doc for each. `bin/check_agent_context.sh` checks these files: `CLAUDE.md` may not grow, a rule's
+  `paths:` must match a file, a skill needs its header, a repo path a rule names must exist.
 - **Launchpad entry `yAMP`: the default version is the latest release; versions are named by rule (2026-12-08).**
   The version that follows `main` was the default and was listed as `yAMP-ottilie-test-az-6`, a name Platform
   made. It is now `yAMP-main`, and the default is `yAMP-v1.3.0`: a launch that changes nothing runs the release.
