@@ -420,7 +420,7 @@ PY
 
 echo
 if [[ "$MODE" == update ]]; then
-    echo "Pipeline id unchanged ($PID). Record the box change in RUNBOOK.md."
+    echo "Pipeline id unchanged ($PID). Record the box change in the log of the private operations repository."
 else
-    echo "⚠️  Record the new pipeline id in RUNBOOK.md — it changes on every re-registration."
+    echo "⚠️  Record the new pipeline id in the log of the private operations repository — it changes on every re-registration."
 fi

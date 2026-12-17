@@ -1,5 +1,12 @@
 # Runbook — Seqera service principal
 
+> **Archived 2026-12-17. No new entries here.** This record stays public because other pages point to it, and what
+> it says was true on the date of each entry. New entries, the steps for replacing a credential and the first checks
+> for a run that does not work are in the team's private operations repository. The scripts next to
+> this file are still in use. Known faults and their causes stay public:
+> [`triage`](../../../.claude/skills/triage/SKILL.md) and
+> [`azure_batch_execution.md`](../../../docs/dev-practices/azure_batch_execution.md).
+
 Audit record for the Azure side of the Seqera Platform / Azure Batch run. **One entry per script
 actually executed**, newest last. Raw transcripts live in `logs/` (gitignored); this file is the
 committed summary.

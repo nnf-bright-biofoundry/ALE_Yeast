@@ -28,7 +28,7 @@ Deliberately **not** granted: `Contributor` at any scope, anything on the subscr
 
 Widen only on a demonstrated `AuthorizationFailed`, and then only by one step, at the **same resource
 scope** — e.g. `Azure Batch Data Contributor` → `Contributor` *on the `aledev4test` Batch account*. Record
-the failing operation in `RUNBOOK.md` before widening, so the reason survives.
+the failing operation in the operations repository before widening, so the reason survives.
 
 Conditional, only if the situation actually arises (from the plan's Phase 1.2): `Managed Identity
 Operator` per managed identity if pools use one; `Network Contributor` on the VNet if pools are placed
@@ -40,7 +40,7 @@ in a private VNet.
 |---|---|
 | `seqera-sp/00_vars.sh` | Every account name / ID / scope as a shell variable. **No secrets.** Sourced by all other scripts. |
 | `seqera-sp/NN_*.sh` | Numbered, run in order. The early scripts (01–05) alternate read-only checks and mutations; from 08 on the numbers are chronological only — read each script's header. (07 is a deliberate gap: the deploy-key script was deleted with its dead route.) |
-| `seqera-sp/RUNBOOK.md` | The audit record: dated entry per script actually executed, with outcome. Committed. |
+| `seqera-sp/RUNBOOK.md` | The audit record until 2026-12-17, now an archive. New entries go into the team's private operations repository. |
 | `seqera-sp/ce_import_template.json` | Readback of a known-good CE — the single template `13_*` patches and imports. |
 | `seqera-sp/launchpad_params_ottilie_test_az.yml` | Generated params box for the Launchpad entry (`14_* --generate`; do not hand-edit). |
 | `seqera-sp/logs/` | Raw `tee` transcripts. **Gitignored** — they can contain tokens. `RUNBOOK.md` is the committed summary. |
@@ -68,7 +68,7 @@ the RUNBOOK's dated entries reference these names, so this table is the index, n
    ```bash
    ./NN_something.sh 2>&1 | tee "logs/NN_$(date -u +%Y%m%dT%H%M%SZ).log"
    ```
-   Then add a one-line entry to `RUNBOOK.md`.
+   Then add a one-line entry to the log in the operations repository.
 
 ## Identifiers: names in, GUIDs derived
 
@@ -105,7 +105,7 @@ The service principal's client secret is shown **once**, by `az ad app credentia
   read it via `${AZURE_CLIENT_SECRET:-}` from the environment; they never write it.
 - `deploy/azure/.gitignore` blocks `*.env` / `*.secret` / `logs/` as defence in depth, but the rule is
   "don't put it here", not "rely on the ignore file".
-- Record the secret's **expiry date** in `RUNBOOK.md` — an unnoticed expiry is silent breakage months
+- Record the secret's **expiry date** in the operations repository and `bin/check_credential_expiry.sh` — an unnoticed expiry is silent breakage months
   later.
 
 ## Migrating from `tmp/azure/`

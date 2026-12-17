@@ -248,7 +248,7 @@ session. It stays silent until a tracked credential is within its warning window
 **2027-07-31**, sister-SP secret **2027-08-14**, both 60-day lead; no GitHub token since 2026-10-26;
 plus any pending one-off rotations).
 **When a warning appears, treat it as the session's first priority.** After any rotation, update the
-script's dates and [`deploy/azure/seqera-sp/RUNBOOK.md`](deploy/azure/seqera-sp/RUNBOOK.md).
+script's dates and the private operations repository (`RUNBOOK.md` is an archive).
 
 🔑 **Secrets live in `~/.config/ale-seqera/sp.env`** (mode 600, outside the repo; written once per
 machine by [`deploy/azure/seqera-sp/10_store_secret.sh`](deploy/azure/seqera-sp/10_store_secret.sh)):

@@ -29,4 +29,5 @@ paths:
   change of that profile or of `manifest.version`, regenerate and commit.
 - Before changing a setting read the orientation section of
   `docs/dev-practices/azure_batch_execution.md`. After rotating a credential update
-  `bin/check_credential_expiry.sh` and `deploy/azure/seqera-sp/RUNBOOK.md`.
+  `bin/check_credential_expiry.sh` and the private operations repository. `RUNBOOK.md` is an archive
+  since 2026-12-17: never add an entry to it.
