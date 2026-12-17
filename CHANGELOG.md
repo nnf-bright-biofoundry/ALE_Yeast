@@ -17,8 +17,8 @@
   links, the agent-context check, shell syntax and shellcheck at error level, Python byte-compile, the
   launch-form schema against its overlay, and `nextflow config` for the three test profiles on 25.10.4. Each
   passes on the tree of this date. `test-data.yml` downloads the public test set and runs
-  `tests/ottilie_e2e.nf.test` against the committed snapshot on a push to `main` that touches an
-  output-affecting path, or by hand; it has not yet shown that the snapshot holds on a runner. The formatting
+  `tests/ottilie_e2e.nf.test` against the committed snapshot on every pull request and every push to `main`;
+  its first run (pull request 19) passed in 12 minutes, so the snapshot recorded on the dev VM holds on a runner. The formatting
   lints of upstream stay roadmap rows.
 - **Working rules and a triage table for agent sessions, in the repo (2026-12-16).** `.claude/rules/` holds
   what was until now one developer's session memory: two files every session loads (commits; runs and tests)

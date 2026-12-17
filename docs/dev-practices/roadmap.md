@@ -587,8 +587,8 @@ Full project history lives in `git log` and `CHANGELOG.md`; resolved items are s
   `nextflow lint` only once the inherited errors are triaged against upstream; (3) nf-core lint needs the
   `split_fastq` overlay and a `.nf-core.yml` lint block disabling `template_strings`, the template
   `files_exist` entries and the nf-core-only `nextflow_config` checks before it can gate anything.
-- **[med] CI shape: which test layer runs where, and what each reads (decided 2026-10-19; the e2e half built 2026-12-16, not yet proven on a runner).**
-  *2026-12-16: `.github/workflows/test-data.yml` runs the contract test on pushes to `main` that touch an output-affecting path and by hand, with `download_test_data.sh`. Still open: the module and subworkflow tests on every pull request, the dataset cache, the data base as a parameter.*
+- **[med] CI shape: which test layer runs where, and what each reads (decided 2026-10-19; the e2e half built 2026-12-16 and changed by its first measurement).**
+  *2026-12-17: `.github/workflows/test-data.yml` runs the contract test on every pull request and every push to `main`, with `download_test_data.sh`: its first run took 12 minutes in total (9 min 41 s for the test, about 20 GB of disk), so the "too slow for every PR" of the second bullet below no longer holds (user decision of this date). Still open: the module and subworkflow tests on every pull request, the dataset cache, the data base as a parameter.*
   Settled while making the `VARIANTFILTRATION_FALLBACK` test self-contained (`d60829f`: the test set's
   reference committed bgzipped under `tests/fixtures/reference/`, 1.2 MB, so a module test no longer
   needs `data/ottilie/`). The layout copies upstream sarek 3.10.0, whose `conf/test.config` and

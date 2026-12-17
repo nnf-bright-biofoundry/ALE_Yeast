@@ -17,7 +17,7 @@
   "more realistic" input take the 4-sample full-depth pilot.
 - **What GitHub runs** (`.github/workflows/`): `pr-checks.yml` on every pull request (doc drift,
   links, `bin/check_agent_context.sh`, shell and Python syntax, the schema against its overlay,
-  `nextflow config` for the test profiles); `test-data.yml`, the contract test, on a push to `main`
-  that touches an output-affecting path, or by hand. A red check is reproduced locally with the
+  `nextflow config` for the test profiles); `test-data.yml`, the contract test, also on every pull request
+  (about 12 minutes). A red check is reproduced locally with the
   same command before anything is changed.
 - A stalled or failed run: use the `triage` skill before forming a theory.
