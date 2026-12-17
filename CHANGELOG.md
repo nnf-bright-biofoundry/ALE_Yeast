@@ -4,6 +4,9 @@
 
 ### Repository
 
+- **A map of the pipeline in the README (2026-12-17).** The default recipe in one picture, for light and dark
+  mode, with its source and the steps to draw it again in `docs/images/pipeline_map/`. Drawn by hand, not
+  generated from the code.
 - **The Azure and Seqera record is an archive (2026-12-17).** `deploy/azure/seqera-sp/RUNBOOK.md` stays public and
   unchanged below its first note; new entries go into the team's private operations repository, together with
   the steps for replacing a credential. The scripts stay here and are still in use.
