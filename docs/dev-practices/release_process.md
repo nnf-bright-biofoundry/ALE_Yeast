@@ -143,6 +143,10 @@ latest release, and `main` is the version named `yAMP-main`. So the default move
 and **everything in this list changes each time it moves**. Naming rule and the reasons:
 [`azure_batch_execution.md` §14.1](azure_batch_execution.md#141-naming-rule-for-the-entrys-versions-2026-12-08).
 
+In the release commit, with the version bump: `deploy/seqera-public/entry.sh --write` and stage
+`yAMP-test-data.entry.json`. The public entry names the release tag, so the pull-request check
+(`entry.sh --check`) is red from the bump until the file is regenerated.
+
 On Platform, in this order:
 
 - [ ] **Add the version**, after a dry run:

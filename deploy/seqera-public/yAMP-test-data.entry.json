@@ -1,0 +1,16 @@
+{
+  "description": "yAMP, the yeast Automated Mutation Pipeline, on its public 2-sample test data: from FASTQ files and one GenBank reference to a mutation report with short variants, structural variants and copy-number changes. Set outdir and launch. For your own data replace input and genbank (docs/usage in the repository).",
+  "launch": {
+    "pipeline": "https://github.com/nnf-bright-biofoundry/ALE_Yeast",
+    "revision": "v1.3.0",
+    "configProfiles": [
+      "docker",
+      "ottilie_test_ci"
+    ],
+    "nextflowVersion": "25.10.4",
+    "paramsText": "genbank: \"https://aletestdatapublic.blob.core.windows.net/releases/ottilie/v2/files/S288C_reference_test/S288C_R64_test.gb\"\ngenome: null\nigenomes_ignore: true\ninput: \"https://aletestdatapublic.blob.core.windows.net/releases/ottilie/v2/samplesheet_test_blob.csv\"\njoint_germline: true\nskip_tools: \"baserecalibrator\"\nsplit_fastq: 0\nsplit_haplotypecaller_joint_vcf: true\ntools: \"snpeff,cnvkit,tiddit,manta,haplotypecaller\"\n",
+    "pullLatest": false,
+    "stubRun": false,
+    "resume": false
+  }
+}

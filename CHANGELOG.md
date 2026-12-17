@@ -4,6 +4,30 @@
 
 ### Repository
 
+- **A Launchpad entry anyone can import, and a check that it is ready (2026-12-16).** An entry made from the
+  bare GitHub link has no engine pin, no profile and an empty launch form.
+  `deploy/seqera-public/yAMP-test-data.entry.json` carries the three for the public test data (release tag,
+  Nextflow 25.10.4, `docker,ottilie_test_ci`, the parameters) and nothing of one workspace: one
+  `tw pipelines import`, then `outdir` in the form. `deploy/seqera-public/entry.sh --check`, a step of the
+  pull-request checks, fails when the file is out of step with the profile, the manifest version or the engine
+  pin, names something private, or an input URL does not answer without credentials. User page:
+  `docs/usage/seqera_quickstart.md`. Imported that way into our workspace and launched once (2026-12-17, run
+  `4WzOLqdOy8oA20`): 162 tasks, 25 minutes, the first Platform run of the profile `ottilie_test_ci`
+  (`RUNBOOK.md`, entry of that date).
+- **GitHub Actions: checks on every pull request, and the contract test on a runner (2026-12-16).**
+  `pr-checks.yml` runs what the local commit gate runs plus a lint job, with no secret: doc drift, markdown
+  links, the agent-context check, shell syntax and shellcheck at error level, Python byte-compile, the
+  launch-form schema against its overlay, and `nextflow config` for the three test profiles on 25.10.4. Each
+  passes on the tree of this date. `test-data.yml` downloads the public test set and runs
+  `tests/ottilie_e2e.nf.test` against the committed snapshot on every pull request and every push to `main`;
+  its first run (pull request 19) passed in 12 minutes, so the snapshot recorded on the dev VM holds on a runner. The formatting
+  lints of upstream stay roadmap rows.
+- **Working rules and a triage table for agent sessions, in the repo (2026-12-16).** `.claude/rules/` holds
+  what was until now one developer's session memory: two files every session loads (commits; runs and tests)
+  and four that load with the files they are about (Azure and deploy, config, user-facing text, input
+  checks). The `triage` skill lists the failures already diagnosed here by symptom, with the first check and
+  the doc for each. `bin/check_agent_context.sh` checks these files: `CLAUDE.md` may not grow, a rule's
+  `paths:` must match a file, a skill needs its header, a repo path a rule names must exist.
 - **Launchpad entry `yAMP`: the default version is the latest release; versions are named by rule (2026-12-08).**
   The version that follows `main` was the default and was listed as `yAMP-ottilie-test-az-6`, a name Platform
   made. It is now `yAMP-main`, and the default is `yAMP-v1.3.0`: a launch that changes nothing runs the release.

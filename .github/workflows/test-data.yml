@@ -1,0 +1,65 @@
+name: test-data
+
+# The contract test on the 2-sample test set: tests/ottilie_e2e.nf.test against its committed
+# snapshot, on a GitHub-hosted runner (4 vCPU / 16 GB, the size of the dev VM the test was written
+# on). The test data comes from the public blob, so no secret is used.
+#
+# When it runs: on every pull request, on every push to main, and by hand from the Actions tab.
+# Measured on its first run (2026-12-16, pull request 19): 12 minutes in total, the test itself
+# 9 min 41 s, about 20 GB of disk; the snapshot recorded on the dev VM holds on the runner. That
+# replaced the plan of 2026-10-19 (pushes to main only, "too slow for every pull request"). No
+# path filter: a check that is skipped on some pull requests cannot be made a required check.
+#
+# A red run is first reproduced locally with the same command. Never re-record the snapshot
+# from CI.
+
+on:
+  workflow_dispatch: {}
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-data-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      NXF_VER: "25.10.4"
+      NXF_ANSI_LOG: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: nf-core/setup-nextflow@v2
+        with:
+          version: "25.10.4"
+      - uses: nf-core/setup-nf-test@v1
+        with:
+          version: "0.9.3"
+      - name: Test data from the public blob
+        run: bash docs/benchmarking/ottilie_xenobiotic_ale/01_data_retrieval/release/download_test_data.sh
+      - name: Contract test
+        run: nf-test test -c tests/nf-test-ottilie.config tests/ottilie_e2e.nf.test --verbose
+      - name: Disk after the run (about 20 GB used of the 100 GB free)
+        if: always()
+        run: df -h /
+      - name: Keep the logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nf-test-logs
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            .nf-test/tests/*/meta/nextflow.log
+            .nf-test/tests/*/meta/std*.log
+            .nf-test.log

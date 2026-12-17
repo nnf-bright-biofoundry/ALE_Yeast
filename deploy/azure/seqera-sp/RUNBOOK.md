@@ -2343,3 +2343,21 @@ default's revision as it was before the `PUT`. What repeats at every release:
 
 **Not done:** no complete run from `yAMP-v1.3.0` (the complete reference for this code is `NuGtNQnJXQ5bt`,
 2026-12-07, from `main` one commit before the release commit); no launch from `yAMP-main` since the rename.
+
+### 2026-12-17: ✅ the public entry file, imported as a stranger would, runs to the end (`4WzOLqdOy8oA20`)
+
+First Platform run of the profile `ottilie_test_ci` (inputs over https from the public blob) and of an
+entry made by `tw pipelines import` from `deploy/seqera-public/yAMP-test-data.entry.json`.
+
+- **Import**: `tw pipelines import -n yAMP-public-check -w DTU-Biosustain/RECON-ALE -c yAMP-ce-nofusion-256 <file>`.
+  Read back: revision `v1.3.0`, profiles `docker,ottilie_test_ci`, `nextflowVersion` 25.10.4, the file's
+  parameters, no pre-run script. The file names no work directory: the entry took the compute
+  environment's (`az://aletest/nf-work`).
+- **Launch**: the file's parameters plus `outdir`, nothing else; a complete run (no `qc_only`).
+- **Result** (measured): SUCCEEDED, 162 tasks succeeded, 0 failed, 0 cached, 25.4 min wall time, commit
+  `8268772` (the tag), Nextflow 25.10.4. Outdir `az://aletest/seqera-runs/yAMP-public-check-20261217`:
+  1,009 blobs, with `mutation_reports/index.html`, the three MultiQC reports and
+  `reference/S288C_R64_test/`. The task count equals that of the `v1.3.0` reference run `NuGtNQnJXQ5bt`.
+- **Not compared**: the outputs against the reference outdir, file by file.
+- **Not shown by this run**: a compute environment other than ours, a cloud other than Azure, the
+  browser route of `docs/usage/seqera_quickstart.md`.

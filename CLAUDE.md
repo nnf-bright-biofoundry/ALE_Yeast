@@ -143,6 +143,13 @@ needs in-session are repeated here.
 - **Shared repo state goes in `PLAN_next_checklist.md`, not session memory** — several sessions run in
   parallel and their memories cannot stay consistent about what is committed, pushed or running.
   [`testing_best_practices.md` §14](docs/dev-practices/testing_best_practices.md#14-cross-session-state-lives-in-one-file).
+- **Working rules and the first response to a failure are files of the repo, not of one machine**
+  (2026-12-16): [`.claude/rules/`](.claude/rules/) holds the habits around commits, runs and tests (always
+  loaded) and the rules for Azure and deploy files, config, user-facing text and input checks (loaded when
+  such a file is touched); the [`triage`](.claude/skills/triage/SKILL.md) skill matches a stalled or failed
+  run against the incidents already diagnosed here. A new rule or a new diagnosed cause goes there, not
+  into this file: [`bin/check_agent_context.sh`](bin/check_agent_context.sh) holds this file to a size that
+  only goes down, and fails on a rule whose `paths:` match nothing or that names a missing file.
 - **Resources**: `-profile azureD4as` is **on dev VM only** (4 vCPU / 16 GB). On any other machine
   copy [`conf/mymachine.config`](conf/mymachine.config) and pass it with `-c` — never reuse
   `azureD4as`. Model + precedence rules: [`compute_resources.md`](docs/dev-practices/compute_resources.md).

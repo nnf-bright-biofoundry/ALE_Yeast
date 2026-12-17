@@ -410,7 +410,11 @@ Batch either way:
 | **Local head job** | your machine | `nextflow run … -c conf/azure_batch.config` | ✅ validated end-to-end (2026-08-03) |
 | **Cloud head job** | an Azure Batch node | `tw launch` / Seqera Platform UI | ✅ validated end-to-end (2026-08-06); reference baseline re-cut 2026-09-08 |
 
-Start here: [`docs/dev-practices/azure_batch_execution.md`](docs/dev-practices/azure_batch_execution.md).
+**On your own Seqera workspace:** [`docs/usage/seqera_quickstart.md`](docs/usage/seqera_quickstart.md)
+imports a ready Launchpad entry for the public test data with one command; nothing of this project's
+Azure account is needed.
+
+For this project's own Azure setup, start here: [`docs/dev-practices/azure_batch_execution.md`](docs/dev-practices/azure_batch_execution.md).
 It opens with why the config differs from the stock Azure Batch tutorial (only 4 settings, 3 of them
 forced by the account or by service-principal auth), then lists the execution gotchas. Azure service
 principal + RBAC provisioning: [`deploy/azure/`](deploy/azure/).
