@@ -8,6 +8,7 @@ HaplotypeCaller with per-sample ploidy, CNV/SV calling with cohort matrices, Snp
 custom cache, and an integrated igv-reports mutation dashboard.
 
 📖 **Full documentation index: [`docs/README.md`](docs/README.md)** ·
+🩺 **Something is broken: [`docs/HANDOVER.md`](docs/HANDOVER.md)** ·
 📋 [`CHANGELOG.md`](CHANGELOG.md) ·
 🔀 [Changes vs upstream Sarek](docs/dev-practices/SAREK_MODIFICATIONS.md)
 

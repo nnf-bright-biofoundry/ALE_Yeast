@@ -5,13 +5,14 @@ how to run it, start at the [**root README**](../README.md).
 
 | If you want to… | Go to |
 |---|---|
+| **Find out whether yAMP still works, and what to do if not** (no knowledge of the repo needed) | [`HANDOVER.md`](HANDOVER.md) |
 | Install / run the pipeline | [`../README.md`](../README.md) |
 | Get the test data (2-sample test set, 4-sample pilot; no Azure access needed) | [`usage/test_data.md`](usage/test_data.md) |
 | Set up a brand-new machine | [`usage/new_machine_setup.md`](usage/new_machine_setup.md) |
 | Write the input samplesheet | [`usage/input_samplesheet.md`](usage/input_samplesheet.md) |
 | Prepare your reference (FASTA, GFF3, SnpEff cache) | [`usage/prepare_reference.md`](usage/prepare_reference.md) |
-| Launch with a params file (template, precedence, traps) | [`usage/seqera_quickstart.md`](usage/seqera_quickstart.md) | **Run yAMP on your own Seqera workspace**: the importable Launchpad entry (`deploy/seqera-public/`), why the bare GitHub link is not enough, what a good run on the public test data looks like |
-| [`usage/launch_params_file.md`](usage/launch_params_file.md) |
+| Run it on your own Seqera workspace (importable Launchpad entry, public test data) | [`usage/seqera_quickstart.md`](usage/seqera_quickstart.md) |
+| Launch with a params file (template, precedence, traps) | [`usage/launch_params_file.md`](usage/launch_params_file.md) |
 | Know what's in this release (incl. tool tiers) | [`../CHANGELOG.md`](../CHANGELOG.md) |
 | Know what changed vs upstream Sarek | [`dev-practices/SAREK_MODIFICATIONS.md`](dev-practices/SAREK_MODIFICATIONS.md) |
 | Understand a specific tool's behaviour | [Variant calling & CNV/SV](#variant-calling--cnvsv) |
