@@ -70,7 +70,7 @@ tw credentials list -w "$SEQERA_WORKSPACE" 2>&1 || true
 
 echo
 echo "=== 4. AZURE credential SCHEMA (values redacted by the API) ==="
-echo "    Record the key names + provider discriminator in RUNBOOK.md."
+echo "    Record the key names + provider discriminator in the private operations repository."
 curl -sS -H "Authorization: Bearer $TOWER_ACCESS_TOKEN" \
      "$SEQERA_API/credentials?workspaceId=$WS_ID" > "$TMP/creds.json"
 

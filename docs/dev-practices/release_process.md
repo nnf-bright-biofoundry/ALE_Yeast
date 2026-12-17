@@ -167,7 +167,8 @@ In the repository, same commit:
 
 - [ ] `PIPELINE_DESCRIPTION` in `deploy/azure/seqera-sp/14_register_pipeline.sh`: equal to the entry's
       description but for the paragraph breaks, which the one-line copy does not carry (a re-registration uses it).
-- [ ] `deploy/azure/seqera-sp/RUNBOOK.md`: a dated entry with the versions table (name, id, revision,
+- [ ] The Seqera log in the team's private operations repository (`RUNBOOK.md` here is an archive since
+      2026-12-17): a dated entry with the versions table (name, id, revision,
       which is the default) and the QC-only run's id.
 - [ ] `CLAUDE.md` → Cloud execution: the line that names the default version.
 - [ ] `docs/dev-practices/azure_batch_execution.md` §14 and §14.1: the examples that name the latest release.

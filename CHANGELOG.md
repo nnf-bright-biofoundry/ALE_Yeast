@@ -4,6 +4,9 @@
 
 ### Repository
 
+- **The Azure and Seqera record is an archive (2026-12-17).** `deploy/azure/seqera-sp/RUNBOOK.md` stays public and
+  unchanged below its first note; new entries go into the team's private operations repository, together with
+  the steps for replacing a credential. The scripts stay here and are still in use.
 - **A Launchpad entry anyone can import, and a check that it is ready (2026-12-16).** An entry made from the
   bare GitHub link has no engine pin, no profile and an empty launch form.
   `deploy/seqera-public/yAMP-test-data.entry.json` carries the three for the public test data (release tag,

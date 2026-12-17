@@ -52,7 +52,7 @@ echo "Paste it straight into the Seqera Platform credential form."
 echo "If it must persist: ~/.config/ale-seqera/sp.env, chmod 600, OUTSIDE this repo."
 echo
 
-echo "Record these in RUNBOOK.md (key id + expiry only, never the secret):"
+echo "Record the new expiry date in the private operations repository and bin/check_credential_expiry.sh (never the secret):"
 az ad app credential list --id "$SP_APP_ID" \
     --query '[].{keyId:keyId, hint:hint, start:startDateTime, end:endDateTime}' -o table
 

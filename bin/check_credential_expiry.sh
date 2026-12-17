@@ -4,7 +4,7 @@
 # Prints NOTHING while every credential has more lead time than its threshold,
 # so sessions stay quiet until action is actually due.
 #
-# After any rotation: update the entry here AND in deploy/azure/seqera-sp/RUNBOOK.md
+# After any rotation: update the entry here AND in the team's private operations repository
 # (the audit record). Dates and names only — no secrets, no GUIDs (deploy/azure/README.md).
 
 set -u
