@@ -1,0 +1,106 @@
+%%metro title: yAMP: yeast Automated Mutation Pipeline
+%%metro caption: Simplified view of the default (Tier-1) recipe. Fork of nf-core/sarek 3.5.1.
+%%metro legend: bl
+%%metro section_y_gap: 90
+%%metro grid: readqc | 0,0
+%%metro grid: reference | 0,1
+%%metro grid: decision | 1,0
+%%metro grid: alignment | 2,0
+%%metro grid: calling | 3,0
+%%metro grid: reporting | 4,0
+
+%%metro line: snv | SNV / InDel | #0570b0
+%%metro line: sv | Structural variants | #d62728
+%%metro line: cnv | Copy number | #2db572
+%%metro line: ref | Reference | #8c6bb1
+%%metro line: qc | Read QC report | #f59e0b | dashed
+
+%%metro file: genbank_in | GenBank | Reference
+%%metro files: fastq_in | FASTQ | Reads
+%%metro files: cram_out | CRAM
+%%metro file: readqc_out | HTML | Read QC report
+%%metro file: report_out | HTML | index.html
+%%metro files: tables_out | VCF/CSV | Cohort tables
+
+
+%% The QC-first run: run 1 (qc_only) executes Read QC and Reference, then stops. The user reads the
+%% read QC report and decides; Resume reruns the same command and takes those steps from the cache.
+%%metro marker: review | square, #f59e0b
+%%metro marker_legend: square, #f59e0b | QC-only run stops here. Resume continues from the cache
+
+graph LR
+    subgraph reference [Reference]
+        genbank_in[ ]
+        gb2ref[FASTA + GFF3]
+        snpeff_build[snpEff database]
+        genbank_in -->|ref| gb2ref
+        gb2ref -->|ref| snpeff_build
+    end
+
+    subgraph readqc [Read QC]
+        fastq_in[ ]
+        checks[Input checks]
+        fastqc[FastQC]
+        fastp[fastp trimming]
+        fastqc_trim[FastQC trimmed]
+        readqc_out[ ]
+        fastq_in -->|snv,sv,cnv| checks
+        checks -->|snv,sv,cnv| fastqc
+        fastqc -->|snv,sv,cnv| fastp
+        fastp -->|snv,sv,cnv| fastqc_trim
+        multiqc[MultiQC]
+        fastqc_trim -->|qc| multiqc
+        multiqc -->|qc| readqc_out
+    end
+
+    subgraph decision [QC review gate]
+        %%metro number: 0
+        review[Review, then Resume]
+    end
+
+    subgraph alignment [Alignment]
+        bwa[BWA-MEM]
+        markdup[MarkDuplicates]
+        mosdepth[mosdepth, samtools]
+        cram_out[ ]
+        bwa -->|snv,sv,cnv| markdup
+        markdup -->|snv,sv,cnv| mosdepth
+        markdup -->|snv,sv,cnv| cram_out
+    end
+
+    subgraph calling [Variant calling]
+        hc[HaplotypeCaller]
+        joint[Joint genotyping]
+        softfilter[Soft filters]
+        manta[Manta joint]
+        tiddit[TIDDIT]
+        svdb[SVDB merge]
+        cnvkit[CNVkit]
+        cnregions[Changed regions]
+        hc -->|snv| joint
+        joint -->|snv| softfilter
+        manta -->|sv| tiddit
+        tiddit -->|sv| svdb
+        cnvkit -->|cnv| cnregions
+    end
+
+    subgraph reporting [Annotation and reports]
+        snpeff[snpEff]
+        igv[Mutation report]
+        report_out[ ]
+        tables_out[ ]
+        snpeff -->|snv,sv| igv
+        igv -->|snv,sv,cnv| report_out
+        igv -->|snv,sv,cnv| tables_out
+    end
+
+    snpeff_build -->|ref| bwa
+    snpeff_build -->|ref| snpeff
+    fastqc_trim -->|snv,sv,cnv| review
+    review -->|snv,sv,cnv| bwa
+    mosdepth -->|snv| hc
+    mosdepth -->|sv| manta
+    mosdepth -->|cnv| cnvkit
+    softfilter -->|snv| snpeff
+    svdb -->|sv| snpeff
+    cnregions -->|cnv| igv

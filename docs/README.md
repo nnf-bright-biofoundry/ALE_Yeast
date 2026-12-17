@@ -128,6 +128,7 @@ its top (for a yAMP mutation read [`usage/mutation_annotation.md`](usage/mutatio
 | Doc | What it covers |
 |---|---|
 | [`dev-practices/release_process.md`](dev-practices/release_process.md) | **SOP for cutting a release**: checklist, tag → container-image flow, verification, and the CI/registry gotchas |
+| [`images/pipeline_map/README.md`](images/pipeline_map/README.md) | The map in the main README: its source and how to draw it again when the default recipe changes |
 | [`dev-practices/check_docs.py`](dev-practices/check_docs.py) | Doc consistency checker (broken markdown links + stale backticked repo paths); used by the release checklist |
 | [`dev-practices/SAREK_MODIFICATIONS.md`](dev-practices/SAREK_MODIFICATIONS.md) | Full inventory of fork changes vs pristine sarek 3.5.1 |
 | [`dev-practices/ale_sarek_upgrade_runbook.md`](dev-practices/ale_sarek_upgrade_runbook.md) | How to rebase onto a newer sarek; the Nextflow 26.x blocker inventory |

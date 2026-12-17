@@ -7,6 +7,13 @@ yAMP keeps Sarek's GATK4 best-practice preprocessing and adds ALE-specific calli
 HaplotypeCaller with per-sample ploidy, CNV/SV calling with cohort matrices, SnpEff annotation from a
 custom cache, and an integrated igv-reports mutation dashboard.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/pipeline_map/yamp_metro_dark.png">
+  <img alt="Map of the yAMP pipeline: read QC, a review gate, alignment, variant calling (SNV / InDel, structural variants, copy number), annotation and reports; the reference comes from one GenBank file" src="docs/images/pipeline_map/yamp_metro_light.png">
+</picture>
+
+<sub>The default recipe, simplified. How to change the map: [`docs/images/pipeline_map/`](docs/images/pipeline_map/README.md).</sub>
+
 📖 **Full documentation index: [`docs/README.md`](docs/README.md)** ·
 🩺 **Something is broken: [`docs/HANDOVER.md`](docs/HANDOVER.md)** ·
 📋 [`CHANGELOG.md`](CHANGELOG.md) ·
