@@ -11,7 +11,9 @@
   `tw pipelines import`, then `outdir` in the form. `deploy/seqera-public/entry.sh --check`, a step of the
   pull-request checks, fails when the file is out of step with the profile, the manifest version or the engine
   pin, names something private, or an input URL does not answer without credentials. User page:
-  `docs/usage/seqera_quickstart.md`. No run from the imported entry is recorded yet.
+  `docs/usage/seqera_quickstart.md`. Imported that way into our workspace and launched once (2026-12-17, run
+  `4WzOLqdOy8oA20`): 162 tasks, 25 minutes, the first Platform run of the profile `ottilie_test_ci`
+  (`RUNBOOK.md`, entry of that date).
 - **GitHub Actions: checks on every pull request, and the contract test on a runner (2026-12-16).**
   `pr-checks.yml` runs what the local commit gate runs plus a lint job, with no secret: doc drift, markdown
   links, the agent-context check, shell syntax and shellcheck at error level, Python byte-compile, the

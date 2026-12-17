@@ -5,9 +5,10 @@ public test data (2 yeast samples, 5 contigs, 267 MB of reads). Nothing of ours 
 repository is public, the containers are public, and the test data is read over https without
 credentials.
 
-**Status (2026-12-16):** the entry file below is checked on every pull request (in step with the
-pipeline, nothing private in it, every input URL answers). A run from it on a workspace other
-than ours has not been recorded yet.
+**Status (2026-12-17):** the entry file below is checked on every pull request (in step with the
+pipeline, nothing private in it, every input URL answers). Imported with the command below and
+launched once on an Azure Batch compute environment, it ran to the end: 162 tasks, 25 minutes.
+Not tried yet: another cloud, and the browser route.
 
 ## What you need
 
@@ -60,7 +61,7 @@ Open the entry in the Launchpad, fill in `outdir` (the form asks for it) and lau
 
 ## What a good run looks like
 
-About 160 tasks and half an hour on 4-CPU nodes. In `outdir`:
+162 tasks and about 25 minutes on 4-CPU nodes. In `outdir`:
 
 - `mutation_reports/index.html`: the report. Its *Mutations* table holds the 4 known SNVs of the
   evolved sample and the duplication on chromosome I.
